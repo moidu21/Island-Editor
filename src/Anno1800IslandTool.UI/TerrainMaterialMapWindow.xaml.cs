@@ -156,7 +156,9 @@ public partial class TerrainMaterialMapWindow : Window
     private void EmbeddedMaterialSetComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         RefreshEmbeddedMaterialSetSelectionDisplay();
-        if (IsLoaded && !_isApplyingEmbeddedMaterialSet)
+        if (IsLoaded && !_isApplyingEmbeddedMaterialSet &&
+            EmbeddedMaterialSetComboBox.SelectedItem is string selected &&
+            !string.Equals(selected, GetEffectiveMaterialSetName(), StringComparison.OrdinalIgnoreCase))
         {
             ApplySelectedEmbeddedMaterialSet();
         }

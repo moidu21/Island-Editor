@@ -64,6 +64,19 @@ public sealed class IslandProject
     public string? MaterialSetFilePath { get; set; }
     public string? AnnoEditorLevelFilePath { get; set; }
 
-    public bool IsModified { get; set; }
+    private bool isModified;
+    private long modificationRevision;
+    // Count each edit, including edits made while the project is already dirty.
+    // Recovery must not clear IsModified: it is not a user-requested save.
+    public long ModificationRevision => Interlocked.Read(ref modificationRevision);
+    public bool IsModified
+    {
+        get => isModified;
+        set
+        {
+            isModified = value;
+            if (value) Interlocked.Increment(ref modificationRevision);
+        }
+    }
     public HashSet<string> ModifiedSections { get; } = new(StringComparer.OrdinalIgnoreCase);
 }

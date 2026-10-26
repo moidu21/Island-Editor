@@ -571,7 +571,9 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
     private void EmbeddedMaterialSetComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         RefreshEmbeddedMaterialSetSelectionDisplay();
-        if (IsLoaded && !_isRefreshing && !_isApplyingEmbeddedMaterialSet)
+        if (IsLoaded && !_isRefreshing && !_isApplyingEmbeddedMaterialSet &&
+            EmbeddedMaterialSetComboBox.SelectedItem is string selected &&
+            !string.Equals(selected, _ownerWindow.GetEffectiveMaterialSetName(), StringComparison.OrdinalIgnoreCase))
         {
             ApplySelectedEmbeddedMaterialSet();
         }

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Anno1800IslandTool.Pipeline.Export;
@@ -10,6 +10,7 @@ public partial class MainWindow
     private readonly string recoveryDirectory = Path.Combine(AppContext.BaseDirectory, "Recovery");
     private DispatcherTimer? recoveryTimer;
     private bool savingRecovery;
+    private readonly RecoveryCheckpoint recoveryCheckpoint = new();
     private void InitializeRecovery()
     {
         Loaded += (_, _) =>
@@ -45,6 +46,7 @@ public partial class MainWindow
     private DispatcherTimer? pendingRecovery;
     private void ScheduleRecovery()
     {
+        if (!recoveryCheckpoint.NeedsSave(_currentProject)) return;
         pendingRecovery ??= new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(20) };
         pendingRecovery.Stop();
         pendingRecovery.Tick -= PendingRecoveryTick;
@@ -59,14 +61,19 @@ public partial class MainWindow
     }
     private void SaveRecovery()
     {
-        if (workspaceViews.Count > 0 || _currentProject is null || !_currentProject.IsModified || savingRecovery || BusyWork.IsBusy) return;
+        if (workspaceViews.Count > 0 || _currentProject is null || !recoveryCheckpoint.NeedsSave(_currentProject) ||
+            savingRecovery || BusyWork.IsBusy || workspaceNavigating || !IsActive || !IsEnabled ||
+            System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed) return;
+        var project = _currentProject;
         savingRecovery = true;
         var temporary = Path.Combine(recoveryDirectory, "next.zip");
         try
         {
             Directory.CreateDirectory(recoveryDirectory);
-            BusyWork.Run(this, () => _exporter.Export(_currentProject, temporary, new ExportOptions()));
+            BusyWork.Run(this, () => _exporter.Export(project, temporary, new ExportOptions()));
             File.Move(temporary, Path.Combine(recoveryDirectory, "latest.zip"), true);
+            // Export may regenerate derived data and mark the project again.
+            recoveryCheckpoint.Acknowledge(project);
             WorkspaceSaveState.ToolTip = Anno1800IslandTool.Core.Localization.TextCatalog.F($"Copie de récupération : {DateTime.Now:HH:mm:ss}. Dernières modifications appliquées. {recoveryDirectory}");
         }
         catch (Exception ex) { WorkspaceSaveState.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Copie de récupération impossible : ") + ex.Message; }

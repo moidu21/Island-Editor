@@ -1,4 +1,5 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,18 +16,18 @@ internal static class BusyWork
     public static bool OwnsOperation => IsBusy && ReferenceEquals(OperationContext.Value, _operationToken) && !_workerRunning;
     private static bool _workerRunning;
 
-    public static T Run<T>(Window owner, Func<T> calculate) => RunCore(owner, calculate, false);
-    public static void Run(Window owner, Action calculate) => Run(owner, () => { calculate(); return true; });
+    public static T Run<T>(Window owner, Func<T> calculate, [CallerMemberName] string caller = "") => RunCore(owner, calculate, false, caller: caller);
+    public static void Run(Window owner, Action calculate, [CallerMemberName] string caller = "") => Run(owner, () => { calculate(); return true; }, caller);
 
     // Legacy controller callbacks also read WPF settings. Keep these on their
     // dispatcher; their nested CPU jobs reuse the same modal progress window.
-    public static T RunOnUi<T>(Window owner, Func<T> apply) => RunCore(owner, apply, true);
-    public static void RunOnUi(Window owner, Action apply) => RunOnUi(owner, () => { apply(); return true; });
+    public static T RunOnUi<T>(Window owner, Func<T> apply, [CallerMemberName] string caller = "") => RunCore(owner, apply, true, caller: caller);
+    public static void RunOnUi(Window owner, Action apply, [CallerMemberName] string caller = "") => RunOnUi(owner, () => { apply(); return true; }, caller);
 
     // Completes only after the complete async chain (writes, uploads, refreshes).
     // The modal loop pumps the dispatcher while the editor remains disabled.
-    public static void RunOperation(Window owner, Func<Task> apply)
-        => RunCore(owner, () => true, true, async () => { await apply(); return true; });
+    public static void RunOperation(Window owner, Func<Task> apply, [CallerMemberName] string caller = "")
+        => RunCore(owner, () => true, true, async () => { await apply(); return true; }, caller);
 
     private static T WaitForWorker<T>(Func<T> calculate)
     {
@@ -47,7 +48,7 @@ internal static class BusyWork
         return task.GetAwaiter().GetResult();
     }
 
-    private static T RunCore<T>(Window owner, Func<T> calculate, bool onUi, Func<Task<T>>? completeAsync = null)
+    private static T RunCore<T>(Window owner, Func<T> calculate, bool onUi, Func<Task<T>>? completeAsync = null, string caller = "")
     {
         owner.Dispatcher.VerifyAccess();
         if (IsBusy)
@@ -56,6 +57,10 @@ internal static class BusyWork
                 throw new InvalidOperationException(UiLocalizationManager.T("Un travail est déjà en cours."));
             return completeAsync is not null ? WaitForTask(completeAsync()) : onUi ? calculate() : WaitForWorker(calculate);
         }
+        var operation = (completeAsync as Delegate ?? calculate).Method;
+        var operationName = caller + " [" + operation.DeclaringType?.FullName + "." + operation.Name + "]";
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.Record("BusyWork started: " + operationName);
         IsBusy = true;
         _operationToken = new object();
         var windows = Application.Current.Windows.Cast<Window>().ToArray();
@@ -81,6 +86,7 @@ internal static class BusyWork
                 main.SetWorkspaceBusy(false);
                 IsBusy=false;
                 _operationToken=null;
+                Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.Record($"BusyWork ended: {operationName} ({elapsed.ElapsedMilliseconds} ms)");
             }
         }
         var popup = new Window {
@@ -135,6 +141,7 @@ internal static class BusyWork
             foreach (var state in states) { state.Window.Closing -= preventClose; state.Window.IsEnabled = state.Enabled; }
             IsBusy = false;
             _operationToken = null;
+            Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.Record($"BusyWork ended: {operationName} ({elapsed.ElapsedMilliseconds} ms)");
         }
         error?.Throw();
         return result;

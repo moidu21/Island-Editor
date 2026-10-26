@@ -77,7 +77,7 @@ public partial class MainWindow
     private async Task<bool> LeaveWorkspaceAsync()
     {
         if(BusyWork.IsBusy)return false;
-        foreach(var view in workspaceViews.ToArray().Reverse())
+        foreach(var view in System.Linq.Enumerable.Reverse(workspaceViews.ToArray()))
         {
             if(!view.IsClosed && !await view.CommitForNavigationAsync())return false;
             view.Close();
