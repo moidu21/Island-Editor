@@ -113,9 +113,13 @@ public partial class Terrain3DGpuWindow
         }
         var geometry = new LineGeometry3D { Positions = positions, Indices = indices };
         RiverPreviewModel.Geometry = geometry;
+        RequestViewportRefresh();
         RiverPreviewHaloModel.Geometry = geometry;
+        RequestViewportRefresh();
         RiverPreviewModel.IsRendering = positions.Count > 0;
+        RequestViewportRefresh();
         RiverPreviewHaloModel.IsRendering = positions.Count > 0;
+        RequestViewportRefresh();
 
         var slotPositions = new Vector3Collection();
         var slotIndices = new IntCollection();
@@ -140,7 +144,9 @@ public partial class Terrain3DGpuWindow
             }
         }
         RiverSlotPreviewModel.Geometry = new LineGeometry3D { Positions = slotPositions, Indices = slotIndices };
+        RequestViewportRefresh();
         RiverSlotPreviewModel.IsRendering = slotPositions.Count > 0;
+        RequestViewportRefresh();
     }
 
     private void ResetRiverButton_Click(object sender, RoutedEventArgs e)
@@ -373,7 +379,9 @@ public partial class Terrain3DGpuWindow
                 _geometry.Colors[positionIndex] = HeightColor(source.DecodedHeight);
         }
         _geometry.UpdateVertices();
+        RequestViewportRefresh();
         _geometry.UpdateColors();
+        RequestViewportRefresh();
         foreach (var pair in changedByPage) _project.HeightEditState.MarkMeshPageTouched(pair.Key, pair.Value);
         if (changedByPage.Count > 0)
         {

@@ -101,7 +101,23 @@ public static class PreviewSceneReader
             }
             finally{ancestors.Remove(path);}
         }
-        Visit(file,Matrix4x4.Identity,0);return result;
+        Visit(file,Matrix4x4.Identity,0);
+        if (result.Count==0 && AnimatedSceneryPlacement.Supports(file))
+        {
+            // The native effects are particle emitters. Use a static visual aid only;
+            // the saved GameObject retains the original effect and variation.
+            if (file.EndsWith("/waterfall_01.cfg",StringComparison.OrdinalIgnoreCase))
+                Visit("data/graphics/effects/animated/waterfall_01.cfg",Matrix4x4.Identity,0);
+            if (result.Count==0)
+            {
+                var mesh=new PreviewRdmMesh([new(-2,.1f,-2),new(2,.1f,-2),new(2,.1f,2),new(-2,.1f,2)],
+                    [Vector3.UnitY,Vector3.UnitY,Vector3.UnitY,Vector3.UnitY],
+                    [new(0,0),new(1,0),new(1,1),new(0,1)],[0,2,1,0,3,2],[new(0,6,0)]);
+                result.Add(new(file+"#spray-preview",0,Resolve(root,"data/graphics/effects/animated/waterfall_diff.psd",true),
+                    new Vector3(.7f,.85f,1),0,Matrix4x4.Identity,null,mesh));
+            }
+        }
+        return result;
     }
     private static Matrix4x4 LocalTransform(XElement node)
     {

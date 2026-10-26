@@ -19,6 +19,7 @@ internal sealed class ExportPreparationProgress : IDisposable
     }
     public void Stage(string name)
     {
+        Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.Record("Export: "+name);
         if(sink is null)return;
         lock(gate){if(disposed)return;stage=TextCatalog.T(name);elapsed.Restart();sink.Report(stage);}
     }

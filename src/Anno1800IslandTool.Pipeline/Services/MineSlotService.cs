@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
 using Anno1800IslandTool.Core.Common;
@@ -60,7 +60,7 @@ public static class MineSlotService
         double dx=placement.Entrance.X-placement.Mountain.X, dz=placement.Entrance.Z-placement.Mountain.Z;
         if (dx*dx+dz*dz < 4) throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Éloigner la zone de travail d’au moins 2 cases de l’entrée."));
     }
-    public static IReadOnlyList<long> Add(IslandProject project, IReadOnlyList<MineSlotPlacement> placements)
+    public static IReadOnlyList<long> Add(IslandProject project, IReadOnlyList<MineSlotPlacement> placements, Func<double, double, Float3>? sampleTerrain = null)
     {
         if (placements.Count == 0) return Array.Empty<long>();
         foreach (var placement in placements) Validate(project, placement);
@@ -81,7 +81,7 @@ public static class MineSlotService
             float direction=MathF.Atan2(b.X-a.X,b.Z-a.Z);
             var mine=Object("Mine.xml",mineId,placement.Asset.Guid,a,direction);
             var work=Object("WorkArea.xml",workId,placement.Asset.WorkAreaGuid,b,direction);
-            var points=Enumerable.Range(0,9).Select(i => TerrainPoint(project,b.X+(a.X-b.X)*i/8.0,b.Z+(a.Z-b.Z)*i/8.0)).ToArray();
+            var points=Enumerable.Range(0,9).Select(i => { double x=b.X+(a.X-b.X)*i/8.0,z=b.Z+(a.Z-b.Z)*i/8.0; return sampleTerrain?.Invoke(x,z) ?? TerrainPoint(project,x,z); }).ToArray();
             if(points.Any(p=>p.Y<=0))throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Le trajet entre la mine et la montagne traverse l’eau."));
             var curve=new XElement("BezierCurve");
             for(int i=0;i<points.Length;i++)
@@ -103,7 +103,9 @@ public static class MineSlotService
         project.RawContent.GameDataText=text;
         project.Root.SlotObjects.AddRange(roots);
         new ProjectTextRegenerator().RegenerateRootText(project);
-        project.GameData=new GameDataReader().Read(project.RawContent.GameDataText);
+        var parsedGameData=new GameDataReader().Read(project.RawContent.GameDataText);
+        project.GameData.RawManagers=parsedGameData.RawManagers;
+        project.GameData.GameplayBlocks=parsedGameData.GameplayBlocks;
         project.IsModified=true;
         project.ModifiedSections.UnionWith(new[]{"Root","GameData","Slots","Mines"});
         return ids;

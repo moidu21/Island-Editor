@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using Anno1800IslandTool.Core.Models;
 
 namespace Anno1800IslandTool.UI;
@@ -26,13 +26,15 @@ public partial class Terrain3DWindow
             {
                 Owner = owner
             };
-            gpu.ShowDialog();
+            gpu.Closed += (_, _) => controller.Close();
+            gpu.Show();
             // Closing via X can follow an explicit validation already committed.
             return gpu.ProjectWasChanged;
         }
-        finally
+        catch
         {
             controller.Close();
+            throw;
         }
     }
 }

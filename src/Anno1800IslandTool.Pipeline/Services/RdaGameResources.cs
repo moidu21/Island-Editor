@@ -135,7 +135,13 @@ public sealed class RdaGameResources(IslandToolProcess process)
         try
         {
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Queue<string>(references);
+            var requested=references.ToArray();
+            var pending = new Queue<string>(requested);
+            if(requested.Any(AnimatedSceneryPlacement.Supports))
+            {
+                pending.Enqueue("data/graphics/effects/animated/waterfall_01.cfg");
+                pending.Enqueue("data/graphics/effects/animated/waterfall_diff.psd");
+            }
             var binaries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (pending.TryDequeue(out var reference))
             {

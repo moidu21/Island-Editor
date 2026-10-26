@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -25,7 +25,7 @@ namespace Anno1800IslandTool.UI;
 /// Prototype v46 : rendu et mise à jour des vertex buffers via Direct3D 11.
 /// Les modifications restent transactionnelles jusqu'au bouton Appliquer.
 /// </summary>
-public partial class Terrain3DGpuWindow : Window
+public partial class Terrain3DGpuWindow : WorkspaceView
 {
     private readonly bool _previewOnly;
     private readonly TerrainMaterialMap? _previewMaterialMap;
@@ -164,6 +164,7 @@ public partial class Terrain3DGpuWindow : Window
         (_effectsManager, _adapterName) = CreateEffectsManager();
 
         InitializeComponent();
+        InitializeWorkspaceChrome();
         var importDebug = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "-debug", StringComparison.OrdinalIgnoreCase));
         ObjAdvancedGrid.Visibility = ObjResampleCheckBox.Visibility = importDebug ? Visibility.Visible : Visibility.Collapsed;
         MaterialSetSelectionCoordinator.SelectionChanged += MaterialSetSelectionCoordinator_SelectionChanged;
@@ -264,6 +265,24 @@ public partial class Terrain3DGpuWindow : Window
             .Select(pair => (pair.Key, pair.Value.MinX, pair.Value.MinZ, pair.Value.MaxX, pair.Value.MaxZ))
             .ToList();
 
+    public override async Task<bool> CommitForNavigationAsync()
+    {
+        if (_previewOnly) return true;
+        if (_isValidatingTerrain || BusyWork.IsBusy) return false;
+        if (_pendingTreeInstances.Count > 0 || _pendingRiverPoints.Count > 0 || _pendingRiverSlotClicks.Count > 0 || _mineEntrance is not null)
+        {
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Terminez ou annulez la pose d’arbres, de rivière ou de mine avant de changer d’espace. Votre travail reste ouvert."), "Outil en cours", MessageBoxButton.OK, MessageBoxImage.Information);
+            return false;
+        }
+        if (_originalRaw1.Count == 0 && !_footprintDirty && _pendingFineTerrainStamps.Count == 0 && _pendingMines.Count == 0 && _pendingDeposits.Count == 0 && _pendingScenery.Count == 0 && !MaximumIslandExpansionRequested)
+        {
+            _committed = true;
+            return true;
+        }
+        await ValidateProjectForExportAsync(closeAfterValidation: true);
+        return IsClosed;
+    }
+
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         if (_isValidatingTerrain || BusyWork.IsBusy) e.Cancel = true;
@@ -272,6 +291,7 @@ public partial class Terrain3DGpuWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        SaveWorkspacePreferences();
         _strokeRenderTimer?.Stop();
         _pendingStrokePoint = null;
         _strokePreview.Clear();
@@ -288,6 +308,7 @@ public partial class Terrain3DGpuWindow : Window
         }
 
         TerrainModel.Geometry = null;
+        RequestViewportRefresh();
         _geometry = null;
         _terrainRayIndex = null;
         _spatialIndex = null;
@@ -325,6 +346,8 @@ public partial class Terrain3DGpuWindow : Window
         {
             return;
         }
+
+        if (string.Equals(fileName, _project.EffectiveMaterialSetName, StringComparison.OrdinalIgnoreCase)) return;
 
         try
         {
@@ -483,6 +506,7 @@ public partial class Terrain3DGpuWindow : Window
             }
 
             TerrainModel.Geometry = _geometry;
+        RequestViewportRefresh();
             TerrainMemoryTrace.Write("GPU buffers ready");
             RefreshGamePreviewGeometry();
             if (GamePreviewCheck.IsChecked == true) await BuildGamePreviewAsync();
@@ -899,6 +923,7 @@ public partial class Terrain3DGpuWindow : Window
 
     private void GpuViewport_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (Keyboard.Modifiers == ModifierKeys.Control && GetBrushMode() == GpuBrushMode.Navigation && SelectElementAt(e.GetPosition(GpuViewport))) { e.Handled = true; return; }
         if (!IsBeachMode() || e.ChangedButton != MouseButton.Left)
         {
             return;
@@ -1311,7 +1336,9 @@ public partial class Terrain3DGpuWindow : Window
         {
             _geometry.Normals = new Vector3Collection(ComputeVertexNormals(_geometry.Positions, _geometry.Indices));
             _geometry.UpdateVertices();
+        RequestViewportRefresh();
             _geometry.UpdateColors();
+        RequestViewportRefresh();
         }
         stopwatch.Stop();
         _lastUploadDuration = stopwatch.Elapsed;
@@ -1402,19 +1429,37 @@ public partial class Terrain3DGpuWindow : Window
         RefreshActiveToolUi();
         if (GpuToolTabs is null) return;
         var mode=GetBrushMode();
+        UpdateContextualToolPanel(mode);
+        RefreshDirectTools();
         HidePlacementCursor();
         _ = LoadPlacementCursorAsync();
         if(mode==GpuBrushMode.Scenery && _sceneryCatalog.Count==0)_ = RefreshSceneryCatalogAsync();
-        GpuToolTabs.SelectedIndex=mode is GpuBrushMode.Scenery or GpuBrushMode.Clay or GpuBrushMode.Oil or GpuBrushMode.Mine or GpuBrushMode.Trees or GpuBrushMode.River or GpuBrushMode.Beach or GpuBrushMode.MeshBeach ? 1
-            : mode is GpuBrushMode.AddFootprint or GpuBrushMode.RemoveFootprint ? 2 : 0;
-        if(GpuToolTabs.SelectedItem is TabItem tab && tab.Content is ScrollViewer viewer && viewer.Content is StackPanel panel)
-        foreach(var expander in panel.Children.OfType<Expander>())
+    }
+
+    private void UpdateContextualToolPanel(GpuBrushMode mode)
+    {
+        if (ActiveToolTab is null || ContextToolPanel is null) return;
+        GpuToolTabs.SelectedItem = ActiveToolTab;
+        bool sculpt = mode is GpuBrushMode.Raise or GpuBrushMode.Lower or GpuBrushMode.Smooth;
+        bool footprint = mode is GpuBrushMode.AddFootprint or GpuBrushMode.RemoveFootprint;
+        foreach (var section in ContextToolPanel.Children.OfType<Expander>())
         {
-            var title=Anno1800IslandTool.Core.Localization.TextCatalog.SourceOf(expander.Header?.ToString()??"");
-            if(GpuToolTabs.SelectedIndex==1)expander.IsExpanded=mode==GpuBrushMode.Scenery?ReferenceEquals(expander,SceneryExpander):mode is GpuBrushMode.Clay or GpuBrushMode.Oil ? ReferenceEquals(expander,DepositsExpander) : mode==GpuBrushMode.Mine?title.StartsWith("Mines"):
-                mode==GpuBrushMode.Trees?title.Contains("arbres"):mode==GpuBrushMode.River?title.Contains("rivière"):ReferenceEquals(expander,BeachExpander);
-            if(GpuToolTabs.SelectedIndex==2&&title.Contains("emprise"))expander.IsExpanded=true;
+            bool visible = section == BrushSettingsExpander ? sculpt || footprint || mode is GpuBrushMode.Flatten or GpuBrushMode.Trees
+                : section == TargetHeightExpander ? mode is GpuBrushMode.Flatten or GpuBrushMode.PickHeight or GpuBrushMode.Smooth
+                : section == NavigationExpander ? mode == GpuBrushMode.Navigation
+                : section == TreeSettingsExpander ? mode == GpuBrushMode.Trees
+                : section == MineSettingsExpander ? mode == GpuBrushMode.Mine
+                : section == DepositsExpander ? mode is GpuBrushMode.Clay or GpuBrushMode.Oil
+                : section == SceneryExpander ? mode == GpuBrushMode.Scenery
+                : section == BeachExpander ? mode is GpuBrushMode.Beach or GpuBrushMode.MeshBeach
+                : section == RiverSettingsExpander ? mode == GpuBrushMode.River
+                : section == FootprintSettingsExpander && footprint;
+            section.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (visible) section.IsExpanded = true;
         }
+        BrushIntensityPanel.Visibility = SmoothFalloffCheckBox.Visibility = sculpt ? Visibility.Visible : Visibility.Collapsed;
+        FlattenHintTextBlock.Visibility = mode == GpuBrushMode.Flatten ? Visibility.Visible : Visibility.Collapsed;
+        if (ActiveToolTab.Content is ScrollViewer scroll) scroll.ScrollToTop();
     }
 
     private void RefreshActiveToolUi()
@@ -1466,8 +1511,8 @@ public partial class Terrain3DGpuWindow : Window
             GpuBrushMode.MeshBeach => Anno1800IslandTool.Core.Localization.TextCatalog.T("Côte constructible : sélectionnez le rivage existant. Le relief et les matériaux ne sont pas modifiés."),
             GpuBrushMode.Clay => Anno1800IslandTool.Core.Localization.TextCatalog.T("Argile : cliquez sur un terrain émergé pour ajouter un puits."),
             GpuBrushMode.Oil => Anno1800IslandTool.Core.Localization.TextCatalog.T("Pétrole : cliquez pour ajouter un puits ; répétez pour former un gisement."),
-            GpuBrushMode.Scenery => Anno1800IslandTool.Core.Localization.TextCatalog.T("Molette : rotation. Ctrl + molette : taille. Clic gauche : placer. Validez le terrain pour enregistrer les placements."),
-            GpuBrushMode.Mine => Anno1800IslandTool.Core.Localization.TextCatalog.T("Molette : rotation. Clic gauche : placer la mine."),
+            GpuBrushMode.Scenery => Anno1800IslandTool.Core.Localization.TextCatalog.T("Molette : zoom. Ctrl + molette : rotation. Shift + molette : taille. Clic gauche : placer. Validez le terrain pour enregistrer les placements."),
+            GpuBrushMode.Mine => Anno1800IslandTool.Core.Localization.TextCatalog.T("Molette : zoom. Ctrl gauche + molette : rotation. Maj gauche + molette : écartement des deux éléments. Clic gauche : placer la mine."),
             GpuBrushMode.River => Anno1800IslandTool.Core.Localization.TextCatalog.T("Rivière : cliquez les points dans l’ordre de l’écoulement. L’aperçu arrondit automatiquement les changements de direction."),
             _ => Anno1800IslandTool.Core.Localization.TextCatalog.T("Déplacer : bouton gauche ou droit pour tourner, molette maintenue pour déplacer, roulette pour zoomer.")
         };
@@ -1645,11 +1690,17 @@ public partial class Terrain3DGpuWindow : Window
         _hasBeachEndPoint = false;
         _beachSelectionStep = 0;
         BeachPreviewFillModel.IsRendering = false;
+        RequestViewportRefresh();
         BeachPreviewHaloModel.IsRendering = false;
+        RequestViewportRefresh();
         BeachPreviewModel.IsRendering = false;
+        RequestViewportRefresh();
         BeachStartHandleModel.IsRendering = false;
+        RequestViewportRefresh();
         BeachEndHandleModel.IsRendering = false;
+        RequestViewportRefresh();
         BeachMoveHandleModel.IsRendering = false;
+        RequestViewportRefresh();
         BeachSelectionTextBlock.Text = BeachAutoStraightCheckBox?.IsChecked == true
             ? Anno1800IslandTool.Core.Localization.TextCatalog.T("Sélectionnez l’outil Plage, puis cliquez une fois près du bord extérieur ou d’un renfoncement.")
             : Anno1800IslandTool.Core.Localization.TextCatalog.T("Sélectionnez l’outil Plage, puis cliquez les deux extrémités du rivage.");
@@ -1783,6 +1834,7 @@ public partial class Terrain3DGpuWindow : Window
             Indices = new IntCollection { 0, 1, 2, 3, 4, 5, 6, 7 }
         };
         MaximumAreaModel.IsRendering = true;
+        RequestViewportRefresh();
     }
 
     private void InitializeFootprintMask()
@@ -1902,6 +1954,7 @@ public partial class Terrain3DGpuWindow : Window
         if (grid.X <= 0 || grid.Y <= 0 || _workingFootprintMask.Length < grid.X * grid.Y)
         {
             FootprintPreviewModel.IsRendering = false;
+        RequestViewportRefresh();
             return;
         }
 
@@ -1939,7 +1992,9 @@ public partial class Terrain3DGpuWindow : Window
         }
 
         FootprintPreviewModel.Geometry = new LineGeometry3D { Positions = positions, Indices = new IntCollection(Enumerable.Range(0, positions.Count)) };
+        RequestViewportRefresh();
         FootprintPreviewModel.IsRendering = positions.Count > 0;
+        RequestViewportRefresh();
     }
 
     private async void ApplyFootprintButton_Click(object sender, RoutedEventArgs e)
@@ -2066,7 +2121,7 @@ public partial class Terrain3DGpuWindow : Window
             RebaseTransactionAfterDirectCommit();
             InitializeFootprintMask();
             if (!closeAfterValidation) await ReloadGpuGeometryAsync();
-            StatusTextBlock.Text = UiLocalizationManager.T("Terrain validé — prêt pour l’export ZIP depuis la fenêtre principale.");
+            StatusTextBlock.Text = UiLocalizationManager.T("Terrain validé — prêt pour l’export depuis la barre du projet.");
             validated = true;
             });
         }
@@ -2206,6 +2261,11 @@ public partial class Terrain3DGpuWindow : Window
     private void GpuViewport_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (HandlePlacementWheel(e)) return;
+        if (Keyboard.Modifiers == ModifierKeys.Shift && GetBrushMode() is GpuBrushMode.Raise or GpuBrushMode.Lower or GpuBrushMode.Smooth or GpuBrushMode.Flatten or GpuBrushMode.Trees)
+        {
+            BrushRadiusSlider.Value = Math.Clamp(BrushRadiusSlider.Value * (e.Delta > 0 ? 1.1 : 1 / 1.1), BrushRadiusSlider.Minimum, BrushRadiusSlider.Maximum);
+            e.Handled = true; return;
+        }
         if (GpuViewport.Camera is not HxPerspectiveCamera camera)
         {
             return;
@@ -2218,13 +2278,7 @@ public partial class Terrain3DGpuWindow : Window
             return;
         }
 
-        var target = camera.Position + look;
-        var factor = e.Delta > 0 ? 0.82 : 1.22;
-        var nextLength = Math.Clamp(length * factor, 2.0, 4_000_000.0);
-        look.Normalize();
-        var nextLook = look * nextLength;
-        camera.Position = target - nextLook;
-        camera.LookDirection = nextLook;
+        PointerZoom.Apply(GpuViewport, e.GetPosition(GpuViewport), e.Delta > 0 ? .82 : 1.22, FindTerrainRayHit(e.GetPosition(GpuViewport))?.PointHit);
         e.Handled = true;
     }
 
@@ -2567,4 +2621,4 @@ public sealed record GpuObjTerrainImportDefinition(
     bool FitToActiveFootprint,
     int GridStepRaw,
     int SmoothingPasses,
-    float? SourceSeaLevel = null, bool PreserveSourceMesh = true);
+    float? SourceSeaLevel = null, bool PreserveSourceMesh = true, bool ImportWorldMachineMaterials = false, string? WorldMachineBiome = null, string? WorldMachineInternalName = null);

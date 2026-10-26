@@ -1,13 +1,13 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
 using Anno1800IslandTool.UI;
-namespace Anno1800IslandTool.UI { public static class UiLocalizationManager { public static string T(string s)=>s; } }
+namespace Anno1800IslandTool.UI { public class MainWindow : Window { public bool OverlayVisible {get;private set;} internal void SetWorkspaceBusy(bool value)=>OverlayVisible=value; } public static class UiLocalizationManager { public static string T(string s)=>s; } }
 class Program
 {
  [STAThread] static void Main()
  {
   var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
-  var owner=new Window { Left=-15000, Top=-15000, Width=100, Height=100, ShowInTaskbar=false, WindowStartupLocation=WindowStartupLocation.Manual };
+  var owner=new MainWindow { Left=-15000, Top=-15000, Width=100, Height=100, ShowInTaskbar=false, WindowStartupLocation=WindowStartupLocation.Manual };
   var disabled=new Window { IsEnabled=false };
   owner.Show();
   app.Dispatcher.BeginInvoke(new Action(()=>{
@@ -21,14 +21,14 @@ class Program
     if(ticks<2||worker==main||!closeBlocked||!owner.IsEnabled||disabled.IsEnabled||BusyWork.IsBusy)throw new Exception("Busy state/dispatcher/close restoration failed");
     try { BusyWork.Run<int>(owner,()=>throw new InvalidOperationException("expected"));throw new Exception("Exception lost"); }
     catch(InvalidOperationException e) when(e.Message=="expected") {}
-    if(!owner.IsEnabled||BusyWork.IsBusy)throw new Exception("Failure restoration failed");
+    if(!owner.IsEnabled||owner.OverlayVisible||BusyWork.IsBusy)throw new Exception("Failure restoration failed");
     if(BusyWork.Run(owner,()=>42)!=42)throw new Exception("Retry failed");
     int nestedTicks=0;
     timer=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(30) };
     timer.Tick+=(_,_)=>{
       nestedTicks++;
       if(owner.IsEnabled)throw new Exception("Owner enabled inside composed operation");
-      if(Application.Current.Windows.Cast<Window>().Count(w=>w.Title=="Travail en cours")!=1)throw new Exception("Nested popup duplicated");
+      if(Application.Current.Windows.Cast<Window>().Count(w=>w.Title=="Travail en cours")!=0 || !owner.OverlayVisible)throw new Exception("Inline overlay missing or popup created");
       try { BusyWork.Run(owner,()=>0);throw new Exception("Reentrant operation accepted"); }
       catch(InvalidOperationException) {}
     };
@@ -65,7 +65,7 @@ class Program
     catch(InvalidOperationException e) when(e.Message=="async expected") {}
     if(!owner.IsEnabled || disabled.IsEnabled || BusyWork.IsBusy)throw new Exception("Async failure restoration failed");
     Console.WriteLine("PASS: async write/refresh chain awaited, reentry rejected during await, async failure recovered.");
-    Console.WriteLine("PASS: composed UI/worker operations, single popup, reentrancy blocked, nested failure recovery.");
+    Console.WriteLine("PASS: composed UI/worker operations, inline overlay, reentrancy blocked, nested failure recovery.");
     Console.WriteLine($"PASS: {ticks} UI heartbeats during work, separate worker, close blocked, disabled state preserved, error propagated, retry successful.");
    } catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;}
    finally{owner.Close();disabled.Close();app.Shutdown();}

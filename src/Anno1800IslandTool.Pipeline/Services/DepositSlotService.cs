@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Xml.Linq;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
@@ -20,14 +20,15 @@ public static class DepositSlotService
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
-    public static IReadOnlyList<long> Add(IslandProject project, IReadOnlyList<DepositPlacement> placements)
+    public static IReadOnlyList<long> Add(IslandProject project, IReadOnlyList<DepositPlacement> placements, Func<double, double, Float3>? sampleTerrain = null)
     {
         if (placements.Count == 0) return Array.Empty<long>();
         // Validate and resample the final terrain before modifying either document.
         var resolved = placements.Select(p =>
         {
             _ = GuidFor(p.Kind);
-            var point = MineSlotService.TerrainPoint(project,p.Position.X,p.Position.Z);
+            _ = MineSlotService.TerrainPoint(project,p.Position.X,p.Position.Z);
+            var point = sampleTerrain?.Invoke(p.Position.X,p.Position.Z) ?? MineSlotService.TerrainPoint(project,p.Position.X,p.Position.Z);
             if (!float.IsFinite(point.Y) || point.Y <= 0)
                 throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Placez les puits sur un terrain émergé."));
             return p with { Position = point };

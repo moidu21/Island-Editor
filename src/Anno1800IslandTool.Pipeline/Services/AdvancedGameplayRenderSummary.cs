@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Anno1800IslandTool.Core.Models;
 
 namespace Anno1800IslandTool.Pipeline.Services;
@@ -14,7 +14,7 @@ public static class AdvancedGameplayRenderSummary
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Matériaux : {project.MaterialSet?.Materials.Count ?? 0}"));
         var terrainMaterials = project.MaterialSet?.Materials.Count(m => !string.IsNullOrWhiteSpace(m.FileName)) ?? 0;
         var propMaterials = project.MaterialSet?.Materials.Count(m => !string.IsNullOrWhiteSpace(m.ObjectFileName)) ?? 0;
-        sb.AppendLine($"  - terrain/textures : {terrainMaterials}");
+        sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"  - terrain/textures : {terrainMaterials}"));
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"  - props/objets : {propMaterials}"));
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"PropGrid fichiers : {project.Rd3d.PropGrid.FileNames.Count}"));
         sb.AppendLine($"PropGrid instances : {project.Rd3d.PropGrid.Instances.Count}");

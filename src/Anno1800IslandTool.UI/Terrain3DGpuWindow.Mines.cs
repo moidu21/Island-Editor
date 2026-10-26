@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using System.Windows;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Terrain;
@@ -32,7 +32,8 @@ public partial class Terrain3DGpuWindow
             if (point.Y <= 0) throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Placez la mine sur un terrain émergé."));
             var placement = CursorMinePlacement(hit);
             MineSlotService.Validate(_project,placement);
-            _pendingMines.Add(placement);
+            MineSlotService.Add(_project, new[] { placement }, (x,z) => OnVisibleTerrain(new Float3((float)x,0,(float)z)));
+            ResourcePlacementCommitted();
             RefreshMinePreview();
         }
         catch(Exception ex) { StatusTextBlock.Text=ex.Message; }
@@ -54,9 +55,26 @@ public partial class Terrain3DGpuWindow
         MineSlotService.Add(_project,placements);
         _pendingMines.Clear();RefreshMinePreview();
     }
+    private void ResourcePlacementCommitted()
+    {
+        _hasDirectProjectCommit = true;
+        // Preserve unvalidated terrain strokes. Resource changes are already in Root/GameData.
+        ResetUndoHistory();
+        _originalIsModified = true;
+        _originalModifiedSections.UnionWith(_project.ModifiedSections);
+        RefreshIslandElements();
+        StatusTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Ressource enregistrée sur le terrain. Enregistrer ZIP conserve le résultat.");
+        if (GamePreviewCheck.IsChecked == true) _ = RefreshCommittedResourcesAsync();
+    }
+    private async Task RefreshCommittedResourcesAsync()
+    {
+        try { await BuildGamePreviewAsync(); }
+        catch (Exception ex) { StatusTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Ressource enregistrée ; aperçu : ") + ex.Message; }
+    }
     private void RefreshMinePreview()
     {
         if(MinePreviewModel is null || ExistingMinePreviewModel is null)return;
+        RefreshAnimatedSceneryMarkers();
         double width=_project.Rd3d.GridWidth>0?_project.Rd3d.GridWidth:_project.Root.MapSize*32d;
         double height=_project.Rd3d.GridHeight>0?_project.Rd3d.GridHeight:_project.Root.MapSize*32d;
         Vector3 Scene(Float3 p)=>new((float)(p.X/_project.Root.MapSize*width),WorldHeightToSceneY(p.Y)+3,(float)(p.Z/_project.Root.MapSize*height));
@@ -74,15 +92,19 @@ public partial class Terrain3DGpuWindow
         foreach(var mine in _pendingMines){Cross(mine.Entrance);Cross(mine.Mountain);Segment(Scene(mine.Entrance),Scene(mine.Mountain));}
         if(_mineEntrance is {} first)Cross(first);
         MinePreviewModel.Geometry=new LineGeometry3D{Positions=positions,Indices=indices};
+        RequestViewportRefresh();
         MinePreviewModel.IsRendering=positions.Count>0;
+        RequestViewportRefresh();
         positions=new Vector3Collection();indices=new IntCollection();
         var mineGuids=MineSlotService.Catalog.Select(m=>m.Guid).Concat(MineSlotService.Catalog.Select(m=>m.WorkAreaGuid)).ToHashSet();
         foreach(var slot in _project.Root.SlotObjects.Where(s=>mineGuids.Contains(s.ObjectGuid)))Cross(slot.Position);
         foreach(var slot in _project.Root.SlotObjects.Where(s=>DepositSlotService.IsDepositGuid(s.ObjectGuid)))
             DepositMarker(slot.Position,slot.ObjectGuid is "100849" or "101062" or "102498");
-        DepositStatusTextBlock.Text=Anno1800IslandTool.Core.Localization.TextCatalog.F($"En attente : {_pendingDeposits.Count(p=>p.Kind==DepositKind.Clay)} argile, {_pendingDeposits.Count(p=>p.Kind==DepositKind.Oil)} pétrole.");
+        DepositStatusTextBlock.Text=Anno1800IslandTool.Core.Localization.TextCatalog.T("Clic gauche : puits enregistré immédiatement. Modification et suppression dans Éléments.");
         ExistingMinePreviewModel.Geometry=new LineGeometry3D{Positions=positions,Indices=indices};
+        RequestViewportRefresh();
         ExistingMinePreviewModel.IsRendering=positions.Count>0;
-        MineStatusTextBlock.Text=Anno1800IslandTool.Core.Localization.TextCatalog.F($"{_pendingMines.Count} mine(s) en attente. ") + Anno1800IslandTool.Core.Localization.TextCatalog.T("Molette : rotation. Clic gauche : placer la mine.");
+        RequestViewportRefresh();
+        MineStatusTextBlock.Text=Anno1800IslandTool.Core.Localization.TextCatalog.T("Clic gauche : mine enregistrée immédiatement. Modification et suppression dans Éléments.");
     }
 }

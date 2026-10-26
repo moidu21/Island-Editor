@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Numerics;
 using Anno1800IslandTool.Pipeline.Services;
 using HelixToolkit;
@@ -22,6 +22,7 @@ public partial class Terrain3DGpuWindow
             RegisteredCoastStatus.Text=_registeredCoasts.Count==0?UiLocalizationManager.T("Aucune zone côtière enregistrée."):
                 string.Format(UiLocalizationManager.T("Zones côtières enregistrées : {0}"),_registeredCoasts.Count);
             RegisteredCoastsModel.IsRendering=false;
+        RequestViewportRefresh();
             if(ShowRegisteredCoasts.IsChecked!=true)return;
             float size=Math.Max(1,_project.Root.MapSize>0?_project.Root.MapSize:_project.Metadata.MapSize);
             float sx=(_project.Rd3d.GridWidth>0?_project.Rd3d.GridWidth:size*32)/size;
@@ -31,7 +32,9 @@ public partial class Terrain3DGpuWindow
             foreach(var path in _registeredCoasts.Paths)
                 for(int i=1;i<path.Length;i++)AppendDrapedEdge(positions,new Vector2(path[i-1].X*sx,path[i-1].Z*sz),new Vector2(path[i].X*sx,path[i].Z*sz));
             RegisteredCoastsModel.Geometry=new LineGeometry3D{Positions=positions,Indices=new IntCollection(Enumerable.Range(0,positions.Count))};
+        RequestViewportRefresh();
             RegisteredCoastsModel.IsRendering=positions.Count>0;
+        RequestViewportRefresh();
         }
         catch(System.Xml.XmlException)
         {RegisteredCoastStatus.Text=UiLocalizationManager.T("Zones côtières : données illisibles.");RegisteredCoastsModel.IsRendering=false;}

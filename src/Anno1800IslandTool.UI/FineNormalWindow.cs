@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Anno1800IslandTool.Core.Models;
@@ -6,12 +6,13 @@ using Anno1800IslandTool.Core.Terrain;
 using Anno1800IslandTool.Pipeline.Services;
 using Anno1800IslandTool.UI.Rendering;
 namespace Anno1800IslandTool.UI;
-public sealed class FineNormalWindow : Window
+public sealed class FineNormalWindow : WorkspaceView
 {
     static string T(string text)=>UiLocalizationManager.T(text);
     public FineNormalWindow(IslandProject project,MaterialSetDefinition set,TerrainMaterialMap map)
     {
-        Title=T("Aspect naturel du terrain")+" — v46.173";Width=650;Height=640;MinWidth=500;MinHeight=450;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        TrackSettingsChanges();
+        Title=T("Aspect naturel du terrain");
         var panel=new StackPanel{Margin=new Thickness(18)};Content=new ScrollViewer{Background=SystemColors.WindowBrush,Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var state=project.SurfaceDetails;var materials=MaterialFineNormalAssets.UsedMaterials(set,map);
         var enabled=new CheckBox{Content=T("Activer l’aspect naturel du terrain"),IsChecked=state?.EnhancedLandscapeEnabled==true};panel.Children.Add(enabled);
@@ -64,6 +65,6 @@ public sealed class FineNormalWindow : Window
             }catch(OperationCanceledException){} catch(Exception ex){status.Text=ex.Message;} finally {panel.IsEnabled=true;}
         };
         var close=new Button{Content=T("Fermer")};close.Click+=(_,_)=>Close();panel.Children.Add(close);
-        panel.Children.Add(new TextBlock{Text=T("Après ces réglages, cliquez sur Appliquer au projet dans la fenêtre Matériaux pour générer les tintmaps et les voir dans l’aperçu en jeu. L’export utilise la même génération."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0)});panel.Children.Add(status);
+        panel.Children.Add(new TextBlock{Text=T(Anno1800IslandTool.Core.Localization.TextCatalog.T("Après ces réglages, cliquez sur Appliquer au projet dans l’espace Matériaux pour générer les tintmaps et les voir dans l’aperçu en jeu. L’export utilise la même génération.")),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0)});panel.Children.Add(status);
     }
 }

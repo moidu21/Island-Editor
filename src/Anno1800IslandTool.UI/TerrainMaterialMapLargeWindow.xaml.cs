@@ -12,8 +12,9 @@ using Microsoft.Win32;
 
 namespace Anno1800IslandTool.UI;
 
-public partial class TerrainMaterialMapLargeWindow : Window
+public partial class TerrainMaterialMapLargeWindow : WorkspaceView
 {
+    public override Task<bool> CommitForNavigationAsync() => Task.FromResult(_ownerWindow.CommitWorkspace());
     private void FineNormalsButton_Click(object sender,RoutedEventArgs e)=>_ownerWindow.OpenFineNormals(this);
     private void RockNormalButton_Click(object sender,RoutedEventArgs e)=>_ownerWindow.OpenRockNormals(this);
     private void SurfaceDetailButton_Click(object sender,RoutedEventArgs e)=>_ownerWindow.OpenSurfaceDetails(this);
@@ -42,6 +43,8 @@ public partial class TerrainMaterialMapLargeWindow : Window
     public TerrainMaterialMapLargeWindow(TerrainMaterialMapWindow ownerWindow)
     {
         InitializeComponent();
+        InspectorColumn.Width = new GridLength(WorkspacePreferences.ClampWidth(WorkspacePreferences.Current.MaterialsWidth, 360));
+        Closed += (_, _) => { WorkspacePreferences.Current.MaterialsWidth = InspectorColumn.ActualWidth; WorkspacePreferences.Current.Save(); };
         PreviewKeyDown += TerrainMaterialMapLargeWindow_PreviewKeyDown;
         Loaded += (_, _) => UiLocalizationManager.ApplyTo(this);
         _ownerWindow = ownerWindow ?? throw new ArgumentNullException(nameof(ownerWindow));
@@ -67,7 +70,7 @@ public partial class TerrainMaterialMapLargeWindow : Window
         BrushStrengthSlider.Value = Math.Clamp(_ownerWindow.GetCurrentBrushStrength(), (int)BrushStrengthSlider.Minimum, (int)BrushStrengthSlider.Maximum);
         BrushFalloffCheckBox.IsChecked = _ownerWindow.GetCurrentBrushFalloff();
         PaintModeCheckBox.IsChecked = _ownerWindow.GetCurrentPaintModeEnabled();
-        WindowState = WindowState.Maximized;
+        // Size follows the workspace.
 
         RefreshFromParentData(refreshPalette: true);
         ClearCellEditorFields();
@@ -261,7 +264,7 @@ public partial class TerrainMaterialMapLargeWindow : Window
         }
 
         MaterialMapImage.Source = _ownerWindow.CreateMaterialMapBitmap();
-        ImageHintTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Vue matériaux / peinture : clique pour inspecter, clic droit ou pickup pour prélever, cliquer/glisser peint si le mode peinture est activé.");
+        ImageHintTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Vue matériaux / peinture : clique pour inspecter, clic droit ou pickup pour prélever, cliquer/glisser peint si le mode peinture est activé. Teinte bleutée : terrain immergé.");
         RefreshMaterial3DFromCurrentBitmap();
     }
 
@@ -271,6 +274,7 @@ public partial class TerrainMaterialMapLargeWindow : Window
         UpdateBrushPreview(point);
         if (!TryResolveImageCell(point, out var x, out var y))
         {
+            _strokeCell = null;
             return;
         }
 
@@ -324,6 +328,7 @@ public partial class TerrainMaterialMapLargeWindow : Window
         if (PaintModeCheckBox.IsChecked == true)
         {
             _ownerWindow.BeginMaterialHistoryAction();
+            _strokeCell = null;
             _isPainting = true;
             MaterialMapImage.CaptureMouse();
             PaintAt(x, y);
@@ -336,6 +341,8 @@ public partial class TerrainMaterialMapLargeWindow : Window
     private void MaterialMapImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         _isPainting = false;
+        _strokeCell = null;
+        RefreshFromParentData(false);
         if (MaterialMapImage.IsMouseCaptured)
         {
             MaterialMapImage.ReleaseMouseCapture();
@@ -420,9 +427,17 @@ public partial class TerrainMaterialMapLargeWindow : Window
             return false;
         }
 
-        x = (int)Math.Floor(point.X * bitmap.PixelWidth / MaterialMapImage.ActualWidth);
-        y = (int)Math.Floor(point.Y * bitmap.PixelHeight / MaterialMapImage.ActualHeight);
+        var bounds = ImageContentBounds(bitmap);
+        if (!bounds.Contains(point)) return false;
+        x = (int)Math.Floor((point.X - bounds.X) * bitmap.PixelWidth / bounds.Width);
+        y = (int)Math.Floor((point.Y - bounds.Y) * bitmap.PixelHeight / bounds.Height);
         return x >= 0 && y >= 0 && x < _ownerWindow.WorkingMaterialMap.Width && y < _ownerWindow.WorkingMaterialMap.Height;
+    }
+
+    private Rect ImageContentBounds(BitmapSource bitmap)
+    {
+        var size = Rendering.DirectX11Image.GetImageSize(new Size(bitmap.Width, bitmap.Height), MaterialMapImage.RenderSize, MaterialMapImage.Stretch);
+        return new Rect((MaterialMapImage.ActualWidth-size.Width)/2, (MaterialMapImage.ActualHeight-size.Height)/2, size.Width, size.Height);
     }
 
     private void UpdateBrushPreview(Point point)
@@ -441,14 +456,39 @@ public partial class TerrainMaterialMapLargeWindow : Window
         }
 
         var radius = Math.Max(1.0, BrushRadiusSlider.Value);
-        BrushPreviewEllipse.Width = radius * 2.0;
-        BrushPreviewEllipse.Height = radius * 2.0;
-        Canvas.SetLeft(BrushPreviewEllipse, point.X - radius);
-        Canvas.SetTop(BrushPreviewEllipse, point.Y - radius);
+        var bounds = ImageContentBounds(bitmap);
+        var rx = radius * bounds.Width / bitmap.PixelWidth;
+        var ry = radius * bounds.Height / bitmap.PixelHeight;
+        BrushPreviewEllipse.Width = rx * 2.0;
+        BrushPreviewEllipse.Height = ry * 2.0;
+        Canvas.SetLeft(BrushPreviewEllipse, point.X - rx);
+        Canvas.SetTop(BrushPreviewEllipse, point.Y - ry);
         BrushPreviewEllipse.Visibility = Visibility.Visible;
     }
 
+    private (int X, int Y)? _strokeCell;
+    private DateTime _lastPaintRefresh;
     private void PaintAt(int x, int y)
+    {
+        // Fill gaps in fast drags in map space, independent of camera projection.
+        if (_strokeCell is { } previous)
+        {
+            var distance = Math.Sqrt(Math.Pow(x - previous.X, 2) + Math.Pow(y - previous.Y, 2));
+            var steps = (int)Math.Ceiling(distance / Math.Max(1, BrushRadiusSlider.Value * .35));
+            for (int i = 1; i < steps; i++)
+                PaintDab((int)Math.Round(previous.X + (x - previous.X) * (double)i / steps),
+                         (int)Math.Round(previous.Y + (y - previous.Y) * (double)i / steps));
+        }
+        PaintDab(x, y);
+        _strokeCell = (x, y);
+        if ((DateTime.UtcNow - _lastPaintRefresh).TotalMilliseconds >= 70)
+        {
+            _lastPaintRefresh = DateTime.UtcNow;
+            RefreshFromParentData(false);
+        }
+    }
+
+    private void PaintDab(int x, int y)
     {
         var selectedMode = BrushModeComboBox.SelectedItem is TerrainMaterialBrushMode mode ? mode : TerrainMaterialBrushMode.Blend;
         var useCellBrush = IsCellBrushSourceSelected() || UsePickedCellBrushCheckBox.IsChecked == true || selectedMode == TerrainMaterialBrushMode.StampPickedCell;
@@ -481,14 +521,13 @@ public partial class TerrainMaterialMapLargeWindow : Window
         var result = _ownerWindow.PaintMaterialAtFromLargeWindow(x, y, options);
         if (result.HasChanges)
         {
-            RefreshFromParentData(refreshPalette: false);
             var label = useCellBrush
                 ? Anno1800IslandTool.Core.Localization.TextCatalog.F($"cellule {_cellEditorSourceX},{_cellEditorSourceY} [{_ownerWindow.FormatMaterialIdsForLargeWindow(cellPattern!.MaterialIds)}]")
                 : $"ID {options.MaterialId}";
             var status = Anno1800IslandTool.Core.Localization.TextCatalog.F($"Vue agrandie : {options.Mode} {label} à {x},{y} : {result.CellsChanged} cellule(s), {result.BlocksChanged} bloc(s). Total cellules modifiées: {_ownerWindow.WorkingMaterialEditState.TotalCellsChanged}.");
             PaintStatusTextBlock.Text = status;
             ImageHintTextBlock.Text = status;
-            _ownerWindow.SetStatusFromLargeWindow(status);
+
         }
         else if (result.Messages.Count > 0)
         {
@@ -1182,13 +1221,21 @@ public partial class TerrainMaterialMapLargeWindow : Window
 
     private void MapScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if ((Keyboard.Modifiers & ModifierKeys.Control) != ModifierKeys.Control)
-        {
-            return;
-        }
-
+        var anchor = e.GetPosition(MaterialMapImage);
+        if (MaterialMapImage.Source is not BitmapSource bitmap) return;
+        var bounds = ImageContentBounds(bitmap);
+        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+        var u = (anchor.X - bounds.X) / bounds.Width;
+        var v = (anchor.Y - bounds.Y) / bounds.Height;
+        var before = MaterialMapImage.TranslatePoint(anchor, Material2DHost);
         var step = e.Delta > 0 ? 25 : -25;
         ZoomSlider.Value = Math.Clamp(ZoomSlider.Value + step, ZoomSlider.Minimum, ZoomSlider.Maximum);
+        Material2DHost.UpdateLayout();
+        var updatedBounds = ImageContentBounds(bitmap);
+        var updatedAnchor = new Point(updatedBounds.X + u * updatedBounds.Width, updatedBounds.Y + v * updatedBounds.Height);
+        var after = MaterialMapImage.TranslatePoint(updatedAnchor, Material2DHost);
+        Material2DHost.ScrollToHorizontalOffset(Material2DHost.HorizontalOffset + after.X - before.X);
+        Material2DHost.ScrollToVerticalOffset(Material2DHost.VerticalOffset + after.Y - before.Y);
         e.Handled = true;
     }
 

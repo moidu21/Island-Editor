@@ -1,6 +1,6 @@
 param(
     [string]$ArchiveDirectory = 'H:\anno 1800\archive',
-    [string]$Version = '46.68',
+    [string]$Version = '46.187',
     [switch]$SkipPublish
 )
 $ErrorActionPreference = 'Stop'

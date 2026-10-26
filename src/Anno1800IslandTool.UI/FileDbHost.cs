@@ -22,6 +22,6 @@ internal static class FileDbHost
             if(result is Task task)task.GetAwaiter().GetResult();
             return result is int code?code:0;
         }
-        catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+        catch(Exception ex){Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.WriteReport(ex,"FileDB helper",true);Console.Error.WriteLine(ex);return 1;}
     }
 }

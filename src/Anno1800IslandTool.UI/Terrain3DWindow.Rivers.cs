@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Pipeline.Services;
+using Anno1800IslandTool.Pipeline.Services;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
 
@@ -46,14 +46,14 @@ public partial class Terrain3DWindow
                 : "Rivière créée (ID {0}) : profondeur locale fixe, eau raccordée aux berges, tous les LOD, RiverGrid et WaterFlow synchronisés."), id);
     }
 
-    private bool CommitDirectTerrainMeshWrites(string summary, bool includeEmptyPages = false)
+    private bool CommitDirectTerrainMeshWrites(string summary, bool includeEmptyPages = false, bool rebuildNormals = true)
     {
         var touchedKeys = _project.HeightEditState.MeshVerticesTouched.Keys
             .Where(_project.MeshPages.ContainsKey)
             .ToArray();
         if (touchedKeys.Length == 0) return false;
 
-        TerrainMeshNormalRebuilder.Rebuild(_project, touchedKeys);
+        if (rebuildNormals) TerrainMeshNormalRebuilder.Rebuild(_project, touchedKeys);
         var snapshots = _localRegenerator.SnapshotCurrentMeshPageWrites(_project, touchedKeys, includeEmptyPages);
         if (snapshots.Count == 0) return false;
 

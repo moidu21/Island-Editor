@@ -12,7 +12,7 @@ public sealed record ObjTerrainImportOptions(
     int GridStepRaw = 32,
     int SmoothingPasses = 0,
     float? SourceSeaLevel = null,
-    bool PreserveSourceMesh = true);
+    bool PreserveSourceMesh = true, WorldMachinePackage? WorldMachine = null);
 
 public sealed record ObjTerrainImportResult(
     int SourceVertices,
@@ -44,7 +44,9 @@ public static class ObjTerrainImporter
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             throw new FileNotFoundException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Le fichier OBJ est introuvable."), path);
 
-        var parsed = Path.GetExtension(path).ToLowerInvariant() is ".gltf" or ".glb"
+        var parsed = options.WorldMachine is { } wm
+            ? new ParsedObj(wm.Positions,wm.Triangles.Select(t=>new ObjSourceTriangle(t.A,t.B,t.C,"WorldMachine")).ToList(),false,wm.SeaLevel)
+            : Path.GetExtension(path).ToLowerInvariant() is ".gltf" or ".glb"
             ? ParseGltf(path) : ParseDetailed(File.ReadLines(path));
         var sourceSeaLevel = options.SourceSeaLevel ?? parsed.SourceSeaLevel;
         if (sourceSeaLevel.HasValue && !float.IsFinite(sourceSeaLevel.Value))
@@ -84,13 +86,20 @@ public static class ObjTerrainImporter
         var sourceMax = new Vector3(surfaceSource.Max(v => v.X), surfaceSource.Max(v => v.Y), surfaceSource.Max(v => v.Z));
         var sourceX = Math.Max(0.000001f, sourceMax.X - sourceMin.X);
         var sourceZ = Math.Max(0.000001f, sourceMax.Z - sourceMin.Z);
-        var fitScale = Math.Min((target.MaxX - target.MinX) / sourceX, (target.MaxZ - target.MinZ) / sourceZ);
+        var fitScale = options.WorldMachine is not null ? 32d : Math.Min((target.MaxX - target.MinX) / sourceX, (target.MaxZ - target.MinZ) / sourceZ);
         var usedWidth = sourceX * fitScale;
         var usedHeight = sourceZ * fitScale;
         var offsetX = target.MinX + ((target.MaxX - target.MinX - usedWidth) * .5);
         var offsetZ = target.MinZ + ((target.MaxZ - target.MinZ - usedHeight) * .5);
         var (sourceLow, sourceHigh, minHeight, maxHeight) = ResolveAutomaticHeightRange(surfaceSource, fitScale,
             Math.Max(usedWidth, usedHeight), sourceSeaLevel);
+        if(options.WorldMachine is { } strict)
+        {
+            sourceLow=sourceMin.Y;sourceHigh=sourceMax.Y;
+            minHeight=sourceLow-strict.SeaLevel;maxHeight=sourceHigh-strict.SeaLevel;
+            offsetX=offsetZ=0;
+            if(project.Root.MapSize!=strict.Size)throw new InvalidDataException("World Machine canvas size mismatch");
+        }
         var sourceY = sourceHigh - sourceLow;
 
         var transformed = parsed.Vertices.Select(v => new Vector3(
@@ -124,6 +133,12 @@ public static class ObjTerrainImporter
         terrainPositions = split.Positions;
         terrainTriangles = split.Triangles;
         var normals = BuildNormals(terrainPositions, terrainTriangles);
+        if(options.WorldMachine is { } attributes)
+        {
+            var sampler=new WorldMachineSampler(attributes);
+            for(int i=0;i<terrainPositions.Length;i++)
+                if(sampler.Sample(terrainPositions[i].X/32,terrainPositions[i].Z/32,out _,out var n,out _))normals[i]=n;
+        }
         var pageByKey = pages.ToDictionary(page => page.Key);
         var pageStates = pages.ToDictionary(page => page.Key, page => CreatePageState(page));
 

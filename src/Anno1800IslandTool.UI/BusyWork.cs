@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -60,6 +60,29 @@ internal static class BusyWork
         _operationToken = new object();
         var windows = Application.Current.Windows.Cast<Window>().ToArray();
         var states = windows.Select(w => (Window: w, Enabled: w.IsEnabled)).ToArray();
+        if(Application.Current.MainWindow is MainWindow main && main.IsVisible)
+        {
+            CancelEventHandler prevent = (_, e) => e.Cancel = true;
+            var previousContext=OperationContext.Value;
+            try
+            {
+                main.SetWorkspaceBusy(true);
+                foreach(var w in windows) { w.Closing+=prevent; w.IsEnabled=false; }
+                main.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+                OperationContext.Value=_operationToken;
+                return completeAsync is not null ? WaitForTask(completeAsync()) : onUi ? calculate() : WaitForWorker(calculate);
+            }
+            finally
+            {
+                // Drain pending input while the workspace is still disabled.
+                main.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                OperationContext.Value=previousContext;
+                foreach(var state in states) { state.Window.Closing-=prevent; state.Window.IsEnabled=state.Enabled; }
+                main.SetWorkspaceBusy(false);
+                IsBusy=false;
+                _operationToken=null;
+            }
+        }
         var popup = new Window {
             Title = UiLocalizationManager.T("Travail en cours"), Width = 420,
             SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,

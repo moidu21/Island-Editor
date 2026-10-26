@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Xml.Linq;
 
 namespace Anno1800IslandTool.Pipeline.Services;
@@ -7,7 +7,7 @@ internal static class IslandCanvasXmlResizer
 {
     public static string Resize(string text, int oldSize, int size)
     {
-        if (string.IsNullOrWhiteSpace(text) || oldSize <= 0 || oldSize == size) return text;
+        if (string.IsNullOrWhiteSpace(text) || oldSize <= 0) return text;
         var document = XDocument.Parse(text, LoadOptions.PreserveWhitespace);
         foreach (var grid in document.Descendants().ToArray())
         {
@@ -16,8 +16,13 @@ internal static class IslandCanvasXmlResizer
             var data = grid.Element("map") ?? grid.Element("bits") ?? grid.Element("val");
             if (w == null || h == null || data == null || !int.TryParse(w.Value, out var width)
                 || !int.TryParse(h.Value, out var height) || width <= 0 || height <= 0) continue;
-            // These grids use power-of-two cells, including rounded final LODs.
-            int NewDimension(int count) => (int)Math.Ceiling(size / Math.Pow(2,
+            // Rounded far-LOD counts cannot recover their original cell size.
+            var nodeSize = int.TryParse(grid.Parent?.Element("NodeSizeWS")?.Value, out var node) ? node : 0;
+            if (grid.Name.LocalName == "Flags" && grid.Parent?.Parent?.Parent?.Name.LocalName is "AllNormalMapLevels" or "TintMapLevels")
+                nodeSize = 16 << grid.Parent.ElementsBeforeSelf().Count();
+            if (oldSize == size && nodeSize <= 0) continue;
+            // Non-LOD grids retain the existing inference rule.
+            int NewDimension(int count) => nodeSize > 0 ? (int)Math.Ceiling(size / (double)nodeSize) : (int)Math.Ceiling(size / Math.Pow(2,
                 Math.Round(Math.Log2((double)oldSize / count))));
             var newWidth = NewDimension(width);
             var newHeight = NewDimension(height);
@@ -88,6 +93,7 @@ internal static class IslandCanvasXmlResizer
             if (bounds?.Element("height") is { } height && level.Element("LevelSizeZ") is { } levelZ)
                 levelZ.Value = height.Value;
         }
+        if (oldSize == size) return document.ToString(SaveOptions.DisableFormatting);
         foreach (var grid in document.Descendants("VarMapData"))
         {
             if (grid.Element("x") is { } x && grid.Element("y") is { } y)

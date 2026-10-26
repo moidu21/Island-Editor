@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -54,13 +54,14 @@ public partial class MainWindow : Window
         InitializeComponent();
         var debugVisibility = debugMode ? Visibility.Visible : Visibility.Collapsed;
         foreach (var element in new UIElement[] { FilesTab, TerrainPagesTab, MaterialsTab,
-                     RevalidateButton, SaveReportButton, VegetationTintButton, LanguageSelectorLabel, LanguageSelectorComboBox,
+                     RevalidateButton, SaveReportButton, VegetationTintButton,
                      ValidationTab, AdvancedGameplayTab, SelectionTab, TextReportTab, Map2DEditTab })
             element.Visibility = debugVisibility;
         // A collapsed tab can still remain selected in WPF: select a visible one explicitly.
         ProjectTabs.SelectedItem = ProjectTabs.Items.OfType<TabItem>()
             .First(tab => tab.Visibility == Visibility.Visible);
-        Closing += (_, e) => e.Cancel = BusyWork.IsBusy || new QuitConfirmationWindow { Owner = this }.ShowDialog() != true;
+        Closing += WorkspaceClosing;
+        InitializeRecovery();
         _updatingLanguageSelector = true;
         UiLocalizationManager.FillLanguageCombo(LanguageSelectorComboBox);
         _updatingLanguageSelector = false;
@@ -169,7 +170,11 @@ public partial class MainWindow : Window
 
         _currentProject.ValidationReport = BusyWork.Run(this, () => _validator.Validate(_currentProject));
         RefreshValidationDisplay(_currentProject.ValidationReport);
+        UpdateWorkspaceNavigation();
+        WorkspaceProjectTitle.Text = _currentProject.Metadata.IslandInternalName + " · " + _currentProject.Root.MapSize + " × " + _currentProject.Root.MapSize;
         SummaryTextBox.Text = IslandProjectSummary.Build(_currentProject);
+        Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.Record(
+            $"Project: {_currentProject.Metadata.IslandInternalName}; size={_currentProject.Root.MapSize}; mesh pages={_currentProject.MeshPages.Count}; normal pages={_currentProject.NormalMapPages.Count}; tint pages={_currentProject.TintMapPages.Count}");
     }
 
     private void ExportArchiveButton_Click(object sender, RoutedEventArgs e)
@@ -181,7 +186,7 @@ public partial class MainWindow : Window
         }
 
         if (!CoastExportWarning.Confirm(this, _currentProject)) return;
-        var defaultName = IOPath.GetFileNameWithoutExtension(_currentProject.Metadata.SourceArchivePath) + "_edited.zip";
+        var defaultName = (_currentProject.WorldMachineImport?.CleanImport == true ? _currentProject.Metadata.IslandInternalName : IOPath.GetFileNameWithoutExtension(_currentProject.Metadata.SourceArchivePath)) + "_edited.zip";
         var dialog = new SaveFileDialog
         {
             Filter = UiLocalizationManager.T("Archives ZIP (*.zip)|*.zip"),
@@ -198,6 +203,8 @@ public partial class MainWindow : Window
         {
             var destination = dialog.FileName;
             var report = BusyWork.Run(this, () => _exporter.Export(_currentProject, destination, new ExportOptions()));
+            WorkspaceSaveState.Text = Anno1800IslandTool.Core.Localization.TextCatalog.F($"Dernier ZIP enregistré à {DateTime.Now:HH:mm:ss} : {IOPath.GetFileName(destination)}");
+            WorkspaceSaveState.ToolTip = destination;
             MessageBox.Show(this, report.Summary, UiLocalizationManager.T("Export terminé"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -1011,6 +1018,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        UpdateWorkspaceNavigation();
+        WorkspaceProjectTitle.Text = _currentProject.Metadata.IslandInternalName + " · " + _currentProject.Root.MapSize + " × " + _currentProject.Root.MapSize;
         SummaryTextBox.Text = IslandProjectSummary.Build(_currentProject);
         AdvancedGameplayRenderTextBox.Text = AdvancedGameplayRenderSummary.Build(_currentProject);
         FilesDataGrid.ItemsSource = _currentProject.SourceFiles.OrderBy(f => f.RelativePath).ToList();
@@ -1942,14 +1951,12 @@ public partial class MainWindow : Window
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        public SpawnAreaPointDefinition ToDefinition() => new()
-        {
-            Position = new Float3(ParseFloat(PosXText, "Spawn X"), ParseFloat(PosYText, "Spawn Y"), ParseFloat(PosZText, "Spawn Z")),
-            Tag = string.IsNullOrWhiteSpace(Tag) ? null : Tag.Trim()
-        };
+        private SpawnAreaPointDefinition original = new();
+        public SpawnAreaPointDefinition ToDefinition() => original.AtPosition(new Float3(ParseFloat(PosXText, "Spawn X"), ParseFloat(PosYText, "Spawn Y"), ParseFloat(PosZText, "Spawn Z")), string.IsNullOrWhiteSpace(Tag) ? null : Tag.Trim());
 
         public static EditableSpawnPointRow FromDefinition(SpawnAreaPointDefinition spawn) => new()
         {
+            original = spawn,
             PosXText = spawn.Position.X.ToString(CultureInfo.InvariantCulture),
             PosYText = spawn.Position.Y.ToString(CultureInfo.InvariantCulture),
             PosZText = spawn.Position.Z.ToString(CultureInfo.InvariantCulture),

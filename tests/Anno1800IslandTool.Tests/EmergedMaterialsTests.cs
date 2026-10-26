@@ -82,7 +82,7 @@ public class EmergedMaterialsTests
         var p=Project();Array.Fill(p.GameData.TerrainHeightMap.Samples,5f);EmergedTerrainMaterials.Ensure(p);
         var pixels=new byte[4*4*4];for(int i=0;i<pixels.Length;i+=4){pixels[i]=255;pixels[i+1]=80;pixels[i+2]=255;pixels[i+3]=255;}
         var method=typeof(TerrainTintMapExportSynchronizer).GetMethod("BuildDxt1Dds",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
-        var pink=(byte[])method.Invoke(null,new object[]{4,4,pixels})!;
+        var pink=(byte[])method.Invoke(null,new object[]{4,4,pixels,false})!;
         var key=new TerrainPageKey(0,0,0);p.TintMapPages[key]=new TintMapPage {Key=key,OriginalRelativePath="_gamedata/test/tintmaps/0/0x0.dds",Width=4,Height=4,RawDdsBytes=pink};
         var result=TerrainTintMapExportSynchronizer.BuildAllTintMapReplacements(p,out _);
         Assert.True(TerrainTintPreviewDecoder.TryDecode(result.Values.First(),out _,out _,out var decoded));

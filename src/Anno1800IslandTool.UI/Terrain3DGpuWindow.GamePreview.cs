@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
@@ -49,6 +49,7 @@ public partial class Terrain3DGpuWindow
             _previewCancellation?.Cancel();TerrainModel.Material=_technicalPreviewMaterial;
             if(_geometry is not null)_geometry.TextureCoordinates=null;
             PreviewOceanModel.Geometry=null;PreviewOceanModel.Material=null;ClearPreviewScenery();
+        RequestViewportRefresh();
             GamePreviewStatus.Text="";return;
         }
         await BuildGamePreviewAsync();
@@ -96,7 +97,7 @@ public partial class Terrain3DGpuWindow
                         wanted.Add(obj.Element("guid")!.Value);
                 var assetModels = await Task.Run(() => PreviewSceneReader.AssetModels(root, wanted, token), token);
                 await prepared.Cache.EnsureAsync(prepared.Folder, root,
-                    definitions.Select(d => d.FileName ?? "").Concat(propFiles).Concat(assetModels.Values)
+                    definitions.Select(d => d.FileName ?? "").Concat(propFiles).Concat(assetModels.Values).Concat(AnimatedSceneryPlacement.Catalog.Select(a=>a.File))
                     .Append("data/graphics/effects/water/water_plane_02_norm_0.dds"), progress, _resourceLifetime.Token);
                 token.ThrowIfCancellationRequested();
                 GamePreviewStatus.Text=UiLocalizationManager.T("Préparation des textures…");
@@ -156,9 +157,11 @@ public partial class Terrain3DGpuWindow
         foreach(var p in _geometry.Positions)uv.Add(new Vector2(p.X/w,p.Z/h));
         // Reattach after changing the vertex layout: meshes were initially uploaded without UVs.
         TerrainModel.Geometry=null;
+        RequestViewportRefresh();
         _geometry.TextureCoordinates=uv;
         _geometry.UpdateTextureCoordinates();
         TerrainModel.Geometry=_geometry;
+        RequestViewportRefresh();
         float sea=DecodedHeightToSceneY(TerrainHeightEncoding.WorldHeightToLegacyFineHeight(-.025f));
         PreviewOceanModel.Geometry=new HelixToolkit.SharpDX.MeshGeometry3D{
             Positions=new Vector3Collection{new(-w*.25f,sea,-h*.25f),new(w*1.25f,sea,-h*.25f),new(w*1.25f,sea,h*1.25f),new(-w*.25f,sea,h*1.25f)},
@@ -177,9 +180,13 @@ public partial class Terrain3DGpuWindow
         bool active=GamePreviewCheck.IsChecked==true;
         HeightLegend.Visibility=active?Visibility.Collapsed:Visibility.Visible;
         PreviewOceanModel.IsRendering=active && GamePreviewWater.IsChecked==true;
+        RequestViewportRefresh();
         PreviewFillLight.IsRendering=!active;
+        RequestViewportRefresh();
         if(PreviewSceneryGroup is not null)PreviewSceneryGroup.IsRendering=active && PreviewSceneryCheck.IsChecked==true;
+        RequestViewportRefresh();
         if(PreviewRiverWaterModel is not null)PreviewRiverWaterModel.IsRendering=active && PreviewRiversCheck.IsChecked==true;
+        RequestViewportRefresh();
         UpdateWaterAnimation(active);
         if(active)
         {
@@ -190,11 +197,13 @@ public partial class Terrain3DGpuWindow
         }
         else{PreviewSunLight.Direction=new Vector3D(-.35,-.75,-.4);PreviewSunLight.Color=Colors.White;PreviewAmbientLight.Color=Color.FromRgb(104,104,104);}
         PreviewShadowMap.IsRendering=active && GamePreviewShadows.IsChecked==true;
+        RequestViewportRefresh();
         GpuViewport.IsShadowMappingEnabled=PreviewShadowMap.IsRendering;
         UpdatePreviewCameraClipping();
         var guideVisibility=active && PreviewGuidesCheck.IsChecked!=true ? Visibility.Collapsed : Visibility.Visible;
         MaximumAreaModel.Visibility=guideVisibility;FootprintPreviewModel.Visibility=guideVisibility;
         ExistingMinePreviewModel.Visibility=guideVisibility;
+        ApplyQuickLayers();
 
     }
     private void UpdatePreviewCameraClipping()

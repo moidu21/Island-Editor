@@ -1,11 +1,8 @@
-﻿<Window x:Class="Anno1800IslandTool.UI.GlobalTintBaseMapWindow"
+<local:WorkspaceView xmlns:local="clr-namespace:Anno1800IslandTool.UI" x:Class="Anno1800IslandTool.UI.GlobalTintBaseMapWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:rendering="clr-namespace:Anno1800IslandTool.UI.Rendering"
-        Title="Anno1800IslandTool v46.173"
-        Height="940"
-        Width="1450"
-        WindowStartupLocation="CenterOwner">
+        Title="Teinte du terrain">
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="360"/>
@@ -82,5 +79,5 @@
             </ScrollViewer>
         </Border>
     </Grid>
-</Window>
+</local:WorkspaceView>
 

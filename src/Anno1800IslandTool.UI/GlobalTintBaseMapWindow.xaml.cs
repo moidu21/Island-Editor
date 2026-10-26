@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Pipeline.Services;
+using Anno1800IslandTool.Pipeline.Services;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -12,8 +12,15 @@ using Anno1800IslandTool.Core.Terrain;
 
 namespace Anno1800IslandTool.UI;
 
-public partial class GlobalTintBaseMapWindow : Window
+public partial class GlobalTintBaseMapWindow : WorkspaceView
 {
+    private bool workspaceApplied;
+    public override Task<bool> CommitForNavigationAsync()
+    {
+        workspaceApplied=false;
+        ApplyToProjectButton_Click(this,new RoutedEventArgs());
+        return Task.FromResult(workspaceApplied);
+    }
     private const float OrangeGreenRatio = 0.50f;
     private const float MaxCrOffset = 0.245f;
 
@@ -138,6 +145,7 @@ public partial class GlobalTintBaseMapWindow : Window
         _project.PreserveManualGlobalTintBaseTextureData = true;
         _project.IsModified = true;
         _project.ModifiedSections.Add("RD3D");
+        workspaceApplied=true;
         ProjectApplied?.Invoke(this, EventArgs.Empty);
         UpdateStatus(Anno1800IslandTool.Core.Localization.TextCatalog.T("BaseTextureData appliquée au projet. L'export préservera cette version manuelle."));
     }

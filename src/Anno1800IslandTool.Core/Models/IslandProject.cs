@@ -6,6 +6,7 @@ namespace Anno1800IslandTool.Core.Models;
 
 public sealed class IslandProject
 {
+    public WorldMachineImportState? WorldMachineImport { get; set; }
     public SurfaceDetailState? SurfaceDetails { get; set; }
     // Canvas extent before an enlargement whose new land has not yet been initialized.
     public int? PendingNewLandOriginalSize { get; set; }

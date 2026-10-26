@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,8 +27,11 @@ public partial class Terrain3DGpuWindow
     {
         _cursorHit=null;
         if (WorkAreaCursorGroup is not null) WorkAreaCursorGroup.IsRendering=false;
+        RequestViewportRefresh();
         if (PlacementCursorGroup is not null) PlacementCursorGroup.IsRendering=false;
+        RequestViewportRefresh();
         if (PlacementCursorLine is not null) PlacementCursorLine.IsRendering=false;
+        RequestViewportRefresh();
     }
 
     private void MineAsset_Changed(object sender, SelectionChangedEventArgs e)
@@ -111,7 +114,27 @@ public partial class Terrain3DGpuWindow
     {
         var mode=GetBrushMode();
         if (mode is not (GpuBrushMode.Scenery or GpuBrushMode.Mine)) return false;
-        AdjustPlacementWheel(e.Delta,(Keyboard.Modifiers & ModifierKeys.Control)!=0);
+        if (mode == GpuBrushMode.Mine)
+        {
+            // Only the left modifier keys control mine placement. Plain wheel keeps pointer zoom.
+            bool rotate = Keyboard.IsKeyDown(Key.LeftCtrl);
+            bool spacing = Keyboard.IsKeyDown(Key.LeftShift);
+            if (!rotate && !spacing) return false;
+            if (rotate) AdjustPlacementWheel(e.Delta, false);
+            else
+            {
+                float distance = PreviewSceneReader.Number(MineDistance.Text, 6);
+                if (!float.IsFinite(distance)) distance = 6;
+                MineDistance.Text = Math.Clamp(distance + e.Delta / 120f, 2, 64)
+                    .ToString("0.###", CultureInfo.InvariantCulture);
+            }
+        }
+        else
+        {
+            var modifiers = Keyboard.Modifiers;
+            if ((modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == 0) return false;
+            AdjustPlacementWheel(e.Delta, (modifiers & ModifierKeys.Shift) != 0 && (modifiers & ModifierKeys.Control) == 0);
+        }
         e.Handled=true;
         return true;
     }
@@ -146,6 +169,7 @@ public partial class Terrain3DGpuWindow
         PlacementCursorGroup.Children.Clear();
         _workCursorBatches=Array.Empty<SceneryBatch>();_workSupportPoints=Array.Empty<Vector3>();
         WorkAreaCursorGroup.Children.Clear();WorkAreaCursorGroup.IsRendering=false;
+        RequestViewportRefresh();
         if (key is null) { HidePlacementCursor(); return; }
         try
         {
@@ -203,7 +227,9 @@ public partial class Terrain3DGpuWindow
             float angle,scale=1;
             MineSlotPlacement? minePlacement=null;
             WorkAreaCursorGroup.IsRendering=false;
+        RequestViewportRefresh();
             PlacementCursorLine.IsRendering=false;
+        RequestViewportRefresh();
             if (mode==GpuBrushMode.Mine)
             {
                 var placement=CursorMinePlacement(hit);
@@ -214,11 +240,19 @@ public partial class Terrain3DGpuWindow
                 Vector3 Scene(Float3 p)=>new(p.X/_project.Root.MapSize*_project.Rd3d.GridWidth,WorldHeightToSceneY(p.Y)+3,p.Z/_project.Root.MapSize*_project.Rd3d.GridHeight);
                 var a=Scene(placement.Entrance);var b=Scene(placement.Mountain);
                 PlacementCursorLine.Geometry=new LineGeometry3D{Positions=new Vector3Collection(new[]{a,b,b-new Vector3(20,0,0),b+new Vector3(20,0,0),b-new Vector3(0,0,20),b+new Vector3(0,0,20)}),Indices=new IntCollection(new[]{0,1,2,3,4,5})};
+        RequestViewportRefresh();
                 PlacementCursorLine.IsRendering=true;
+        RequestViewportRefresh();
             }
             else
             {
+                if (_selectedScenery is not null && (AnimatedSceneryPlacement.Supports(_selectedScenery) || IsIceScenery(_selectedScenery)))
+                {
+                    float offset=PreviewSceneReader.Number(SceneryHeightOffset.Text,0);
+                    position=position with { Y=position.Y+offset };
+                }
                 angle=PreviewSceneReader.Number(SceneryRotation.Text,float.NaN)*MathF.PI/180;
+                if (_selectedScenery is not null && AnimatedSceneryPlacement.Supports(_selectedScenery)) angle=-angle;
                 scale=PreviewSceneReader.Number(SceneryScale.Text,float.NaN);
                 if (!float.IsFinite(angle)||!float.IsFinite(scale)||scale<.05f||scale>20) { PlacementCursorGroup.IsRendering=false;return; }
             }
@@ -228,6 +262,7 @@ public partial class Terrain3DGpuWindow
             for (int i=0;i<_cursorBatches.Length;i++)
                 ((InstancingMeshGeometryModel3D)PlacementCursorGroup.Children[i]).Instances=_cursorBatches[i].Instances.Select(t=>t*placementMatrix*toScene).ToArray();
             PlacementCursorGroup.IsRendering=_cursorBatches.Length>0;
+        RequestViewportRefresh();
             if (minePlacement is not null)
             {
                 var work=minePlacement.Mountain;
@@ -235,6 +270,7 @@ public partial class Terrain3DGpuWindow
                 for(int i=0;i<_workCursorBatches.Length;i++)
                     ((InstancingMeshGeometryModel3D)WorkAreaCursorGroup.Children[i]).Instances=_workCursorBatches[i].Instances.Select(t=>t*workMatrix*toScene).ToArray();
                 WorkAreaCursorGroup.IsRendering=_workCursorBatches.Length>0;
+        RequestViewportRefresh();
             }
         }
         catch (ArgumentException) { PlacementCursorGroup.IsRendering=false;PlacementCursorLine.IsRendering=false; }

@@ -101,6 +101,9 @@ public sealed class IslandImporter : IIslandReader
             project.RawContent.AnnoEditorLevelText = archive.ReadEntryText(discovered.AnnoEditorLevelPath);
         }
 
+        var wmEntry=entries.FirstOrDefault(e=>e.RelativePath==WorldMachineImport.StatePath);
+        if(wmEntry is not null)
+            project.WorldMachineImport=System.Text.Json.JsonSerializer.Deserialize<WorldMachineImportState>(archive.ReadEntryText(wmEntry.RelativePath));
         var surfaceEntry=entries.FirstOrDefault(e=>e.RelativePath==SurfaceDetailExport.Manifest);
         if(surfaceEntry is not null)
         {
@@ -118,6 +121,7 @@ public sealed class IslandImporter : IIslandReader
         project.Metadata.UsesDefaultMaterialSet = string.IsNullOrWhiteSpace(project.Rd3d.MaterialSetFileName);
 
         if(project.SurfaceDetails is null) LoadMaterialSet(project, archivePath, archive, entries, discovered, options);
+        WorldMachineAssetExport.Restore(project);
         LoadMeshPages(project, archive, discovered.MeshPagePaths, options);
         LoadNormalMapPages(project, archive, discovered.NormalMapPagePaths, options);
         LoadTintMapPages(project, archive, discovered.TintMapPagePaths);

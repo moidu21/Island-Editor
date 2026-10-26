@@ -68,11 +68,20 @@ public static class SurfaceDetailExport
     }
     public static void CopyAssets(string inputRoot,string compiledRoot,bool forGame=false)
     {
+        string? namedWorldMachineSet=null;
+        var wmStatePath=Path.Combine(inputRoot,WorldMachineImport.StatePath);
+        if(File.Exists(wmStatePath))
+        {
+            var state=JsonSerializer.Deserialize<Anno1800IslandTool.Core.Models.WorldMachineImportState>(File.ReadAllText(wmStatePath));
+            if(state?.CleanImport==true && state.SetReference is { } reference &&
+                reference=="data/config/engine/material_sets/"+WorldMachineCleanImport.ValidateName(Path.GetFileNameWithoutExtension(reference))+".xml")
+                namedWorldMachineSet=reference;
+        }
         // Game resources belong at the mod's data root, not inside the island folder.
         foreach(var file in new[]{TextureRoot,"data/config/engine/material_sets"}.Select(folder=>Path.Combine(inputRoot,folder)).Where(Directory.Exists).SelectMany(folder=>Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories)))
         {
             var relative=Path.GetRelativePath(inputRoot,file).Replace('\\','/');
-            if(relative==Manifest || !IsOwned(relative))continue;
+            if(relative==Manifest || (!IsOwned(relative) && relative!=namedWorldMachineSet))continue;
             // Keep editable XML in project archives. At the game boundary use
             // text resources redirected by .xml.lnk, bypassing the binary XML loader.
             if(relative.EndsWith(".xml.lnk",StringComparison.OrdinalIgnoreCase))continue;

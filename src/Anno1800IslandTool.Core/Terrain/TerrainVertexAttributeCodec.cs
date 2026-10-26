@@ -113,8 +113,10 @@ public static class TerrainVertexAttributeCodec
 
         var original = Decode(rawValues);
         var finalNormal = NormalizeOrDefault(normal, new Float3(0f, 1f, 0f));
-        finalNormal = new Float3(finalNormal.X, original.IsSkirtVertex ? -MathF.Abs(finalNormal.Y) : MathF.Abs(finalNormal.Y), finalNormal.Z);
-        finalNormal = NormalizeOrDefault(finalNormal, original.IsSkirtVertex ? new Float3(0f, -1f, 0f) : new Float3(0f, 1f, 0f));
+        // The negative Y bit denotes a skirt, not a downward lighting normal.
+        // terrain.fxh restores abs(Y) before computing the tangent basis.
+        finalNormal = new Float3(finalNormal.X, MathF.Abs(finalNormal.Y), finalNormal.Z);
+        finalNormal = NormalizeOrDefault(finalNormal, new Float3(0f, 1f, 0f));
 
         var finalTangent = ProjectOntoPlane(NormalizeOrDefault(tangent, original.Tangent), finalNormal);
         if (LengthSquared(finalTangent) < 0.000001f)
@@ -124,7 +126,7 @@ public static class TerrainVertexAttributeCodec
         finalTangent = NormalizeOrDefault(finalTangent, new Float3(-1f, 0f, 0f));
 
         var normalX = EncodeSignedByte(finalNormal.X);
-        var normalY = EncodeSignedByte(finalNormal.Y);
+        var normalY = EncodeSignedByte(original.IsSkirtVertex ? -finalNormal.Y : finalNormal.Y);
         var normalZ = EncodeSignedByte(finalNormal.Z);
         var tangentX = EncodeSignedByte(finalTangent.X);
         var tangentY = EncodeSignedByte(finalTangent.Y);

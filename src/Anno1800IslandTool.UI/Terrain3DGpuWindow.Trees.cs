@@ -84,6 +84,7 @@ public partial class Terrain3DGpuWindow
             Indices = new IntCollection(Enumerable.Range(0, positions.Count))
         };
         TreePreviewModel.IsRendering = positions.Count > 0;
+        RequestViewportRefresh();
     }
 
     private void ResetTreesButton_Click(object sender, RoutedEventArgs e)

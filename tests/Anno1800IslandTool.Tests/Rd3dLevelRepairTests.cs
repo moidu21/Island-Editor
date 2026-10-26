@@ -54,4 +54,44 @@ public class Rd3dLevelRepairTests
         Assert.Equal("4",xml.Descendants("LevelSizeX").Single().Value);
         Assert.Equal("4",xml.Descendants("LevelSizeZ").Single().Value);
     }
+
+    [Theory]
+    [InlineData(192,1,1)]
+    [InlineData(384,2,1)]
+    [InlineData(768,3,2)]
+    [InlineData(2040,8,4)]
+    public void Resize320UsesExplicitFarLodNodeSize(int size,int expected8,int expected9)
+    {
+        var p=new IslandProject();p.Root.MapSize=p.Metadata.MapSize=320;
+        p.RawContent.Rd3dText="<Content><Levels>"+Level(2,256,2)+Level(1,512,1)+"</Levels></Content>";
+        IslandCanvasResizer.Resize(p,size);
+        var levels=XDocument.Parse(p.RawContent.Rd3dText).Descendants("Levels").Single().Elements().ToArray();
+        CheckDimensions(levels[0],expected8);CheckDimensions(levels[1],expected9);
+    }
+    [Fact]
+    public void ExportPreparationRepairsAlreadySavedWrongFarLevelsAndIsIdempotent()
+    {
+        var p=new IslandProject();p.Root.MapSize=p.Metadata.MapSize=384;
+        p.Rd3d.GridWidth=p.Rd3d.GridHeight=384*32;
+        p.RawContent.Rd3dText="<Content><Levels>"+string.Concat(Enumerable.Repeat("<None></None>",8))+Level(3,256,3)+Level(2,512,2)+"</Levels></Content>";
+        Assert.True(new Rd3dContractValidator().Validate(p).HasErrors);
+        var generator=new ProjectTextRegenerator();generator.RegenerateRd3dText(p);
+        Assert.False(new Rd3dContractValidator().Validate(p).HasErrors);
+        var levels=XDocument.Parse(p.RawContent.Rd3dText).Descendants("Levels").Single().Elements().ToArray();
+        CheckDimensions(levels[8],2);CheckDimensions(levels[9],1);
+        var first=p.RawContent.Rd3dText;generator.RegenerateRd3dText(p);Assert.Equal(first,p.RawContent.Rd3dText);
+    }
+    static void CheckDimensions(XElement level,int size)
+    {
+        Assert.Equal(size.ToString(),level.Element("LevelSizeX")!.Value);
+        Assert.Equal(size.ToString(),level.Element("LevelSizeZ")!.Value);
+        foreach(var name in new[]{"MinYArray","MaxYArray"}){
+            var grid=level.Element(name)!;Assert.Equal(size.ToString(),grid.Element("width")!.Value);
+            Assert.Equal(size.ToString(),grid.Element("height")!.Value);
+            Assert.Equal(size*size,grid.Element("map")!.Value.Split(' ',StringSplitOptions.RemoveEmptyEntries).Length);
+        }
+        var mask=level.Element("HasMeshArray")!;Assert.Equal(size.ToString(),mask.Element("x")!.Value);
+        Assert.Equal(size.ToString(),mask.Element("y")!.Value);
+        Assert.Equal(((size+31)/32)*4*size,mask.Element("bits")!.Value.Split(' ',StringSplitOptions.RemoveEmptyEntries).Length);
+    }
 }

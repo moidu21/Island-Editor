@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -109,6 +109,25 @@ public class LocalizationTests
                 Assert.Equal(expected, output);
                 foreach (var name in new[] { "Type", "FileName", "FileNames", "StreetMap", "GlobalAmbientName", "material_sets", "MapSize" }) Assert.Equal(name, TextCatalog.T(name));
             }
+        }
+        finally { TextCatalog.Language = "fr"; }
+    }
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    public void AlphaWorkspaceLabelsAndMessagesAreTranslated(string language)
+    {
+        try
+        {
+            TextCatalog.Language = language;
+            foreach (var source in new[] { "Terrain et objets", "Carte 2D", "Propriétés de l’île", "Récupération du projet", "Valider le terrain", "Glace et Arctique", "Cascade — chute principale", "Cascade — pied, variante 1", "Nom interne de l’île", "Forme du pinceau" })
+                Assert.NotEqual(source, TextCatalog.T(source));
+            var output = TextCatalog.F($"Catégorie {12} · zone {34}");
+            Assert.Contains("12", output);
+            Assert.Contains("34", output);
+            Assert.DoesNotContain("Catégorie", output);
+            foreach (var identifier in new[] { "Mesh", "NormalMap", "TintMap", "Slot", "FileName", "MapSize" })
+                Assert.Equal(identifier, TextCatalog.T(identifier));
         }
         finally { TextCatalog.Language = "fr"; }
     }

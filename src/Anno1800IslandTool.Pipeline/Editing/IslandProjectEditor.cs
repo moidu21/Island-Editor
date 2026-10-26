@@ -456,6 +456,10 @@ public sealed class IslandProjectEditor
             previousMaterialSet,
             project.MaterialSet,
             legacyMaterialSet);
+        // The canvas may have just been resized in memory (World Machine import).
+        // Persist its current heights before the environment edits re-read GameData.
+        // Otherwise that read restores the previous island's heightmap dimensions.
+        _regenerator.RegenerateGameDataText(project);
         var environmentReport = _materialSetEnvironmentSynchronizer.Synchronize(project, previousMaterialSet, project.MaterialSet);
         project.RawContent.GameDataText = SynchronizeSessionSettings(
             project.RawContent.GameDataText ?? string.Empty,

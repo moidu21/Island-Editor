@@ -90,7 +90,7 @@ public partial class TerrainMaterialMapLargeWindow
 
     private async void LoadSavedGameDataPath()
     {
-        if (UseGameTexturesCheckBox.IsChecked == true && RdaGameResources.SavedGameFolder() is not null) await PrepareArchiveMaterialsAsync(false);
+        if (false /* game textures are deliberately disabled in material editing */ && RdaGameResources.SavedGameFolder() is not null) await PrepareArchiveMaterialsAsync(false);
     }
     private async void SelectGameDataPathButton_Click(object sender, RoutedEventArgs e)
         => await PrepareArchiveMaterialsAsync(true);
@@ -159,12 +159,15 @@ public partial class TerrainMaterialMapLargeWindow
         {
             var project = _ownerWindow.GetProjectForLargeWindow();
             var lod = project.MeshPages.Keys.Where(k => k.Lod >= 2).Select(k => k.Lod).DefaultIfEmpty(2).Min();
-            var preview = new Terrain3DGpuWindow(project, lod, previewMaterialMap: _ownerWindow.WorkingMaterialMap)
+            BusyWork.RunOnUi(this, () =>
             {
-                Owner = this,
-                Title = UiLocalizationManager.T("Aperçu en jeu — peinture en cours")
-            };
-            preview.ShowDialog();
+                var preview = new Terrain3DGpuWindow(project, lod, previewMaterialMap: _ownerWindow.WorkingMaterialMap)
+                {
+                    Owner = this,
+                    Title = UiLocalizationManager.T("Aperçu en jeu — peinture en cours")
+                };
+                preview.ShowDialog();
+            });
         }
         catch (Exception ex)
         {
@@ -192,7 +195,7 @@ public partial class TerrainMaterialMapLargeWindow
         _material3DRefreshTimer?.Stop();
         if (_archivePreparationTask is { IsCompleted: false }) await _archivePreparationTask;
         if (!_material3DInitialized || !_showMaterial3D) return;
-        if (UseGameTexturesCheckBox.IsChecked == true && _gameDataRoot is null && RdaGameResources.SavedGameFolder() is not null)
+        if (false /* game textures are deliberately disabled in material editing */ && _gameDataRoot is null && RdaGameResources.SavedGameFolder() is not null)
             await PrepareArchiveMaterialsAsync(false);
         _material3DRefreshTimer?.Stop();
         if (MaterialMapImage.Source is BitmapSource bitmap) BuildMaterial3DModels(bitmap);
@@ -202,7 +205,7 @@ public partial class TerrainMaterialMapLargeWindow
     private void RefreshMaterial3DFromCurrentBitmap()
     {
         if (!_material3DInitialized || !_showMaterial3D || MaterialMapImage.Source is not BitmapSource bitmap) return;
-        if (UseGameTexturesCheckBox.IsChecked == true && _gameDataRoot is null && RdaGameResources.SavedGameFolder() is not null && !_resourceLifetime.IsCancellationRequested)
+        if (false /* game textures are deliberately disabled in material editing */ && _gameDataRoot is null && RdaGameResources.SavedGameFolder() is not null && !_resourceLifetime.IsCancellationRequested)
         { if (!BusyWork.OwnsOperation) _ = PrepareArchiveMaterialsAsync(false); return; }
         try
         {
@@ -220,7 +223,7 @@ public partial class TerrainMaterialMapLargeWindow
         if (BusyWork.IsBusy && !BusyWork.OwnsOperation) return;
         var map = _ownerWindow.WorkingMaterialMap;
         if (map.Width <= 1 || map.Height <= 1) return;
-        var useTextures = CurrentViewMode == LargeViewMode.PaintMap && UseGameTexturesCheckBox.IsChecked == true && _gameDataRoot is not null;
+        var useTextures = false;
         var step = Math.Max(1, (int)Math.Ceiling(Math.Max(map.Width, map.Height) / (double)Material3DMaximumSegments));
         var pixels = ReadBitmapPixels(bitmap);
         var groups = new Dictionary<int, MaterialMeshBuilder>();
@@ -249,18 +252,27 @@ public partial class TerrainMaterialMapLargeWindow
             SetFallbackSceneBounds(map);
         }
 
+        var colorTexture = CreateEditingColorTexture(bitmap);
         var newModels = new List<Element3D>();
         foreach (var pair in groups)
         {
             var geometry = pair.Value.ToGeometry();
             var technicalColors = !useTextures;
+            geometry.TextureCoordinates = new Vector2Collection(geometry.Positions.Select(p =>
+            {
+                var mx = _materialUsesExactMesh ? RawToMapX(map, p.X) : p.X / MaterialWorldScale(map);
+                var my = _materialUsesExactMesh ? RawToMapY(map, p.Z) : p.Z / MaterialWorldScale(map);
+                return new Vector2((mx + .5f) / map.Width, (my + .5f) / map.Height);
+            }));
             var material = new PhongMaterial
             {
                 DiffuseColor = technicalColors ? Color4.White : DebugColor(pair.Key),
-                AmbientColor = new Color4(.82f, .82f, .82f, 1),
+                AmbientColor = new Color4(.5f, .5f, .5f, 1),
                 SpecularColor = new Color4(.08f, .08f, .08f, 1),
                 SpecularShininess = 8,
-                VertexColorBlendingFactor = technicalColors ? 1f : tintSampler is null ? 0f : .22f
+                VertexColorBlendingFactor = 0f,
+                DiffuseMap = colorTexture,
+                RenderDiffuseMap = true
             };
             if (useTextures && _ownerWindow.GetMaterialDefinitionForLargeWindow(pair.Key) is { } definition &&
                 GameDataTextureResolver.TryResolveTerrainTextures(_gameDataRoot, definition, out var diffuse, out var normal))
@@ -286,10 +298,16 @@ public partial class TerrainMaterialMapLargeWindow
 
         MaterialTerrainGroup.Children.Clear();
         foreach (var model in newModels) MaterialTerrainGroup.Children.Add(model);
+        IndexBrushSurface();
         Material3DRendererTextBlock.Text = useTextures
             ? string.Format(CultureInfo.CurrentCulture, UiLocalizationManager.T("Direct3D 11 — LOD {0}, {1} texture(s), tintmaps={2}"), exactMeshLod, textureCount, tintSampler is null ? UiLocalizationManager.T("non") : UiLocalizationManager.T("oui"))
             : UiLocalizationManager.T("Direct3D 11 — couleurs techniques");
         if (_lastMaterial3DCellX < 0) FrameMaterial3DCamera();
+    }
+
+    private static TextureModel CreateEditingColorTexture(BitmapSource bitmap)
+    {
+        return new TextureModel(ReadBitmapPixels(bitmap), SharpDX.DXGI.Format.B8G8R8A8_UNorm, bitmap.PixelWidth, bitmap.PixelHeight);
     }
 
     private static byte[] ReadBitmapPixels(BitmapSource bitmap)
@@ -464,7 +482,7 @@ public partial class TerrainMaterialMapLargeWindow
     {
         x = y = 0;
         point = default;
-        var hit = MaterialGpuViewport.FindHits(pointer).FirstOrDefault(result => result.ModelHit is MeshGeometryModel3D);
+        var hit = MaterialGpuViewport.FindHits(pointer).Where(result => result.ModelHit is MeshGeometryModel3D model && MaterialTerrainGroup.Children.Contains(model)).OrderBy(result => result.Distance).FirstOrDefault();
         if (hit is null) return false;
         point = hit.PointHit;
         var map = _ownerWindow.WorkingMaterialMap;
@@ -487,6 +505,7 @@ public partial class TerrainMaterialMapLargeWindow
         if (!TryResolveMaterial3DCell(e.GetPosition(MaterialGpuViewport), out var x, out var y, out var hit))
         {
             MaterialBrushRingModel.IsRendering = false;
+            _strokeCell = null;
             return;
         }
         _lastMaterial3DCellX = x;
@@ -506,6 +525,7 @@ public partial class TerrainMaterialMapLargeWindow
         if (PaintModeCheckBox.IsChecked == true)
         {
             _ownerWindow.BeginMaterialHistoryAction();
+            _strokeCell = null;
             _isPainting = true;
             MaterialGpuViewport.CaptureMouse();
             PaintAt(x, y);
@@ -518,6 +538,8 @@ public partial class TerrainMaterialMapLargeWindow
     private void MaterialGpuViewport_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         _isPainting = false;
+        _strokeCell = null;
+        RefreshFromParentData(false);
         if (MaterialGpuViewport.IsMouseCaptured) MaterialGpuViewport.ReleaseMouseCapture();
         _ownerWindow.CompleteMaterialHistoryAction();
         RefreshUndoRedoState();
@@ -536,11 +558,9 @@ public partial class TerrainMaterialMapLargeWindow
     private void MaterialGpuViewport_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (MaterialGpuViewport.Camera is not HxPerspectiveCamera camera) return;
-        var target = camera.Position + camera.LookDirection;
-        var factor = e.Delta > 0 ? .84 : 1.19;
-        var look = camera.LookDirection * factor;
-        camera.LookDirection = look;
-        camera.Position = target - look;
+        var pointer = e.GetPosition(MaterialGpuViewport);
+        var hit = MaterialGpuViewport.FindHits(pointer).Where(h => h.ModelHit is MeshGeometryModel3D model && MaterialTerrainGroup.Children.Contains(model)).OrderBy(h => h.Distance).FirstOrDefault();
+        PointerZoom.Apply(MaterialGpuViewport, pointer, e.Delta > 0 ? .84 : 1.19, hit?.PointHit);
         e.Handled = true;
     }
 
@@ -567,13 +587,52 @@ public partial class TerrainMaterialMapLargeWindow
             var angle = i / 64f * MathF.Tau;
             var x = Math.Clamp(cellX + MathF.Cos(angle) * radius, 0, map.Width - 1);
             var y = Math.Clamp(cellY + MathF.Sin(angle) * radius, 0, map.Height - 1);
-            positions.Add(_materialUsesExactMesh
-                ? new Vector3(MapToRawX(map, x), (HeightAt(map, (int)x, (int)y) - _materialSceneMinHeight) * _materialSceneHeightScale + Math.Max(.35f, _materialRawWidth / 24000f), MapToRawZ(map, y))
-                : new Vector3(x * worldScale, HeightAt(map, (int)x, (int)y) + .35f, y * worldScale));
+            var px = _materialUsesExactMesh ? MapToRawX(map, x) : x * worldScale;
+            var pz = _materialUsesExactMesh ? MapToRawZ(map, y) : y * worldScale;
+            if (TryBrushSurfaceHeight(px, pz, out var surfaceY))
+                positions.Add(new Vector3(px, surfaceY + Math.Max(.35f, (_materialSceneMax.X - _materialSceneMin.X) / 24000f), pz));
+            else positions.Add(new Vector3(px, center.Y, pz));
             if (i > 0) { indices.Add(i - 1); indices.Add(i); }
         }
         MaterialBrushRingModel.Geometry = new LineGeometry3D { Positions = positions, Indices = indices };
         MaterialBrushRingModel.IsRendering = true;
+    }
+
+    private readonly Dictionary<(int, int), List<(Vector3 A, Vector3 B, Vector3 C)>> _brushSurface = new();
+    private float _brushSurfaceCell = 1;
+    private void IndexBrushSurface()
+    {
+        _brushSurface.Clear();
+        _brushSurfaceCell = Math.Max(1, Math.Max(_materialSceneMax.X - _materialSceneMin.X, _materialSceneMax.Z - _materialSceneMin.Z) / 64);
+        foreach (var model in MaterialTerrainGroup.Children.OfType<MeshGeometryModel3D>())
+        {
+            var g = model.Geometry;
+            for (int i = 0; i + 2 < g.Indices.Count; i += 3)
+            {
+                var a = g.Positions[g.Indices[i]]; var b = g.Positions[g.Indices[i + 1]]; var c = g.Positions[g.Indices[i + 2]];
+                for (int x = (int)MathF.Floor(Math.Min(a.X, Math.Min(b.X, c.X)) / _brushSurfaceCell); x <= (int)MathF.Floor(Math.Max(a.X, Math.Max(b.X, c.X)) / _brushSurfaceCell); x++)
+                for (int z = (int)MathF.Floor(Math.Min(a.Z, Math.Min(b.Z, c.Z)) / _brushSurfaceCell); z <= (int)MathF.Floor(Math.Max(a.Z, Math.Max(b.Z, c.Z)) / _brushSurfaceCell); z++)
+                {
+                    if (!_brushSurface.TryGetValue((x, z), out var list)) _brushSurface[(x, z)] = list = new();
+                    list.Add((a, b, c));
+                }
+            }
+        }
+    }
+    private bool TryBrushSurfaceHeight(float x, float z, out float height)
+    {
+        height = float.NegativeInfinity;
+        if (!_brushSurface.TryGetValue(((int)MathF.Floor(x / _brushSurfaceCell), (int)MathF.Floor(z / _brushSurfaceCell)), out var triangles)) return false;
+        foreach (var (a, b, c) in triangles)
+        {
+            float d = (b.Z-c.Z)*(a.X-c.X)+(c.X-b.X)*(a.Z-c.Z);
+            if (Math.Abs(d) < 1e-8f) continue;
+            float u = ((b.Z-c.Z)*(x-c.X)+(c.X-b.X)*(z-c.Z))/d;
+            float v = ((c.Z-a.Z)*(x-c.X)+(a.X-c.X)*(z-c.Z))/d;
+            if (u >= -1e-5f && v >= -1e-5f && u+v <= 1.00001f)
+                height = Math.Max(height, u*a.Y+v*b.Y+(1-u-v)*c.Y);
+        }
+        return float.IsFinite(height);
     }
 
     private static Color4 DebugColor(int id)

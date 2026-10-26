@@ -201,6 +201,8 @@ public sealed class GameDataReader
             return result;
         }
 
+        if (text.Contains("m_AreaPointGrid", StringComparison.Ordinal)) return SpawnAreaCodec.Read(text);
+
         foreach (Match match in Regex.Matches(text, @"<Position>\s*(?<pos>[^<\r\n]+)\s*</Position>", RegexOptions.IgnoreCase))
         {
             result.Add(new SpawnAreaPointDefinition

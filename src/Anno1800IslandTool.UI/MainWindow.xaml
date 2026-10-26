@@ -1,20 +1,67 @@
-﻿<Window x:Class="Anno1800IslandTool.UI.MainWindow"
+<Window x:Class="Anno1800IslandTool.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:rendering="clr-namespace:Anno1800IslandTool.UI.Rendering"
-        Title="Anno1800IslandTool v46.173"
-        Height="980"
-        Width="1760"
+        Title="Anno1800IslandTool 46.191 — Atelier d’île"
+        Height="980" MinHeight="720"
+        Width="1600" MinWidth="1100" WindowState="Maximized"
         WindowStartupLocation="CenterScreen">
-    <Grid Margin="12">
+
+    <Window.Resources>
+      <Style TargetType="Button"><Setter Property="Padding" Value="10,3"/><Setter Property="Margin" Value="3"/><Setter Property="MinHeight" Value="28"/><Setter Property="Cursor" Value="Hand"/></Style>
+      <Style TargetType="TabItem"><Setter Property="Padding" Value="10,6"/></Style>
+      <Style x:Key="Navigation" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Background" Value="#233649"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Margin" Value="8,3"/><Setter Property="Padding" Value="14,12"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#36586E"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#A9C6D7"/><Setter TargetName="Surface" Property="BorderThickness" Value="1"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    </Window.Resources>
+    <Grid Background="#F4F6F8">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Grid.ColumnSpan="2" Background="#162636" Padding="16,10">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Left" Margin="0,0,24,0"><TextBlock Text="ATELIER D’ÎLE" Foreground="White" FontWeight="Bold" FontSize="19"/><TextBlock Text="46.191" Foreground="#A9C6D7"/></StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="Ouvrir une île" Click="WorkspaceOpenGame"/><Button Content="Ouvrir un ZIP" Click="WorkspaceOpenZip"/><Button x:Name="WorkspaceSaveButton" IsEnabled="False" Content="Enregistrer ZIP" Click="WorkspaceSave"/><Button x:Name="WorkspaceExportButton" IsEnabled="False" Content="Exporter pour le jeu" Click="WorkspaceExport" FontWeight="Bold" Background="#BCE2D0"/></StackPanel>
+          <StackPanel VerticalAlignment="Center"><TextBlock x:Name="WorkspaceProjectTitle" Text="Aucune île ouverte" Foreground="White" VerticalAlignment="Center" FontSize="15" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="WorkspaceSaveState" Text="Aucun ZIP enregistré dans cette session" Foreground="#A9C6D7" TextTrimming="CharacterEllipsis"/></StackPanel>
+        </DockPanel>
+      </Border>
+      <Border Grid.Row="1" Background="#233649">
+        <StackPanel x:Name="WorkspaceNavigation" Margin="0,12">
+          <TextBlock Text="CRÉER ET MODIFIER" Foreground="#A9C6D7" FontSize="11" Margin="20,10"/>
+          <Button IsEnabled="False" Style="{StaticResource Navigation}" Content="Terrain et objets" Tag="terrain" Click="WorkspaceNavigate" ToolTip="Relief, import GLB, côtes, rivières, arbres et ressources"/>
+          <Button IsEnabled="False" Style="{StaticResource Navigation}" Content="Matériaux" Tag="materials" Click="WorkspaceNavigate"/>
+          <Button IsEnabled="False" Style="{StaticResource Navigation}" Content="Carte 2D" Tag="map" Click="WorkspaceNavigate"/>
+          <TextBlock Text="PROJET" Foreground="#A9C6D7" FontSize="11" Margin="20,24,20,10"/>
+          <Button IsEnabled="False" Style="{StaticResource Navigation}" Content="Propriétés de l’île" Tag="properties" Click="WorkspaceNavigate"/>
+          <StackPanel Margin="0,16,0,0">
+            <Button Style="{StaticResource Navigation}" Click="OpenWorldMachineTemplate_Click" ToolTip="Ouvrir le template fourni dans World Machine, sans charger d’île.">
+              <TextBlock Text="Ouvrir le template World Machine" TextWrapping="Wrap" MaxWidth="138"/>
+            </Button>
+            <Button Style="{StaticResource Navigation}" Click="ImportWorldMachineFile_Click" ToolTip="Créer une île depuis un GLB et son fichier de poids World Machine.">
+              <TextBlock Text="Importer une île World Machine" TextWrapping="Wrap" MaxWidth="138"/>
+            </Button>
+          </StackPanel>
+          <TextBlock x:Name="LanguageSelectorLabel" Text="Langue" Foreground="#A9C6D7" Margin="20,24,20,4"/>
+          <ComboBox x:Name="LanguageSelectorComboBox" Margin="20,4" MinHeight="28" SelectionChanged="LanguageSelectorComboBox_SelectionChanged"/>
+          <TextBlock Text="Les outils s’ouvrent ici, dans cet espace de travail." Foreground="#A9C6D7" TextWrapping="Wrap" Margin="20,28,20,8"/>
+        </StackPanel>
+      </Border>
+      <Grid Grid.Row="1" Grid.Column="1" x:Name="WorkspaceSurface">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Border Background="White" BorderBrush="#DBE2E8" BorderThickness="0,0,0,1" Padding="18,10"><DockPanel><Button DockPanel.Dock="Right" Content="Retour à l’éditeur" x:Name="WorkspaceBack" Visibility="Collapsed" Click="WorkspaceBack_Click"/><TextBlock x:Name="WorkspaceHeading" Text="Bienvenue dans votre atelier" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel></Border>
+        <Grid x:Name="WorkspaceContent" Grid.Row="1"/>
+        <StackPanel x:Name="WorkspaceWelcome" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="590" Margin="32">
+          <TextBlock x:Name="WorkspaceWelcomeTitle" Text="Une île, un espace de travail." FontSize="30" FontWeight="SemiBold" Margin="0,0,0,18"/>
+          <TextBlock x:Name="WorkspaceWelcomeHelp" Text="Ouvrez une île du jeu ou votre projet ZIP. Retrouvez ensuite le relief, les matériaux, la végétation et les ressources dans la navigation de gauche." TextWrapping="Wrap" FontSize="16" Foreground="#526575" Margin="0,0,0,24"/>
+          <TextBlock Text="Pour importer World Machine : ouvrez une île de départ, puis Terrain et objets → Projet → Importer World Machine." TextWrapping="Wrap" Foreground="#526575"/>
+        </StackPanel>
+      </Grid>
+    <Grid x:Name="PropertiesPage" Margin="12" Visibility="Collapsed" Grid.Column="1" Grid.Row="1">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="260" MinHeight="120"/>
-            <RowDefinition Height="6"/>
+            <RowDefinition Height="0"/>
+            <RowDefinition Height="0"/>
             <RowDefinition Height="*" MinHeight="260"/>
         </Grid.RowDefinitions>
 
-        <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Orientation="Horizontal" Margin="0,0,0,12" Visibility="Collapsed">
             <Button Padding="12,6" Margin="0,0,8,6" Click="OpenGameIsland_Click">Ouvrir une île du jeu</Button>
             <Button Padding="12,6" Margin="0,0,8,6" Click="ExportCompiledIsland_Click">Exporter l’île compilée</Button>
             <Button Width="180" Height="34" Click="OpenArchiveButton_Click">Ouvrir une archive ZIP</Button>
@@ -39,36 +86,10 @@
                       ToolTip="v46.5 : décode directement les valeurs, limite les lots et évite les copies texte/binaires inutiles des pages. Décoche pour un compromis vitesse/RAM."
                       VerticalAlignment="Center"/>
             <TextBlock Margin="16,8,0,0"
-                       Text="v46.173 : bords libres et redimensionnement des cartes avec conservation du relief."
+                       Text="v46.191"
                        FontWeight="SemiBold"/>
-            <TextBlock Margin="16,8,0,0"
-                       x:Name="LanguageSelectorLabel" Visibility="Collapsed" Text="Langue"
-                       VerticalAlignment="Center"/>
-            <ComboBox x:Name="LanguageSelectorComboBox" Visibility="Collapsed"
-                      Width="125"
-                      Height="26"
-                      Margin="6,4,0,0"
-                      VerticalAlignment="Center"
-                      SelectionChanged="LanguageSelectorComboBox_SelectionChanged"/>
-        </WrapPanel>
 
-        <Border Grid.Row="1" BorderBrush="#DDD" BorderThickness="1" Padding="8" Margin="0,0,0,0">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top"
-                           Text="Résumé / log projet (zone redimensionnable)"
-                           FontWeight="SemiBold"
-                           Margin="0,0,0,6"/>
-                <TextBox x:Name="SummaryTextBox"
-                         FontFamily="Consolas"
-                         IsReadOnly="True"
-                         AcceptsReturn="True"
-                         BorderThickness="0"
-                         Background="Transparent"
-                         TextWrapping="Wrap"
-                         VerticalScrollBarVisibility="Auto"
-                         HorizontalScrollBarVisibility="Auto"/>
-            </DockPanel>
-        </Border>
+        </WrapPanel>
 
         <GridSplitter Grid.Row="2"
                       Height="6"
@@ -80,13 +101,173 @@
                       Background="#D8D8D8"
                       Margin="0,6,0,6"/>
 
-        <Grid Grid.Row="3">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2.7*"/>
-                <ColumnDefinition Width="3.3*"/>
-            </Grid.ColumnDefinitions>
+        <TabControl Grid.Row="3">
+            <TabItem Header="Propriétés de l’île">
+            <TabControl>
+                <TabItem Header="Identité et dimensions">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Grid Margin="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-            <TabControl x:Name="ProjectTabs" Margin="0,0,12,0">
+                            <TextBlock Text="Nom interne" VerticalAlignment="Center"/>
+                            <TextBox x:Name="InternalNameTextBox" Grid.Column="1" Margin="8,4,8,4"/>
+
+                            <TextBlock Grid.Row="1" Text="Taille de l’île" VerticalAlignment="Center"/>
+                            <TextBox x:Name="MapSizeTextBox" TextChanged="MapSizeTextBox_TextChanged" Grid.Row="1" Grid.Column="1" Margin="8,4,8,4"/>
+                            <CheckBox x:Name="SyncDerivedCheckBox" Grid.Row="1" Grid.Column="2" Content="Synchroniser RD3D/GameData" Margin="8,6,8,4" IsChecked="True"/>
+
+                            <TextBlock Grid.Row="2" Text="Grille active X / Y" VerticalAlignment="Center" ToolTip="Valeurs libres conservées à l'application des métadonnées et à l'export, même si la taille de carte change."/>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="8,4,8,4">
+                                <TextBox x:Name="ActiveMapGridXTextBox" Width="90"/>
+                                <TextBox x:Name="ActiveMapGridYTextBox" Width="90" Margin="8,0,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="3" Text="Limites : gauche / haut / droite / bas" VerticalAlignment="Center" ToolTip="Valeurs libres. Pour un essai manuel, appliquer ces valeurs après la validation de l'emprise GPU."/>
+                            <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="8,4,8,4">
+                                <TextBox x:Name="ActiveMapRectLeftTextBox" Width="70"/>
+                                <TextBox x:Name="ActiveMapRectTopTextBox" Width="70" Margin="8,0,0,0"/>
+                                <TextBox x:Name="ActiveMapRectRightTextBox" Width="70" Margin="8,0,0,0"/>
+                                <TextBox x:Name="ActiveMapRectBottomTextBox" Width="70" Margin="8,0,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="4" Text="Fichier des matériaux" VerticalAlignment="Center"/>
+                            <TextBox x:Name="MaterialSetFileNameTextBox" Grid.Row="4" Grid.Column="1" Margin="8,4,8,4"/>
+                            <TextBlock Grid.Row="4" Grid.Column="2" Margin="8,8,0,0" Text="Laisse vide pour utiliser terra_01.xml"/>
+
+                            <StackPanel Grid.Row="5" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Width="170" Height="32" Click="ApplyMetadataButton_Click">Appliquer métadonnées</Button>
+                                <Button Width="140" Height="32" Margin="8,0,0,0" Click="ResetEditorsButton_Click">Recharger champs</Button>
+                                <TextBlock Margin="16,8,0,0" Text="Changer MapSize ne régénère pas les pages terrain. Utilise-le seulement pour des tests contrôlés."/>
+                            </StackPanel>
+
+                            <Expander Grid.Row="6" Grid.ColumnSpan="4" Header="Réinitialisation des objets — avancé" Margin="0,18,0,0"><Button
+                                    Width="270" Height="34" Margin="0,10,0,0"
+                                    HorizontalAlignment="Left"
+                                    Click="ClearAllEditableObjectsButton_Click"
+                                    ToolTip="Supprime et applique en une fois les instances PropGrid, les GroundObjects/végétations, les objets GameData et les slots.">
+                                Tout effacer et appliquer
+                            </Button></Expander>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem x:Name="Map2DEditTab" Header="Vue 2D (édition)">
+                    <Grid Margin="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Preview" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="PreviewSelectorComboBox" Width="380" Margin="8,0,0,0" SelectionChanged="PreviewSelectorComboBox_SelectionChanged"/>
+                            <Button Width="120" Height="28" Margin="8,0,0,0" Click="Refresh2DButton_Click">Rafraîchir vue</Button>
+                            <Button Width="140" Height="28" Margin="8,0,0,0" Click="ApplyMapEditButton_Click">Appliquer vue 2D</Button>
+                            <CheckBox x:Name="AutoRefreshOverlayCheckBox" Margin="12,5,0,0" Content="Rafraîchir overlay auto" IsChecked="True"/>
+                        </StackPanel>
+
+                        <WrapPanel Grid.Row="1" Margin="0,8,0,6">
+                            <Button Width="120" Height="28" Margin="0,0,8,8" Click="SelectModeButton_Click">Mode sélection</Button>
+                            <Button Width="140" Height="28" Margin="0,0,8,8" Click="MoveSlotModeButton_Click">Déplacer slot</Button>
+                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="MoveSpawnModeButton_Click">Déplacer spawn</Button>
+                            <Button Width="130" Height="28" Margin="0,0,8,8" Click="AddSlotModeButton_Click">Ajouter slot</Button>
+                            <Button Width="140" Height="28" Margin="0,0,8,8" Click="AddSpawnModeButton_Click">Ajouter spawn</Button>
+                            <Button Width="165" Height="28" Margin="0,0,8,8" Click="MoveGroundObjectModeButton_Click">Déplacer GroundObject</Button>
+                            <Button Width="165" Height="28" Margin="0,0,8,8" Click="AddGroundObjectModeButton_Click">Ajouter GroundObject</Button>
+                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="SetZoneTopLeftModeButton_Click">Zone coin HG</Button>
+                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="SetZoneBottomRightModeButton_Click">Zone coin BD</Button>
+                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="ClearMapModeButton_Click">Quitter mode</Button>
+                            <TextBlock x:Name="MapModeTextBlock" Margin="8,7,0,0" FontWeight="SemiBold" Text="Mode: Sélection"/>
+                        </WrapPanel>
+
+                        <TextBox x:Name="ImageStatsTextBox" Grid.Row="2" Margin="0,0,0,8" IsReadOnly="True" Background="Transparent" BorderThickness="0" TextWrapping="Wrap" FontFamily="Consolas"/>
+
+                        <Grid Grid.Row="3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.25*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border BorderBrush="#CCC" BorderThickness="1" Margin="0,0,8,0" Padding="6">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="Coarse HeightMap" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                        <rendering:DirectX11Image x:Name="HeightMapImage" Stretch="None"/>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                            <Border Grid.Column="1" BorderBrush="#CCC" BorderThickness="1" Margin="8,0,0,0" Padding="6">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="Image / overlay d'édition" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="MapHintTextBlock" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6"
+                                               Text="Sélectionne un slot ou un spawn dans les tableaux, puis utilise les modes ci-dessus. Un clic sur l'image déplace ou ajoute l'élément, ou définit les coins de la PlayableArea."/>
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                        <rendering:DirectX11Canvas x:Name="MapEditCanvas"
+                                                Background="#222"
+                                                MouseLeftButtonDown="MapEditCanvas_MouseLeftButtonDown"/>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <TabItem x:Name="ValidationTab" Visibility="Collapsed" Header="Validation">
+                    <DataGrid x:Name="ValidationDataGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Sévérité" Binding="{Binding Severity}" Width="110"/>
+                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="140"/>
+                            <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*"/>
+                            <DataGridTextColumn Header="Fichier" Binding="{Binding FilePath}" Width="260"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </TabItem>
+
+                <TabItem Header="Données brutes — avancé">
+                    <Grid Margin="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <ComboBox x:Name="RawTextSelector" Width="180" SelectionChanged="RawTextSelector_SelectionChanged"/>
+                            <Button Width="120" Height="30" Margin="8,0,0,0" Click="ApplyRawTextButton_Click">Appliquer texte</Button>
+                            <Button Width="130" Height="30" Margin="8,0,0,0" Click="ReloadRawTextButton_Click">Recharger texte</Button>
+                        </StackPanel>
+                        <TextBox x:Name="RawTextBox" Grid.Row="1" FontFamily="Consolas" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                    </Grid>
+                </TabItem>
+
+
+                <TabItem x:Name="AdvancedGameplayTab" Visibility="Collapsed" Header="Gameplay/rendu avancé">
+                    <TextBox x:Name="AdvancedGameplayRenderTextBox" Margin="8" FontFamily="Consolas" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsReadOnly="True"/>
+                </TabItem>
+
+                <TabItem x:Name="SelectionTab" Visibility="Collapsed" Header="Sélection">
+                    <TextBox x:Name="SelectionDetailsTextBox" Margin="8" FontFamily="Consolas" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsReadOnly="True"/>
+                </TabItem>
+
+                <TabItem x:Name="TextReportTab" Visibility="Collapsed" Header="Rapport texte">
+                    <TextBox x:Name="ValidationTextBox" Margin="8" FontFamily="Consolas" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsReadOnly="True"/>
+                </TabItem>
+            </TabControl>
+            </TabItem>
+            <TabItem Header="Données avancées">
+            <TabControl x:Name="ProjectTabs">
                 <TabItem x:Name="FilesTab" Visibility="Collapsed" Header="Fichiers">
                     <DataGrid x:Name="FilesDataGrid"
                               AutoGenerateColumns="False"
@@ -226,12 +407,12 @@
                                 <DataGridTextColumn Header="Page Y" Binding="{Binding PageYText, UpdateSourceTrigger=PropertyChanged}" Width="65"/>
                                 <DataGridTextColumn Header="Cluster" Binding="{Binding ClusterIndexText, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
                                 <DataGridTextColumn Header="ID" Binding="{Binding IdText, UpdateSourceTrigger=PropertyChanged}" Width="55"/>
-                                <DataGridTextColumn Header="Kind" Binding="{Binding Kind, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
+                                <DataGridTextColumn Header="Nature de l’élément" Binding="{Binding Kind, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
                                 <DataGridTextColumn Header="FileName" Binding="{Binding FileName, UpdateSourceTrigger=PropertyChanged}" Width="300"/>
                                 <DataGridTextColumn Header="Pos X" Binding="{Binding PosXText, UpdateSourceTrigger=PropertyChanged}" Width="85"/>
                                 <DataGridTextColumn Header="Pos Z" Binding="{Binding PosZText, UpdateSourceTrigger=PropertyChanged}" Width="85"/>
                                 <DataGridTextColumn Header="Rotation Y" Binding="{Binding RotationYText, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
-                                <DataGridTextColumn Header="Coverage" Binding="{Binding CoverageText, UpdateSourceTrigger=PropertyChanged}" Width="85"/>
+                                <DataGridTextColumn Header="Couverture" Binding="{Binding CoverageText, UpdateSourceTrigger=PropertyChanged}" Width="85"/>
                                 <DataGridTextColumn Header="Page path" Binding="{Binding PagePath}" Width="*" IsReadOnly="True"/>
                             </DataGrid.Columns>
                         </DataGrid>
@@ -252,7 +433,7 @@
 
                         <WrapPanel Grid.Row="1" Margin="0,0,0,8">
                             <Button Width="100" Height="28" Margin="0,0,8,8" Click="ReloadGameDataObjectsButton_Click">Recharger</Button>
-                            <TextBlock Text="Container" VerticalAlignment="Center" Margin="0,0,6,8"/>
+                            <TextBlock Text="Conteneur" VerticalAlignment="Center" Margin="0,0,6,8"/>
                             <ComboBox x:Name="GameDataObjectContainerComboBox" Width="260" Height="28" Margin="0,0,8,8"/>
                             <Button Width="100" Height="28" Margin="0,0,8,8" Click="AddGameDataObjectButton_Click">Ajouter</Button>
                             <Button Width="100" Height="28" Margin="0,0,8,8" Click="DuplicateGameDataObjectButton_Click">Dupliquer</Button>
@@ -269,11 +450,11 @@
                                   RowHeight="94"
                                   SelectionChanged="GameDataObjectsDataGrid_SelectionChanged">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Container" Binding="{Binding ContainerIndexText, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
+                                <DataGridTextColumn Header="Conteneur" Binding="{Binding ContainerIndexText, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
                                 <DataGridTextColumn Header="#" Binding="{Binding ObjectIndexText}" Width="48" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="guid" Binding="{Binding Guid}" Width="90" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="ID" Binding="{Binding ObjectId}" Width="150" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="Folder" Binding="{Binding FolderId}" Width="70" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Dossier" Binding="{Binding FolderId}" Width="70" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="180" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="Résumé" Binding="{Binding Summary}" Width="220" IsReadOnly="True"/>
                                 <DataGridTemplateColumn Header="Raw &lt;None&gt; XML" Width="*">
@@ -362,176 +543,39 @@
                                 <DataGridTextColumn Header="Pos X" Binding="{Binding PosXText, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
                                 <DataGridTextColumn Header="Pos Y" Binding="{Binding PosYText, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
                                 <DataGridTextColumn Header="Pos Z" Binding="{Binding PosZText, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
-                                <DataGridTextColumn Header="Tag" Binding="{Binding Tag, UpdateSourceTrigger=PropertyChanged}" Width="180"/>
+                                <DataGridTextColumn Header="Libellé" Binding="{Binding Tag, UpdateSourceTrigger=PropertyChanged}" Width="180"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
                 </TabItem>
             </TabControl>
+            </TabItem>
+        </TabControl>
+    </Grid>
+      <Expander Grid.Row="2" Grid.ColumnSpan="2" Header="Journal du projet" Background="White" Padding="8" MaxHeight="230"><Grid Height="170">        <Border  BorderBrush="#DDD" BorderThickness="1" Padding="8" Margin="0,0,0,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top"
+                           Text="Informations et dernières opérations"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,6"/>
+                <TextBox x:Name="SummaryTextBox"
+                         FontFamily="Consolas"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto"/>
+            </DockPanel>
+        </Border>
 
-            <TabControl Grid.Column="1">
-                <TabItem Header="Édition">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <Grid Margin="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="220"/>
-                                <ColumnDefinition Width="220"/>
-                                <ColumnDefinition Width="220"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <TextBlock Text="Nom interne" VerticalAlignment="Center"/>
-                            <TextBox x:Name="InternalNameTextBox" Grid.Column="1" Margin="8,4,8,4"/>
-
-                            <TextBlock Grid.Row="1" Text="MapSize" VerticalAlignment="Center"/>
-                            <TextBox x:Name="MapSizeTextBox" TextChanged="MapSizeTextBox_TextChanged" Grid.Row="1" Grid.Column="1" Margin="8,4,8,4"/>
-                            <CheckBox x:Name="SyncDerivedCheckBox" Grid.Row="1" Grid.Column="2" Content="Synchroniser RD3D/GameData" Margin="8,6,8,4" IsChecked="True"/>
-
-                            <TextBlock Grid.Row="2" Text="ActiveMapGrid X / Y" VerticalAlignment="Center" ToolTip="Valeurs libres conservées à l'application des métadonnées et à l'export, même si la taille de carte change."/>
-                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="8,4,8,4">
-                                <TextBox x:Name="ActiveMapGridXTextBox" Width="90"/>
-                                <TextBox x:Name="ActiveMapGridYTextBox" Width="90" Margin="8,0,0,0"/>
-                            </StackPanel>
-
-                            <TextBlock Grid.Row="3" Text="ActiveMapRect L / T / R / B" VerticalAlignment="Center" ToolTip="Valeurs libres. Pour un essai manuel, appliquer ces valeurs après la validation de l'emprise GPU."/>
-                            <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="8,4,8,4">
-                                <TextBox x:Name="ActiveMapRectLeftTextBox" Width="70"/>
-                                <TextBox x:Name="ActiveMapRectTopTextBox" Width="70" Margin="8,0,0,0"/>
-                                <TextBox x:Name="ActiveMapRectRightTextBox" Width="70" Margin="8,0,0,0"/>
-                                <TextBox x:Name="ActiveMapRectBottomTextBox" Width="70" Margin="8,0,0,0"/>
-                            </StackPanel>
-
-                            <TextBlock Grid.Row="4" Text="MaterialSetFileName" VerticalAlignment="Center"/>
-                            <TextBox x:Name="MaterialSetFileNameTextBox" Grid.Row="4" Grid.Column="1" Margin="8,4,8,4"/>
-                            <TextBlock Grid.Row="4" Grid.Column="2" Margin="8,8,0,0" Text="Laisse vide pour utiliser terra_01.xml"/>
-
-                            <StackPanel Grid.Row="5" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,12,0,0">
-                                <Button Width="170" Height="32" Click="ApplyMetadataButton_Click">Appliquer métadonnées</Button>
-                                <Button Width="140" Height="32" Margin="8,0,0,0" Click="ResetEditorsButton_Click">Recharger champs</Button>
-                                <TextBlock Margin="16,8,0,0" Text="Changer MapSize ne régénère pas les pages terrain. Utilise-le seulement pour des tests contrôlés."/>
-                            </StackPanel>
-
-                            <Button Grid.Row="6" Grid.ColumnSpan="2"
-                                    Width="270" Height="34" Margin="0,10,0,0"
-                                    HorizontalAlignment="Left"
-                                    Click="ClearAllEditableObjectsButton_Click"
-                                    ToolTip="Supprime et applique en une fois les instances PropGrid, les GroundObjects/végétations, les objets GameData et les slots.">
-                                Tout effacer et appliquer
-                            </Button>
-                        </Grid>
-                    </ScrollViewer>
-                </TabItem>
-
-                <TabItem x:Name="Map2DEditTab" Header="Vue 2D (édition)">
-                    <Grid Margin="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Preview" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="PreviewSelectorComboBox" Width="380" Margin="8,0,0,0" SelectionChanged="PreviewSelectorComboBox_SelectionChanged"/>
-                            <Button Width="120" Height="28" Margin="8,0,0,0" Click="Refresh2DButton_Click">Rafraîchir vue</Button>
-                            <Button Width="140" Height="28" Margin="8,0,0,0" Click="ApplyMapEditButton_Click">Appliquer vue 2D</Button>
-                            <CheckBox x:Name="AutoRefreshOverlayCheckBox" Margin="12,5,0,0" Content="Rafraîchir overlay auto" IsChecked="True"/>
-                        </StackPanel>
-
-                        <WrapPanel Grid.Row="1" Margin="0,8,0,6">
-                            <Button Width="120" Height="28" Margin="0,0,8,8" Click="SelectModeButton_Click">Mode sélection</Button>
-                            <Button Width="140" Height="28" Margin="0,0,8,8" Click="MoveSlotModeButton_Click">Déplacer slot</Button>
-                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="MoveSpawnModeButton_Click">Déplacer spawn</Button>
-                            <Button Width="130" Height="28" Margin="0,0,8,8" Click="AddSlotModeButton_Click">Ajouter slot</Button>
-                            <Button Width="140" Height="28" Margin="0,0,8,8" Click="AddSpawnModeButton_Click">Ajouter spawn</Button>
-                            <Button Width="165" Height="28" Margin="0,0,8,8" Click="MoveGroundObjectModeButton_Click">Déplacer GroundObject</Button>
-                            <Button Width="165" Height="28" Margin="0,0,8,8" Click="AddGroundObjectModeButton_Click">Ajouter GroundObject</Button>
-                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="SetZoneTopLeftModeButton_Click">Zone coin HG</Button>
-                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="SetZoneBottomRightModeButton_Click">Zone coin BD</Button>
-                            <Button Width="150" Height="28" Margin="0,0,8,8" Click="ClearMapModeButton_Click">Quitter mode</Button>
-                            <TextBlock x:Name="MapModeTextBlock" Margin="8,7,0,0" FontWeight="SemiBold" Text="Mode: Sélection"/>
-                        </WrapPanel>
-
-                        <TextBox x:Name="ImageStatsTextBox" Grid.Row="2" Margin="0,0,0,8" IsReadOnly="True" Background="Transparent" BorderThickness="0" TextWrapping="Wrap" FontFamily="Consolas"/>
-
-                        <Grid Grid.Row="3">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="1.25*"/>
-                            </Grid.ColumnDefinitions>
-                            <Border BorderBrush="#CCC" BorderThickness="1" Margin="0,0,8,0" Padding="6">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="Coarse HeightMap" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                                        <rendering:DirectX11Image x:Name="HeightMapImage" Stretch="None"/>
-                                    </ScrollViewer>
-                                </DockPanel>
-                            </Border>
-                            <Border Grid.Column="1" BorderBrush="#CCC" BorderThickness="1" Margin="8,0,0,0" Padding="6">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="Image / overlay d'édition" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="MapHintTextBlock" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6"
-                                               Text="Sélectionne un slot ou un spawn dans les tableaux, puis utilise les modes ci-dessus. Un clic sur l'image déplace ou ajoute l'élément, ou définit les coins de la PlayableArea."/>
-                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                                        <rendering:DirectX11Canvas x:Name="MapEditCanvas"
-                                                Background="#222"
-                                                MouseLeftButtonDown="MapEditCanvas_MouseLeftButtonDown"/>
-                                    </ScrollViewer>
-                                </DockPanel>
-                            </Border>
-                        </Grid>
-                    </Grid>
-                </TabItem>
-
-                <TabItem x:Name="ValidationTab" Visibility="Collapsed" Header="Validation">
-                    <DataGrid x:Name="ValidationDataGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Sévérité" Binding="{Binding Severity}" Width="110"/>
-                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="140"/>
-                            <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*"/>
-                            <DataGridTextColumn Header="Fichier" Binding="{Binding FilePath}" Width="260"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </TabItem>
-
-                <TabItem Header="Texte brut (édition)">
-                    <Grid Margin="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <ComboBox x:Name="RawTextSelector" Width="180" SelectionChanged="RawTextSelector_SelectionChanged"/>
-                            <Button Width="120" Height="30" Margin="8,0,0,0" Click="ApplyRawTextButton_Click">Appliquer texte</Button>
-                            <Button Width="130" Height="30" Margin="8,0,0,0" Click="ReloadRawTextButton_Click">Recharger texte</Button>
-                        </StackPanel>
-                        <TextBox x:Name="RawTextBox" Grid.Row="1" FontFamily="Consolas" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-                    </Grid>
-                </TabItem>
-
-
-                <TabItem x:Name="AdvancedGameplayTab" Visibility="Collapsed" Header="Gameplay/rendu avancé">
-                    <TextBox x:Name="AdvancedGameplayRenderTextBox" Margin="8" FontFamily="Consolas" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsReadOnly="True"/>
-                </TabItem>
-
-                <TabItem x:Name="SelectionTab" Visibility="Collapsed" Header="Sélection">
-                    <TextBox x:Name="SelectionDetailsTextBox" Margin="8" FontFamily="Consolas" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsReadOnly="True"/>
-                </TabItem>
-
-                <TabItem x:Name="TextReportTab" Visibility="Collapsed" Header="Rapport texte">
-                    <TextBox x:Name="ValidationTextBox" Margin="8" FontFamily="Consolas" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsReadOnly="True"/>
-                </TabItem>
-            </TabControl>
-        </Grid>
+</Grid></Expander>
+      <Border x:Name="WorkspaceBusyOverlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="100" Visibility="Collapsed" Background="#99162636">
+        <Border Background="White" CornerRadius="8" Padding="30" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel><TextBlock Text="Travail en cours" FontSize="22" FontWeight="SemiBold"/><TextBlock Margin="0,12,0,18" Text="L’atelier prépare votre île. Veuillez patienter…" TextWrapping="Wrap"/><ProgressBar IsIndeterminate="True" Height="7"/></StackPanel>
+        </Border>
+      </Border>
     </Grid>
 </Window>
 

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -342,7 +342,34 @@ internal static class UiProjectHelpers
         return true;
     }
 
+    private sealed record CachedPreview(string Signature, BitmapSource? Bitmap);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IslandProject, Dictionary<string, CachedPreview>> PreviewCache = new();
     public static BitmapSource? LoadPreviewBitmap(IslandProject project, string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return null;
+        var key = NormalizePath(relativePath);
+        string signature;
+        if (project.GeneratedBinaryFileReplacements.TryGetValue(key, out var bytes))
+            signature = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        else
+        {
+            if (string.IsNullOrWhiteSpace(project.Metadata.SourceArchivePath)) return null;
+            var file = new FileInfo(project.Metadata.SourceArchivePath);
+            if (!file.Exists) return null;
+            signature = file.FullName + ":" + file.Length + ":" + file.LastWriteTimeUtc.Ticks;
+        }
+        var cache = PreviewCache.GetOrCreateValue(project);
+        lock (cache)
+        {
+            if (cache.TryGetValue(key, out var hit) && hit.Signature == signature) return hit.Bitmap;
+            var bitmap = LoadPreviewBitmapUncached(project, relativePath);
+            if (cache.Count >= 8) cache.Clear();
+            cache[key] = new(signature, bitmap);
+            return bitmap;
+        }
+    }
+
+    private static BitmapSource? LoadPreviewBitmapUncached(IslandProject project, string? relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
         {

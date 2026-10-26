@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Core.Models;
+using Anno1800IslandTool.Core.Models;
 namespace Anno1800IslandTool.Core.Terrain;
 
 public sealed record TopologyCellLayer(int MaterialId, int Minimum, int Maximum, bool FadeOnSlope = false);
@@ -87,7 +87,7 @@ public sealed class TerrainTopologyProfile
             ?new[]{new TopologyCellLayer(soil,10,18),new(detail,2,8)}:new[]{new TopologyCellLayer(detail,0,tropical?14:18)});
         options.CellRecipes[TerrainTopologyRole.Ridge]=new(mountain,new[]{new TopologyCellLayer(detail,0,foundation==20?6:16),new(grass,6,18,true)});
         options.CellRecipes[TerrainTopologyRole.Hollow]=new(soil,new[]{new TopologyCellLayer(mountain,31,31),new(grass,12,24,true)});
-        // 46.173: four supplied native references. Keep six IDs per shared palette.
+        // 46.182: four supplied native references. Keep six IDs per shared palette.
         if(Exact("m_mountain_01.xml") is not null)
         {
             options.GentleSlopeMaterialId=detail;options.RidgeMaterialId=detail;

@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text.Json;
 
@@ -81,6 +81,8 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
                 (!relative.Contains('/')&&Path.GetFileNameWithoutExtension(relative).Equals(name,StringComparison.OrdinalIgnoreCase))))continue;
             var target=GameIslandCatalog.SafePath(decoded,relative);Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(file,target);
         }
+        var wmSource=Path.Combine(source,WorldMachineImport.Root);
+        if(Directory.Exists(wmSource))CopyTree(wmSource,Path.Combine(decoded,WorldMachineImport.Root));
         var surfaceManifest=Path.Combine(source,SurfaceDetailExport.Manifest);
         if(File.Exists(surfaceManifest))
         {
@@ -140,7 +142,7 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
         File.Copy(Path.ChangeExtension(info,"a7minfo"),Path.Combine(output,name+".a7minfo"));
         var rootDefinition = new Anno1800IslandTool.Formats.Readers.IslandRootReader().Read(File.ReadAllText(info));
         var rdDocument = System.Xml.Linq.XDocument.Load(rd3ds[0]);
-        if (IslandGridSynchronization.SynchronizeActiveMap(rdDocument, rootDefinition) | GlobalTintPaddingRepair.Apply(rdDocument))
+        if (IslandGridSynchronization.SynchronizeActiveMap(rdDocument, rootDefinition) | GlobalTintPaddingRepair.Apply(rdDocument) | TerrainTexturePageLayout.Normalize(rdDocument))
             File.WriteAllText(rd3ds[0], rdDocument.Root!.ToString());
         await ConvertAsync([rd3ds[0]],"Island_RD3D","data",progress,token);
         // Normalize legacy hex only in the staged export, never in the user's source.
@@ -167,6 +169,8 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
             var target=GameIslandCatalog.SafePath(output,rel);Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(file,target,true);
         }
         SurfaceDetailExport.CopyAssets(root,Path.Combine(work,"compiled"),forGame:true);
+        var wmSource=Path.Combine(root,WorldMachineImport.Root);
+        if(Directory.Exists(wmSource))CopyTree(wmSource,Path.Combine(output,WorldMachineImport.Root));
         var surfaceManifest=Path.Combine(root,SurfaceDetailExport.Manifest);
         if(File.Exists(surfaceManifest)){var destination=Path.Combine(output,SurfaceDetailExport.Manifest);Directory.CreateDirectory(Path.GetDirectoryName(destination)!);File.Copy(surfaceManifest,destination,true);}
         foreach(var nameHelper in new[]{"addtoasset.xml","formaptemplate.xml","formaptemplate_filedb.xml"})

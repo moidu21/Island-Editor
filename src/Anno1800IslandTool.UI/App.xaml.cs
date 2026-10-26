@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
@@ -13,7 +13,9 @@ public partial class App : Application
     {
         if(e.Args.Length>=2 && e.Args[0]=="--filedb-host")
         {
-            Environment.Exit(FileDbHost.Run(e.Args)); return;
+            int result=FileDbHost.Run(e.Args);
+            Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.Dispose();
+            Environment.Exit(result); return;
         }
         // v40 : garder le rendu WPF/Direct3D en mode matériel quand Windows le permet.
         // Les calculs terrain restent sur le backend CPU parallèle tant qu'un backend compute GPU
@@ -54,11 +56,12 @@ public partial class App : Application
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             mainWindow.Show();
+            if(Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.RecoveredReports.Count > 0)
+                MessageBox.Show(Anno1800IslandTool.Core.Localization.TextCatalog.T("Une session précédente s’est arrêtée sans fermeture normale. Son journal a été conservé dans le dossier CrashReports à côté du programme. Aucun envoi automatique n’est effectué."),"Diagnostic disponible",MessageBoxButton.OK,MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.ToString(), Anno1800IslandTool.Core.Localization.TextCatalog.T("Anno1800IslandTool - startup error"), MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown();
+            Fatal(ex,"Startup");
         }
     }
 }

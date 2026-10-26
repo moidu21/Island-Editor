@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -1865,7 +1865,7 @@ public partial class Terrain3DWindow : Window
         int? sourceLod = null,
         bool useCoarseHeightMap = false,
         bool forceGeometryRegeneration = false,
-        bool preserveDirectMeshWrites = false)
+        bool preserveDirectMeshWrites = false, bool preserveSourceBoundary = false)
     {
             // v42.3 : capturer le mode extension AVANT toute régénération. L'extension
             // d'emprise ne doit pas être traitée comme une reconstruction globale de hauteur.
@@ -1895,7 +1895,7 @@ public partial class Terrain3DWindow : Window
             // v46.64 : une rivière intérieure ne doit jamais déclencher une réécriture
             // de l'anneau océanique complet. Ce seul appel transformait une petite zone
             // sale en fullBounds et rééchantillonnait ensuite toutes les montagnes/LOD.
-            var protectOuterRing = usesIslandExpansion || dirtyTouchesOuterEdge;
+            var protectOuterRing = !preserveSourceBoundary && (usesIslandExpansion || dirtyTouchesOuterEdge);
             var oceanRingSamples = hadGeometryEdits && protectOuterRing ? EnforceOuterOceanSafetyRing() : 0;
             if (oceanRingSamples > 0)
             {
@@ -3723,8 +3723,13 @@ public partial class Terrain3DWindow : Window
     private void SceneViewport_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         var factor = e.Delta > 0 ? 0.85 : 1.15;
-        _distance = Math.Clamp(_distance * factor, 10, 500000);
+        var nextDistance = Math.Clamp(_distance * factor, 10, 500000);
+        factor = nextDistance / _distance;
+        if (TryGetTerrainIntersection(e.GetPosition(SceneViewport), out var anchor, out _, allowGroundFallback: true))
+            _target = anchor + (_target - anchor) * factor;
+        _distance = nextDistance;
         UpdateCamera();
+        e.Handled = true;
     }
 
     private void SceneViewport_SizeChanged(object sender, SizeChangedEventArgs e)

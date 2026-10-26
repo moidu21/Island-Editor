@@ -24,7 +24,8 @@ public partial class Terrain3DGpuWindow
                 .Where(s=>DepositSlotService.IsDepositGuid(s.ObjectGuid)).Select(s=>s.Position));
             if (occupied.Any(p=>MathF.Abs(p.X-point.X)<1 && MathF.Abs(p.Z-point.Z)<1))
                 throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Un emplacement de ressource existe déjà à cet endroit."));
-            _pendingDeposits.Add(new(kind,point));
+            DepositSlotService.Add(_project, new[] { new DepositPlacement(kind,point) }, (x,z) => OnVisibleTerrain(new Float3((float)x,0,(float)z)));
+            ResourcePlacementCommitted();
             RefreshMinePreview();
         }
         catch(Exception ex) { StatusTextBlock.Text=ex.Message; }

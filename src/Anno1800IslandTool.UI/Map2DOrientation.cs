@@ -17,11 +17,10 @@ internal static class Map2DOrientation
         return new Float2(displayed.Y, displayed.X);
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, TransformedBitmap> OrientedCache = new();
     public static BitmapSource? OrientBitmap(BitmapSource? source)
     {
         if (source is null) return null;
-        var result = new TransformedBitmap(source, new MatrixTransform(0, 1, 1, 0, 0, 0));
-        result.Freeze();
-        return result;
+        return OrientedCache.GetValue(source, bitmap => { var result = new TransformedBitmap(bitmap, new MatrixTransform(0,1,1,0,0,0)); result.Freeze(); return result; });
     }
 }

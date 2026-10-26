@@ -103,10 +103,14 @@ public partial class Terrain3DGpuWindow
     {
         if (BeachPreviewModel is null) return;
         BeachPreviewFillModel.IsRendering = false;
+        RequestViewportRefresh();
         BeachPreviewHaloModel.IsRendering = false;
+        RequestViewportRefresh();
         var visible = _selectedCoast is not null && _hasBeachStartPoint && _hasBeachEndPoint;
         BeachPreviewModel.IsRendering = visible;
+        RequestViewportRefresh();
         BeachStartHandleModel.IsRendering = BeachEndHandleModel.IsRendering = BeachMoveHandleModel.IsRendering = visible;
+        RequestViewportRefresh();
         if (!visible) return;
         var coast = _selectedCoast!;
         if (!coast.IsClosed) _coastStart = Math.Clamp(_coastStart, 0, Math.Max(0, coast.Length - _coastLength));
@@ -121,6 +125,7 @@ public partial class Terrain3DGpuWindow
             AppendDrapedEdge(positions, span.Start, span.End);
         }
         BeachPreviewModel.Geometry = new LineGeometry3D { Positions = positions, Indices = new IntCollection(Enumerable.Range(0, positions.Count)) };
+        RequestViewportRefresh();
         var start = coast.PointAt(_coastStart);
         var end = coast.PointAt(_coastStart + _coastLength);
         var mid = coast.PointAt(_coastStart + _coastLength * .5);
@@ -128,8 +133,11 @@ public partial class Terrain3DGpuWindow
         _beachEndPoint = OverlayPoint(end);
         var size = (float)Math.Clamp(_coastLength / 12, 2, 48);
         BeachStartHandleModel.Geometry = BuildBeachHandleGeometry(_beachStartPoint, size, false);
+        RequestViewportRefresh();
         BeachEndHandleModel.Geometry = BuildBeachHandleGeometry(_beachEndPoint, size, false);
+        RequestViewportRefresh();
         BeachMoveHandleModel.Geometry = BuildBeachHandleGeometry(OverlayPoint(mid), size, true);
+        RequestViewportRefresh();
         BeachSelectionTextBlock.Text = GetBrushMode() == GpuBrushMode.MeshBeach
             ? Anno1800IslandTool.Core.Localization.TextCatalog.F($"Tronçon orange : {_coastLength / 32:0.#} cases sur la ligne d'eau du maillage. Carrés : étirer ; losange cyan : déplacer. Relief et matériaux conservés.")
             : Anno1800IslandTool.Core.Localization.TextCatalog.F($"Tronçon orange : {_coastLength / 32:0.#} cases le long du contour. Carrés : étirer ; losange cyan : déplacer. La plage sera ajoutée vers l’extérieur.");

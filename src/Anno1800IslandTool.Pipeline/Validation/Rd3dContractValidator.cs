@@ -40,8 +40,35 @@ public sealed class Rd3dContractValidator : IValidator<IslandProject>
 
         ValidateHasMeshArrayRowStride(report, project);
         ValidateLevelDimensions(report, project);
+        ValidateCompressedSurfaceMaps(report, project);
 
         return report;
+    }
+
+    private static void ValidateCompressedSurfaceMaps(ValidationReport report, IslandProject project)
+    {
+        var text = project.RawContent.Rd3dText;
+        if (string.IsNullOrWhiteSpace(text)) return;
+        foreach (var (tag, wordsPerBlock) in new[] { ("GritMap2", 8), ("SlushMap", 4) })
+        {
+            var match = Regex.Match(text, $@"<{tag}>(?<body>.*?)</{tag}>", RegexOptions.Singleline);
+            if (!match.Success) continue;
+            string body = match.Groups["body"].Value;
+            int width = ReadIntTag(body, "width") ?? 0, height = ReadIntTag(body, "height") ?? 0;
+            var map = Regex.Match(body, @"<map>(.*?)</map>", RegexOptions.Singleline);
+            long count = 0;
+            bool inToken = false;
+            foreach (char c in map.Groups[1].Value)
+            {
+                if (char.IsWhiteSpace(c)) inToken = false;
+                else if (!inToken) { count++; inToken = true; }
+            }
+            long expected = (long)width * height * wordsPerBlock;
+            if (width <= 0 || height <= 0 || count != expected)
+                report.Add(ValidationSeverity.Error, ValidationCode.TerrainCoverageDiagnostic,
+                    $"{tag} : données compressées incomplètes ({count} valeurs, attendu {expected} pour {width}x{height}).",
+                    project.Rd3dFilePath ?? "rd3d.xml");
+        }
     }
 
     private static void ValidateHasMeshArrayRowStride(ValidationReport report, IslandProject project)

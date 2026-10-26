@@ -1,4 +1,4 @@
-﻿<Window x:Class="Anno1800IslandTool.UI.TerrainHeightmapWindow"
+<Window x:Class="Anno1800IslandTool.UI.TerrainHeightmapWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:rendering="clr-namespace:Anno1800IslandTool.UI.Rendering"
@@ -56,9 +56,9 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <TextBlock Text="Famille" VerticalAlignment="Center"/>
                             <ComboBox x:Name="FamilyComboBox" Width="130" Margin="8,0,0,0" SelectionChanged="PageFilter_Changed">
-                                <ComboBoxItem Content="Mesh"/>
-                                <ComboBoxItem Content="NormalMap"/>
-                                <ComboBoxItem Content="TintMap"/>
+                                <ComboBoxItem Content="Maillage"/>
+                                <ComboBoxItem Content="Carte des normales"/>
+                                <ComboBoxItem Content="Carte de teinte"/>
                             </ComboBox>
                             <TextBlock Text="LOD" VerticalAlignment="Center" Margin="12,0,0,0"/>
                             <ComboBox x:Name="LodComboBox" Width="80" Margin="8,0,0,0" SelectionChanged="PageFilter_Changed"/>
@@ -151,7 +151,7 @@
                                 <DataGridTextColumn Header="LOD" Binding="{Binding Key.Lod}" Width="60"/>
                                 <DataGridTextColumn Header="X" Binding="{Binding Key.X}" Width="60"/>
                                 <DataGridTextColumn Header="Y" Binding="{Binding Key.Y}" Width="60"/>
-                                <DataGridTextColumn Header="Bounds" Binding="{Binding SampleBounds}" Width="150"/>
+                                <DataGridTextColumn Header="Limites" Binding="{Binding SampleBounds}" Width="150"/>
                                 <DataGridTextColumn Header="Résumé" Binding="{Binding Summary}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>

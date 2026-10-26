@@ -519,8 +519,12 @@ public partial class TerrainMaterialMapWindow : Window
         ApplyWorkingMaterialMapToProject(showMessage: true);
     }
 
+    internal bool WorkspaceApplySucceeded;
+    internal bool CommitWorkspace() { ApplyWorkingMaterialMapToProject(false); return WorkspaceApplySucceeded; }
+
     private void ApplyWorkingMaterialMapToProject(bool showMessage)
     {
+        WorkspaceApplySucceeded=false;
         try
         {
             int fixedZeroCoverage = 0, usedBitsPages = 0;
@@ -543,6 +547,7 @@ public partial class TerrainMaterialMapWindow : Window
             _largeWindow?.RefreshFromParentData(refreshPalette: false);
             if (_largeWindow is not null) await _largeWindow.CompletePendingRefreshAsync();
             });
+            WorkspaceApplySucceeded=true;
             if (showMessage)
             {
                 MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.F($"Material map appliquée au projet. UsedMaterialBits resynchronisés sur {usedBitsPages} page(s) mesh. Texels sans coverage corrigés : {fixedZeroCoverage}. L'export ZIP écrira rd3d.xml, les mesh pages nécessaires et les tintmaps finales depuis cette MaterialMap."), Anno1800IslandTool.Core.Localization.TextCatalog.T("Peinture matériaux"), MessageBoxButton.OK, MessageBoxImage.Information);
@@ -826,16 +831,7 @@ public partial class TerrainMaterialMapWindow : Window
     {
         var result = PaintBrushWithFootprintAndBeachProtection(_workingMap, x, y, options);
         _editState.Add(result, options);
-        if (result.HasChanges)
-        {
-            InvalidateCoastTransitionBase();
-            RefreshMaterialMapDisplay(refreshTables: false);
-        }
-        else
-        {
-            SummaryTextBox.Text = BuildSummaryText(_project, _workingMap, _editState);
-        }
-
+        if (result.HasChanges) InvalidateCoastTransitionBase();
         return result;
     }
 
@@ -1653,6 +1649,8 @@ public partial class TerrainMaterialMapWindow : Window
 
                 var id = map.GetDominantMaterialId(x, y, drawOrder);
                 var color = GetMaterialColor(id);
+                if (TerrainCoastTransitionPainter.SampleHeightAtMaterialCell(_project.GameData.TerrainHeightMap, map, x, y) <= -1f)
+                    color = Color.FromRgb((byte)(color.R * .32), (byte)(65 + color.G * .42), (byte)(135 + color.B * .42));
                 var idx = (y * map.Width + x) * 4;
                 pixels[idx] = color.B;
                 pixels[idx + 1] = color.G;

@@ -57,4 +57,22 @@ public class DepositSlotTests
         Assert.Throws<ArgumentException>(()=>DepositSlotService.Add(p,new[]{placement with {Kind=DepositKind.Oil}}));
         Assert.Equal(before,p.RawContent.GameDataText);Assert.Single(p.Root.SlotObjects);
     }
+    [Fact]
+    public void ResourceMoveAndDeletePreserveTerrainAndUnrelatedObjects()
+    {
+        var p=Project(); var heights=p.GameData.TerrainHeightMap;
+        DepositSlotService.Add(p,new[]{new DepositPlacement(DepositKind.Clay,new(10,5,10))});
+        var slot=Assert.Single(p.Root.SlotObjects);
+        ResourceElementEditing.Change(p,slot,25,30,90,false);
+        Assert.Same(heights,p.GameData.TerrainHeightMap);
+        Assert.Equal(25,slot.Position.X); Assert.Equal(30,slot.Position.Z);
+        var written=new IslandRootReader().Read(p.RawContent.RootText!).SlotObjects.Single();
+        Assert.Equal(slot.Position,written.Position);
+        var before=p.RawContent.GameDataText;
+        Assert.Throws<ArgumentException>(()=>ResourceElementEditing.Change(p,slot,-10,30,0,false));
+        Assert.Equal(before,p.RawContent.GameDataText);
+        ResourceElementEditing.Change(p,slot,0,0,0,true);
+        Assert.Empty(p.Root.SlotObjects); Assert.Same(heights,p.GameData.TerrainHeightMap);
+        Assert.Equal("keep",XDocument.Parse(p.RawContent.GameDataText!).Descendants("Unknown").Single().Value);
+    }
 }

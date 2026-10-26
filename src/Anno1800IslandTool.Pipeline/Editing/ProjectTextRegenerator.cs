@@ -186,6 +186,14 @@ public sealed class ProjectTextRegenerator
         // v26.8 : Anno utilise aussi la <CoarseHeightMap> RD3D comme source de hauteur
         // terrain proche via cTerrainHeightTex. Si elle reste ancienne pendant que GameData,
         // mesh pages et height pages sont aplatis, l'ancien relief réapparaît en caméra proche.
+        // Repair old imports as well as new resizes. Restrict XML processing to
+        // the small Levels block; material/height payloads remain untouched here.
+        if (root?.MapSize > 0 && ReadBalancedBlock(text, "Levels") is { } levels)
+        {
+            var fixedLevels = Anno1800IslandTool.Pipeline.Services.IslandCanvasXmlResizer.Resize(
+                "<Content><Levels>" + levels + "</Levels></Content>", root.MapSize, root.MapSize);
+            text = ReplaceBalancedBlock(text, "Levels", ReadBalancedBlock(fixedLevels, "Levels") ?? levels);
+        }
         text = SynchronizeRd3dCoarseHeightData(text, gameDataHeightMap);
         // v43.0 : RD3D possède son propre <ActiveMap> en bitfield octet/ligne alignée.
         // Le root ActiveMapGrid ne suffit pas : si RD3D ActiveMap reste vanilla, le moteur
@@ -482,8 +490,8 @@ public sealed class ProjectTextRegenerator
             return levelBody;
         }
 
-        var width = ReadIntTag(flagsBody!, "width") ?? 0;
-        var height = ReadIntTag(flagsBody!, "height") ?? 0;
+        var width = Math.Max(1, (int)Math.Ceiling(gridWidth / (double)(512L << lod)));
+        var height = Math.Max(1, (int)Math.Ceiling(gridHeight / (double)(512L << lod)));
         if (width <= 0 || height <= 0)
         {
             return levelBody;
@@ -1340,9 +1348,11 @@ public sealed class ProjectTextRegenerator
     private static string ReplaceSpawnAreaPointsBlock(string text, IReadOnlyList<SpawnAreaPointDefinition> spawnPoints)
     {
         var existing = ReadBalancedBlock(text, "SpawnAreaPoints");
-        if (!string.IsNullOrWhiteSpace(existing) && existing.Contains("<m_AreaPointGrid>", StringComparison.OrdinalIgnoreCase))
+        if ((!string.IsNullOrWhiteSpace(existing) && existing.Contains("m_AreaPointGrid", StringComparison.OrdinalIgnoreCase)) || spawnPoints.Any(a => a.Bounds is not null))
         {
-            return text;
+            var generated = Anno1800IslandTool.Formats.SpawnAreaCodec.Write(existing ?? "", spawnPoints);
+            var native = ReplaceBalancedBlock(text, "SpawnAreaPoints", generated, wholeBlock: true);
+            return existing is not null ? native : PseudoXmlSafety.InsertBeforeOuterRootClosingTagOrAppend(text, generated);
         }
 
         if (spawnPoints.Count == 0)

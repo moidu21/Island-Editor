@@ -18,4 +18,10 @@
     <PackageReference Include="HelixToolkit.Wpf.SharpDX" Version="3.1.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="../../Template_Iles_Anno_1800.tmd" Link="Template_Iles_Anno_1800.tmd" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../WorldMachineEmptyBase.zip" Link="WorldMachineEmptyBase.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

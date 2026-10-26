@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -15,9 +15,12 @@ using Anno1800IslandTool.Pipeline.Editing;
 
 namespace Anno1800IslandTool.UI;
 
-public partial class Map2DEditorWindow : Window
+public partial class Map2DEditorWindow : WorkspaceView
 {
     private readonly IslandProject _project;
+    // Slots remain untouched; only their map markers are retained.
+    private readonly DataGrid SlotsDataGrid = new();
+    private string _appliedMapState = "";
     private readonly IslandProjectEditor _editor;
     private readonly ObservableCollection<MapSlotRow> _slots = new();
     private readonly ObservableCollection<MapSpawnRow> _spawns = new();
@@ -33,6 +36,7 @@ public partial class Map2DEditorWindow : Window
     private double _panStartHorizontalOffset;
     private double _panStartVerticalOffset;
     private bool _isUiReady;
+    private Float2? _spawnFirstCorner;
 
     public event EventHandler? ProjectApplied;
 
@@ -41,7 +45,7 @@ public partial class Map2DEditorWindow : Window
         _project = project;
         _editor = editor;
         InitializeComponent();
-        Loaded += (_, _) => UiLocalizationManager.ApplyTo(this);
+        Loaded += async (_, _) => { UiLocalizationManager.ApplyTo(this); await LoadObjectNamesAsync(); };
         _isUiReady = true;
         MapCanvas.LayoutTransform = new ScaleTransform(_zoom, _zoom);
 
@@ -53,6 +57,14 @@ public partial class Map2DEditorWindow : Window
         Activated += (_, _) => { if (_isUiReady) RefreshView(); };
         IslandPreviewImages.Refreshed += OnIslandPreviewRefreshed;
         Closed += (_, _) => IslandPreviewImages.Refreshed -= OnIslandPreviewRefreshed;
+    }
+
+    private async Task LoadObjectNamesAsync()
+    {
+        await ObjectDisplayNames.LoadAsync();
+        if (IsClosed) return;
+        foreach (var row in _slots) row.RefreshName();
+        foreach (var row in _gameDataObjects) row.RefreshName();
     }
 
     private void OnIslandPreviewRefreshed(IslandProject project)
@@ -79,6 +91,10 @@ public partial class Map2DEditorWindow : Window
             _spawns.Add(MapSpawnRow.FromDefinition(spawn));
         }
 
+        var body = _project.GameData.GameplayBlocks.TryGetValue("SpawnAreaPoints", out var block) ? block.RawBody : "";
+        var categories = body.Contains("m_AreaPointGrid", StringComparison.Ordinal) ? Anno1800IslandTool.Formats.SpawnAreaCodec.Categories(body) : new[] { 0 };
+        SpawnCategoryComboBox.ItemsSource = categories.Order().ToArray();
+        SpawnCategoryComboBox.SelectedIndex = 0;
         LoadGameDataObjectsFromProject();
 
         var previewCandidates = _project.SourceFiles
@@ -98,15 +114,19 @@ public partial class Map2DEditorWindow : Window
         }
 
         RefreshView();
+        _appliedMapState = CaptureMapState();
     }
+
+    private string CaptureMapState() => System.Text.Json.JsonSerializer.Serialize(new { Area = ReadPlayableArea(), Spawns = _spawns.Select(s => s.ToDefinition()), Objects = _gameDataObjects.Select(o => o.ToObjectEdit()) });
 
     private void RefreshView()
     {
-        _heightBitmap = UiProjectHelpers.BuildHeightMapBitmap(_project.GameData.TerrainHeightMap);
+
         var selectedPreview = PreviewSelectorComboBox.SelectedItem as string;
         var candidates = PreviewSelectorComboBox.Items.Cast<object>().Select(i => i?.ToString() ?? string.Empty).Where(s => !string.IsNullOrWhiteSpace(s)).Concat(_project.GeneratedBinaryFileReplacements.Keys.Where(p => p.EndsWith("mapimage.png", StringComparison.OrdinalIgnoreCase))).ToList();
         _effectivePreviewPath = UiProjectHelpers.ResolvePreferredPreviewPath(_project, selectedPreview is null ? candidates : new[] { selectedPreview }.Concat(candidates));
         _previewBitmap = UiProjectHelpers.LoadPreviewBitmap(_project, _effectivePreviewPath);
+        if (_previewBitmap is null) _heightBitmap = UiProjectHelpers.BuildHeightMapBitmap(_project.GameData.TerrainHeightMap);
         RebuildCanvas();
         UpdateInfo();
     }
@@ -156,11 +176,34 @@ public partial class Map2DEditorWindow : Window
             }
         }
 
-        if (ShowSpawnsCheckBox?.IsChecked == true)
+        if (ShowSpawnsCheckBox?.IsChecked == true || SpawnsDataGrid.SelectedItem is MapSpawnRow)
         {
-            foreach (var spawn in EnumerateSpawns())
+            foreach (var spawn in EnumerateSpawns().OrderBy(s => s.IsSelected))
             {
                 var pt = Map2DOrientation.WorldToCanvas(spawn.X, spawn.Z, width, height, extent);
+                if (spawn.IsSelected)
+                {
+                    try
+                    {
+                        var area = spawn.Row.ToDefinition();
+                        if (area.Bounds is { } bounds)
+                        {
+                            DrawRect(bounds, Brushes.Orange, new DoubleCollection { 4, 2 }, "Zone d’application", width, height, extent);
+                            // Draw runs rather than thousands of individual cells. No size cutoff.
+                            var cells = area.Cells.Where(c => c >= 0 && c < (long)area.GridWidth * area.GridHeight).Distinct().Order().ToArray();
+                            for (int i = 0; i < cells.Length; i++)
+                            {
+                                int start = cells[i], end = start;
+                                while (i + 1 < cells.Length && cells[i + 1] == end + 1 && cells[i + 1] / area.GridWidth == start / area.GridWidth) end = cells[++i];
+                                var a = Map2DOrientation.WorldToCanvas(start % area.GridWidth, start / area.GridWidth, width, height, extent);
+                                var b = Map2DOrientation.WorldToCanvas(end % area.GridWidth + 1, start / area.GridWidth + 1, width, height, extent);
+                                var overlay = new Rectangle { Width = Math.Max(1, Math.Abs(b.X-a.X)), Height = Math.Max(1, Math.Abs(b.Y-a.Y)), Fill = new SolidColorBrush(Color.FromArgb(115,255,165,0)), IsHitTestVisible = false };
+                                Canvas.SetLeft(overlay,Math.Min(a.X,b.X)); Canvas.SetTop(overlay,Math.Min(a.Y,b.Y)); MapCanvas.Children.Add(overlay);
+                            }
+                        }
+                    }
+                    catch (ArgumentOutOfRangeException) { }
+                }
                 DrawPoint(pt, spawn.IsSelected, Brushes.Orange, Brushes.Black, 4.5, spawn.Label, true);
             }
         }
@@ -243,6 +286,20 @@ public partial class Map2DEditorWindow : Window
     }
     private void RefreshButton_Click(object sender, RoutedEventArgs e) => RefreshView();
     private void SelectModeButton_Click(object sender, RoutedEventArgs e) => SetMode(MapEditMode.Select);
+    private void MoveSelectionModeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SlotsDataGrid.SelectedItem is MapSlotRow) SetMode(MapEditMode.MoveSlot);
+        else if (SpawnsDataGrid.SelectedItem is MapSpawnRow) SetMode(MapEditMode.MoveSpawn);
+        else if (GameDataObjectsDataGrid.SelectedItem is MapGameDataObjectRow) SetMode(MapEditMode.MoveGameDataObject);
+        else ModeTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Sélectionnez d’abord un emplacement, un objet ou une apparition.");
+    }
+    private void SelectOnly(DataGrid grid)
+    {
+        if (!_isUiReady || grid.SelectedItem is null) return;
+        foreach (var other in new[] { SlotsDataGrid, SpawnsDataGrid, GameDataObjectsDataGrid })
+            if (other != grid) other.SelectedItem = null;
+        if (_mode is MapEditMode.MoveSlot or MapEditMode.MoveSpawn or MapEditMode.MoveGameDataObject) MoveSelectionModeButton_Click(this, new RoutedEventArgs());
+    }
     private void MoveSlotModeButton_Click(object sender, RoutedEventArgs e) => SetMode(MapEditMode.MoveSlot);
     private void MoveSpawnModeButton_Click(object sender, RoutedEventArgs e) => SetMode(MapEditMode.MoveSpawn);
     private void MoveGameDataObjectModeButton_Click(object sender, RoutedEventArgs e) => SetMode(MapEditMode.MoveGameDataObject);
@@ -254,6 +311,7 @@ public partial class Map2DEditorWindow : Window
 
     private void SetMode(MapEditMode mode)
     {
+        _spawnFirstCorner = null;
         _mode = mode;
         UpdateModeText();
     }
@@ -267,7 +325,7 @@ public partial class Map2DEditorWindow : Window
             MapEditMode.MoveSpawn => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : déplacer le spawn sélectionné"),
             MapEditMode.MoveGameDataObject => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : déplacer l'objet GameData sélectionné"),
             MapEditMode.AddSlot => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : ajouter un slot"),
-            MapEditMode.AddSpawn => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : ajouter un spawn"),
+            MapEditMode.AddSpawn => _spawnFirstCorner is null ? "Apparition : cliquez le premier coin de la zone" : Anno1800IslandTool.Core.Localization.TextCatalog.T("Apparition : cliquez le coin opposé"),
             MapEditMode.SetPlayableTopLeft => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : définir le coin HG de la zone"),
             MapEditMode.SetPlayableBottomRight => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : définir le coin BD de la zone"),
             _ => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : sélection")
@@ -386,11 +444,6 @@ public partial class Map2DEditorWindow : Window
 
     private void MapScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0)
-        {
-            return;
-        }
-
         var oldZoom = _zoom;
         var nextZoom = e.Delta > 0 ? _zoom * 1.15 : _zoom / 1.15;
         _zoom = Math.Clamp(nextZoom, 0.2, 8.0);
@@ -414,11 +467,6 @@ public partial class Map2DEditorWindow : Window
     {
         var extent = UiProjectHelpers.GetMapExtent(_project);
         IEnumerable<Hit> candidates = Enumerable.Empty<Hit>();
-        if (ShowSlotsCheckBox?.IsChecked == true)
-        {
-            candidates = candidates.Concat(EnumerateSlots().Select(s => new Hit("slot", s.Row, canvasPoint.DistanceTo(Map2DOrientation.WorldToCanvas(s.X, s.Z, MapCanvas.Width, MapCanvas.Height, extent)))));
-        }
-
         if (ShowSpawnsCheckBox?.IsChecked == true)
         {
             candidates = candidates.Concat(EnumerateSpawns().Select(s => new Hit("spawn", s.Row, canvasPoint.DistanceTo(Map2DOrientation.WorldToCanvas(s.X, s.Z, MapCanvas.Width, MapCanvas.Height, extent)))));
@@ -471,8 +519,13 @@ public partial class Map2DEditorWindow : Window
             return;
         }
 
-        row.PosXText = UiProjectHelpers.FormatFloat(point.X);
-        row.PosZText = UiProjectHelpers.FormatFloat(point.Y);
+        try
+        {
+            var moved = row.Original.AtPosition(new Float3(point.X, ParseFloat(row.PosYText), point.Y), row.Tag);
+            row.PosXText = UiProjectHelpers.FormatFloat(moved.Position.X);
+            row.PosZText = UiProjectHelpers.FormatFloat(moved.Position.Z);
+        }
+        catch (ArgumentOutOfRangeException) { ModeTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("La zone entière doit rester dans les limites de la carte."); }
     }
 
     private void MoveSelectedGameDataObject(Float2 point)
@@ -494,9 +547,20 @@ public partial class Map2DEditorWindow : Window
 
     private void AddSpawnAt(Float2 point)
     {
-        var row = new MapSpawnRow { PosXText = UiProjectHelpers.FormatFloat(point.X), PosYText = "0", PosZText = UiProjectHelpers.FormatFloat(point.Y), Tag = string.Empty };
+        if (_spawnFirstCorner is null) { _spawnFirstCorner = point; UpdateModeText(); return; }
+        int size = Math.Max(1, _project.Root.MapSize);
+        var first = _spawnFirstCorner.Value;
+        int left = Math.Clamp((int)Math.Floor(Math.Min(first.X, point.X)), 0, size - 1), top = Math.Clamp((int)Math.Floor(Math.Min(first.Y, point.Y)), 0, size - 1);
+        int right = Math.Clamp((int)Math.Floor(Math.Max(first.X, point.X)) + 1, left + 1, size), bottom = Math.Clamp((int)Math.Floor(Math.Max(first.Y, point.Y)) + 1, top + 1, size);
+        int category = SpawnCategoryComboBox.SelectedItem is int c ? c : 0;
+        int id = _spawns.Where(r => r.Original.CategoryId == category).Select(r => r.Original.AreaId ?? 0).DefaultIfEmpty().Max() + 1;
+        var definition = new SpawnAreaPointDefinition { CategoryId = category, AreaId = id, GridWidth = size, GridHeight = size,
+            Bounds = new RectI(left, top, right, bottom), Position = new Float3((left + right) / 2f, 0, (top + bottom) / 2f), Tag = Anno1800IslandTool.Core.Localization.TextCatalog.F($"Catégorie {category} · zone {id}"),
+            Cells = Enumerable.Range(top, bottom - top).SelectMany(z => Enumerable.Range(left, right - left).Select(x => z * size + x)).ToArray() };
+        var row = MapSpawnRow.FromDefinition(definition);
         _spawns.Add(row);
         SpawnsDataGrid.SelectedItem = row;
+        SetMode(MapEditMode.Select);
     }
 
     private void SetPlayableCorner(Float2 point, bool topLeft)
@@ -515,18 +579,31 @@ public partial class Map2DEditorWindow : Window
         }
     }
 
+    public override Task<bool> CommitForNavigationAsync()
+    {
+        ApplyButton_Click(this,new RoutedEventArgs());
+        return Task.FromResult(workspaceApplied);
+    }
+    private bool workspaceApplied;
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
+        workspaceApplied=false;
+        foreach(var grid in new[]{SlotsDataGrid,SpawnsDataGrid,GameDataObjectsDataGrid})
+            if(!grid.CommitEdit(DataGridEditingUnit.Cell,true) || !grid.CommitEdit(DataGridEditingUnit.Row,true))return;
+
+        workspaceApplied=false;
         try
         {
+            var nextState = CaptureMapState();
+            if (nextState == _appliedMapState) { workspaceApplied = true; return; }
             BusyWork.RunOnUi(this, () => {
-            BusyWork.RunOnUi(this, () => _editor.ReplaceSlotObjects(_project, _slots.Select(s => s.ToDefinition()).ToList()));
             BusyWork.RunOnUi(this, () => _editor.ReplaceZones(_project, ReadPlayableArea(), _project.GameData.Areas, _spawns.Select(s => s.ToDefinition()).ToList()));
             ApplyGameDataObjectsToProject(showMessage: false);
             });
             ProjectApplied?.Invoke(this, EventArgs.Empty);
             UpdateInfo();
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Vue 2D appliquée au projet."), Anno1800IslandTool.Core.Localization.TextCatalog.T("Vue 2D"), MessageBoxButton.OK, MessageBoxImage.Information);
+            _appliedMapState = CaptureMapState();
+            workspaceApplied=true;
         }
         catch (Exception ex)
         {
@@ -627,6 +704,7 @@ public partial class Map2DEditorWindow : Window
 
     private void GameDataObjectsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        SelectOnly(GameDataObjectsDataGrid);
         if (AutoRefreshCheckBox.IsChecked == true)
         {
             RebuildCanvas();
@@ -636,10 +714,20 @@ public partial class Map2DEditorWindow : Window
 
     private void AddSlotButton_Click(object sender, RoutedEventArgs e) => _slots.Add(new MapSlotRow());
     private void RemoveSlotButton_Click(object sender, RoutedEventArgs e) { if (SlotsDataGrid.SelectedItem is MapSlotRow row) _slots.Remove(row); }
-    private void AddSpawnButton_Click(object sender, RoutedEventArgs e) => _spawns.Add(new MapSpawnRow());
+    private void AddSpawnButton_Click(object sender, RoutedEventArgs e) => SetMode(MapEditMode.AddSpawn);
     private void RemoveSpawnButton_Click(object sender, RoutedEventArgs e) { if (SpawnsDataGrid.SelectedItem is MapSpawnRow row) _spawns.Remove(row); }
-    private void SlotsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (AutoRefreshCheckBox.IsChecked == true) { RebuildCanvas(); UpdateInfo(); } }
-    private void SpawnsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (AutoRefreshCheckBox.IsChecked == true) { RebuildCanvas(); UpdateInfo(); } }
+    private void SlotsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) { SelectOnly(SlotsDataGrid); if (AutoRefreshCheckBox.IsChecked == true) { RebuildCanvas(); UpdateInfo(); } }
+    private void SpawnsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        SelectOnly(SpawnsDataGrid);
+        if (!_isUiReady || SpawnsDataGrid.SelectedItem is not MapSpawnRow row) return;
+        ShowSpawnsCheckBox.IsChecked=true;
+        if (row.Original.CategoryId is int category) SpawnCategoryComboBox.SelectedItem=category;
+        RebuildCanvas(); UpdateInfo();
+        var point=Map2DOrientation.WorldToCanvas(ParseFloat(row.PosXText),ParseFloat(row.PosZText),MapCanvas.Width,MapCanvas.Height,UiProjectHelpers.GetMapExtent(_project));
+        MapScrollViewer.ScrollToHorizontalOffset(Math.Max(0,point.X*_zoom-MapScrollViewer.ViewportWidth/2));
+        MapScrollViewer.ScrollToVerticalOffset(Math.Max(0,point.Y*_zoom-MapScrollViewer.ViewportHeight/2));
+    }
 
     private RectI ReadPlayableArea()
     {
@@ -719,8 +807,10 @@ public partial class Map2DEditorWindow : Window
         private string _posYText = "0";
         private string _posZText = "0";
 
+        public string RealName => ObjectDisplayNames.Get(ObjectGuid);
+        public void RefreshName() => OnPropertyChanged(nameof(RealName));
         public string ObjectIdText { get => _objectIdText; set { _objectIdText = value; OnPropertyChanged(nameof(ObjectIdText)); } }
-        public string ObjectGuid { get => _objectGuid; set { _objectGuid = value; OnPropertyChanged(nameof(ObjectGuid)); } }
+        public string ObjectGuid { get => _objectGuid; set { _objectGuid = value; OnPropertyChanged(nameof(ObjectGuid)); OnPropertyChanged(nameof(RealName)); } }
         public string PosXText { get => _posXText; set { _posXText = value; OnPropertyChanged(nameof(PosXText)); } }
         public string PosYText { get => _posYText; set { _posYText = value; OnPropertyChanged(nameof(PosYText)); } }
         public string PosZText { get => _posZText; set { _posZText = value; OnPropertyChanged(nameof(PosZText)); } }
@@ -741,8 +831,9 @@ public partial class Map2DEditorWindow : Window
         public string PosZText { get => _posZText; set { _posZText = value; OnPropertyChanged(nameof(PosZText)); } }
         public string Tag { get => _tag; set { _tag = value; OnPropertyChanged(nameof(Tag)); } }
         public event PropertyChangedEventHandler? PropertyChanged;
-        public SpawnAreaPointDefinition ToDefinition() => new() { Position = new Float3(ParseFloat(PosXText), ParseFloat(PosYText), ParseFloat(PosZText)), Tag = string.IsNullOrWhiteSpace(Tag) ? null : Tag.Trim() };
-        public static MapSpawnRow FromDefinition(SpawnAreaPointDefinition spawn) => new() { PosXText = spawn.Position.X.ToString(CultureInfo.InvariantCulture), PosYText = spawn.Position.Y.ToString(CultureInfo.InvariantCulture), PosZText = spawn.Position.Z.ToString(CultureInfo.InvariantCulture), Tag = spawn.Tag ?? string.Empty };
+        public SpawnAreaPointDefinition Original { get; private set; } = new();
+        public SpawnAreaPointDefinition ToDefinition() => Original.AtPosition(new Float3(ParseFloat(PosXText), ParseFloat(PosYText), ParseFloat(PosZText)), string.IsNullOrWhiteSpace(Tag) ? null : Tag.Trim());
+        public static MapSpawnRow FromDefinition(SpawnAreaPointDefinition spawn) => new() { Original = spawn, PosXText = spawn.Position.X.ToString(CultureInfo.InvariantCulture), PosYText = spawn.Position.Y.ToString(CultureInfo.InvariantCulture), PosZText = spawn.Position.Z.ToString(CultureInfo.InvariantCulture), Tag = spawn.Tag ?? string.Empty };
         private void OnPropertyChanged(string propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
@@ -764,6 +855,8 @@ public partial class Map2DEditorWindow : Window
         public string PosYText { get => _posYText; set { _posYText = value; OnPropertyChanged(nameof(PosYText)); } }
         public string PosZText { get => _posZText; set { _posZText = value; OnPropertyChanged(nameof(PosZText)); } }
         public bool HasPosition { get => _hasPosition; private set { _hasPosition = value; OnPropertyChanged(nameof(HasPosition)); } }
+        public string RealName => ObjectDisplayNames.Get(Guid);
+        public void RefreshName() => OnPropertyChanged(nameof(RealName));
         public string Guid => ReadTag(RawXml, "guid");
         public string ObjectId => ReadTag(RawXml, "ID");
         public string FolderId => ReadTag(RawXml, "ObjectFolderID");

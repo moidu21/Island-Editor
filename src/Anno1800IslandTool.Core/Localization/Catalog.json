@@ -7223,7 +7223,7 @@
     "Unvollständiges DDS RGB32"
   ],
   "GameData absent.": [
-    "GameData missing.",
+    "GameData is missing.",
     "GameData fehlt."
   ],
   "Variante principale": [
@@ -8624,5 +8624,1028 @@
   "Aucune zone côtière constructible n’est enregistrée dans cette île. Les comptoirs et bâtiments côtiers risquent de ne pas pouvoir être placés.\n\nAjoutez une côte constructible dans la vue GPU 3D. Voulez-vous exporter quand même ?": [
     "No buildable coastal zone is registered on this island. Trading posts and coastal buildings may not be placeable.\n\nAdd a buildable coast in the GPU 3D view. Export anyway?",
     "Auf dieser Insel ist keine bebaubare Küstenzone gespeichert. Kontore und Küstengebäude können möglicherweise nicht platziert werden.\n\nFügen Sie in der GPU-3D-Ansicht eine bebaubare Küste hinzu. Trotzdem exportieren?"
+  ],
+  "Catégorie {0} · zone {1}": [
+    "Category {0} · area {1}",
+    "Kategorie {0} · Bereich {1}"
+  ],
+  "Chaque apparition native doit avoir une catégorie et une zone.": [
+    "Each native spawn area must have a category and an area ID.",
+    "Jeder native Spawn-Bereich benötigt eine Kategorie und eine Bereichs-ID."
+  ],
+  "Identifiant de zone dupliqué.": [
+    "Duplicate area ID.",
+    "Doppelte Bereichs-ID."
+  ],
+  "Zone d’apparition hors grille ou incohérente.": [
+    "Spawn area outside the grid or inconsistent.",
+    "Spawn-Bereich außerhalb des Rasters oder inkonsistent."
+  ],
+  "Le programme doit se fermer après une erreur.\nLes modifications non enregistrées peuvent être perdues.\n\n": [
+    "The program must close after an error.\nUnsaved changes may be lost.\n\n",
+    "Das Programm muss nach einem Fehler geschlossen werden.\nNicht gespeicherte Änderungen können verloren gehen.\n\n"
+  ],
+  "Le rapport n’a pas pu être enregistré.": [
+    "The report could not be saved.",
+    "Der Bericht konnte nicht gespeichert werden."
+  ],
+  "Rapport enregistré ici :\n": [
+    "Report saved here:\n",
+    "Bericht hier gespeichert:\n"
+  ],
+  "\n\nTu peux joindre ce fichier pour demander un diagnostic.": [
+    "\n\nYou can attach this file when requesting help with diagnosis.",
+    "\n\nSie können diese Datei einer Diagnoseanfrage beifügen."
+  ],
+  "CPU à 3 %": [
+    "CPU at 3%",
+    "CPU bei 3 %"
+  ],
+  "Une session précédente s’est arrêtée sans fermeture normale. Son journal a été conservé dans le dossier CrashReports à côté du programme. Aucun envoi automatique n’est effectué.": [
+    "A previous session ended unexpectedly. Its log was saved in the CrashReports folder next to the program. Nothing is sent automatically.",
+    "Eine frühere Sitzung wurde unerwartet beendet. Ihr Protokoll wurde im Ordner CrashReports neben dem Programm gespeichert. Es wird nichts automatisch versendet."
+  ],
+  "Vérification avant export": [
+    "Pre-export check",
+    "Prüfung vor dem Export"
+  ],
+  "Après ces réglages, cliquez sur Appliquer au projet dans l’espace Matériaux pour générer les tintmaps et les voir dans l’aperçu en jeu. L’export utilise la même génération.": [
+    "After adjusting these settings, click Apply to project in Materials to generate the tint maps and display them in the game preview. Export uses the same generation process.",
+    "Klicken Sie nach diesen Einstellungen im Bereich Materialien auf Auf Projekt anwenden, um die Tintmaps zu erzeugen und in der Spielvorschau anzuzeigen. Der Export verwendet dasselbe Verfahren."
+  ],
+  "Teinte du terrain": [
+    "Terrain tint",
+    "Geländefärbung"
+  ],
+  "La session précédente n’a pas été fermée normalement. Récupérer la copie du {0} ?\nCette copie contient les dernières modifications appliquées ; les aperçus non validés peuvent manquer.": [
+    "The previous session did not close normally. Recover the copy from {0}?\nThis copy contains the last applied changes; unconfirmed previews may be missing.",
+    "Die vorherige Sitzung wurde nicht ordnungsgemäß beendet. Kopie vom {0} wiederherstellen?\nDiese Kopie enthält die zuletzt angewendeten Änderungen; unbestätigte Vorschauen können fehlen."
+  ],
+  "Récupération du projet": [
+    "Project recovery",
+    "Projektwiederherstellung"
+  ],
+  "Récupération indisponible : ": [
+    "Recovery unavailable: ",
+    "Wiederherstellung nicht verfügbar: "
+  ],
+  "Copie de récupération : {0}. Dernières modifications appliquées. {1}": [
+    "Recovery copy: {0}. Last applied changes. {1}",
+    "Wiederherstellungskopie: {0}. Zuletzt angewendete Änderungen. {1}"
+  ],
+  "Copie de récupération impossible : ": [
+    "Unable to save recovery copy: ",
+    "Wiederherstellungskopie konnte nicht gespeichert werden: "
+  ],
+  "Aucun ZIP enregistré dans cette session pour cette île": [
+    "No ZIP saved for this island in this session",
+    "In dieser Sitzung wurde noch keine ZIP-Datei für diese Insel gespeichert"
+  ],
+  "Île chargée — choisissez un outil": [
+    "Island loaded — choose a tool",
+    "Insel geladen — Werkzeug auswählen"
+  ],
+  "Votre île est prête à être éditée.": [
+    "Your island is ready to edit.",
+    "Ihre Insel kann jetzt bearbeitet werden."
+  ],
+  "Terrain et objets : relief, côtes, rivières, arbres et ressources. Matériaux : peinture et textures. Carte 2D : placement précis. Enregistrez votre travail en ZIP avant de quitter.": [
+    "Terrain and objects: relief, coasts, rivers, trees and resources. Materials: painting and textures. 2D map: precise placement. Save your work as a ZIP before leaving.",
+    "Gelände und Objekte: Relief, Küsten, Flüsse, Bäume und Ressourcen. Materialien: Malen und Texturen. 2D-Karte: genaue Platzierung. Speichern Sie Ihre Arbeit vor dem Beenden als ZIP."
+  ],
+  "Choisissez un espace à gauche": [
+    "Choose a workspace on the left",
+    "Wählen Sie links einen Arbeitsbereich"
+  ],
+  "Retour à l’outil": [
+    "Back to tool",
+    "Zurück zum Werkzeug"
+  ],
+  "Anno1800IslandTool 46.186 alpha9 — Atelier d’île": [
+    "Anno1800IslandTool 46.186 alpha9 — Island workshop",
+    "Anno1800IslandTool 46.186 alpha9 — Inselwerkstatt"
+  ],
+  "ATELIER D’ÎLE": [
+    "ISLAND WORKSHOP",
+    "INSELWERKSTATT"
+  ],
+  "Ouvrir une île": [
+    "Open an island",
+    "Insel öffnen"
+  ],
+  "Ouvrir un ZIP": [
+    "Open a ZIP",
+    "ZIP öffnen"
+  ],
+  "Enregistrer ZIP": [
+    "Save ZIP",
+    "ZIP speichern"
+  ],
+  "Exporter pour le jeu": [
+    "Export for the game",
+    "Für das Spiel exportieren"
+  ],
+  "Aucune île ouverte": [
+    "No island open",
+    "Keine Insel geöffnet"
+  ],
+  "Aucun ZIP enregistré dans cette session": [
+    "No ZIP saved in this session",
+    "In dieser Sitzung noch keine ZIP gespeichert"
+  ],
+  "CRÉER ET MODIFIER": [
+    "CREATE AND EDIT",
+    "ERSTELLEN UND BEARBEITEN"
+  ],
+  "Terrain et objets": [
+    "Terrain and objects",
+    "Gelände und Objekte"
+  ],
+  "Relief, import GLB, côtes, rivières, arbres et ressources": [
+    "Relief, GLB import, coasts, rivers, trees and resources",
+    "Relief, GLB-Import, Küsten, Flüsse, Bäume und Ressourcen"
+  ],
+  "Carte 2D": [
+    "2D map",
+    "2D-Karte"
+  ],
+  "PROJET": [
+    "PROJECT",
+    "PROJEKT"
+  ],
+  "Propriétés de l’île": [
+    "Island properties",
+    "Inseleigenschaften"
+  ],
+  "Les outils s’ouvrent ici, dans cet espace de travail.": [
+    "Tools open here, in this workspace.",
+    "Werkzeuge werden hier im Arbeitsbereich geöffnet."
+  ],
+  "Retour à l’éditeur": [
+    "Back to editor",
+    "Zurück zum Editor"
+  ],
+  "Bienvenue dans votre atelier": [
+    "Welcome to your workshop",
+    "Willkommen in Ihrer Werkstatt"
+  ],
+  "Une île, un espace de travail.": [
+    "One island, one workspace.",
+    "Eine Insel, ein Arbeitsbereich."
+  ],
+  "Ouvrez une île du jeu ou votre projet ZIP. Retrouvez ensuite le relief, les matériaux, la végétation et les ressources dans la navigation de gauche.": [
+    "Open a game island or your ZIP project. Then access terrain, materials, vegetation and resources using the navigation on the left.",
+    "Öffnen Sie eine Spielinsel oder Ihr ZIP-Projekt. Gelände, Materialien, Vegetation und Ressourcen finden Sie anschließend in der Navigation links."
+  ],
+  "Pour importer World Machine : ouvrez une île de départ, puis Terrain et objets → Projet → Importer World Machine.": [
+    "To import World Machine: open a starting island, then Terrain and objects → Project → Import World Machine.",
+    "Für den World-Machine-Import: Ausgangsinsel öffnen, dann Gelände und Objekte → Projekt → World Machine importieren."
+  ],
+  "v46.186 : rapports de crash automatiques et journal de diagnostic.": [
+    "v46.186: automatic crash reports and diagnostic log.",
+    "v46.186: automatische Absturzberichte und Diagnoseprotokoll."
+  ],
+  "Identité et dimensions": [
+    "Identity and dimensions",
+    "Identität und Abmessungen"
+  ],
+  "Taille de l’île": [
+    "Island size",
+    "Inselgröße"
+  ],
+  "Grille active X / Y": [
+    "Active grid X / Y",
+    "Aktives Raster X / Y"
+  ],
+  "Limites : gauche / haut / droite / bas": [
+    "Bounds: left / top / right / bottom",
+    "Grenzen: links / oben / rechts / unten"
+  ],
+  "Fichier des matériaux": [
+    "Material file",
+    "Materialdatei"
+  ],
+  "Réinitialisation des objets — avancé": [
+    "Reset objects — advanced",
+    "Objekte zurücksetzen — erweitert"
+  ],
+  "Code": [
+    "Code",
+    "Code"
+  ],
+  "Données brutes — avancé": [
+    "Raw data — advanced",
+    "Rohdaten — erweitert"
+  ],
+  "Données avancées": [
+    "Advanced data",
+    "Erweiterte Daten"
+  ],
+  "Journal du projet": [
+    "Project log",
+    "Projektprotokoll"
+  ],
+  "Informations et dernières opérations": [
+    "Information and recent operations",
+    "Informationen und letzte Vorgänge"
+  ],
+  "L’atelier prépare votre île. Veuillez patienter…": [
+    "The workshop is preparing your island. Please wait…",
+    "Die Werkstatt bereitet Ihre Insel vor. Bitte warten…"
+  ],
+  "Dernier ZIP enregistré à {0} : {1}": [
+    "Last ZIP saved at {0}: {1}",
+    "Letzte ZIP um {0} gespeichert: {1}"
+  ],
+  "Matériau": [
+    "Material",
+    "Material"
+  ],
+  "Aperçu": [
+    "Preview",
+    "Vorschau"
+  ],
+  "Actualiser les repères": [
+    "Refresh markers",
+    "Markierungen aktualisieren"
+  ],
+  "Limites de l’île": [
+    "Island bounds",
+    "Inselgrenzen"
+  ],
+  "Zone jouable": [
+    "Playable area",
+    "Spielbarer Bereich"
+  ],
+  "Emplacements": [
+    "Slots",
+    "Plätze"
+  ],
+  "Apparitions": [
+    "Spawn areas",
+    "Spawn-Bereiche"
+  ],
+  "Objets de l’île": [
+    "Island objects",
+    "Inselobjekte"
+  ],
+  "Zone jouable : gauche / haut / droite / bas": [
+    "Playable area: left / top / right / bottom",
+    "Spielbarer Bereich: links / oben / rechts / unten"
+  ],
+  "Apparitions — création en deux clics": [
+    "Spawn areas — create with two clicks",
+    "Spawn-Bereiche — mit zwei Klicks erstellen"
+  ],
+  "Catégorie native du jeu, conservée lors de la création d’une zone.": [
+    "Native game category, preserved when creating an area.",
+    "Native Spielkategorie, die beim Erstellen eines Bereichs beibehalten wird."
+  ],
+  "Nom": [
+    "Name",
+    "Name"
+  ],
+  "Astuce : garde le clic droit pour déplacer la vue. Utilise la molette pour zoomer/dézoomer. Le clic gauche sert à sélectionner ou éditer selon le mode. Clique 'Appliquer au projet' puis exporte le ZIP depuis la fenêtre principale.": [
+    "Tip: hold the right mouse button to pan. Use the wheel to zoom. Left-click selects or edits depending on the mode. Click Apply to project, then export the ZIP from the main window.",
+    "Tipp: Rechte Maustaste zum Verschieben gedrückt halten. Mit dem Mausrad zoomen. Linksklick wählt je nach Modus aus oder bearbeitet. Auf Auf Projekt anwenden klicken und anschließend die ZIP im Hauptfenster exportieren."
+  ],
+  "Sélectionnez d’abord un emplacement, un objet ou une apparition.": [
+    "Select a slot, object or spawn area first.",
+    "Wählen Sie zuerst einen Platz, ein Objekt oder einen Spawn-Bereich aus."
+  ],
+  "Apparition : cliquez le coin opposé": [
+    "Spawn area: click the opposite corner",
+    "Spawn-Bereich: gegenüberliegende Ecke anklicken"
+  ],
+  "La zone entière doit rester dans les limites de la carte.": [
+    "The entire area must remain within the map bounds.",
+    "Der gesamte Bereich muss innerhalb der Kartengrenzen liegen."
+  ],
+  "Puits de pétrole": [
+    "Oil well",
+    "Ölquelle"
+  ],
+  "Ctrl + clic sur un repère dans la vue : sélectionner. Les positions sont en cases de l’île.": [
+    "Ctrl + click a marker in the view to select it. Positions are in island tiles.",
+    "Strg + Klick auf eine Markierung zum Auswählen. Positionen werden in Inselfeldern angegeben."
+  ],
+  "⌖ Voir cet élément": [
+    "⌖ Show this element",
+    "⌖ Dieses Element anzeigen"
+  ],
+  "Appliquer à l’objet sélectionné": [
+    "Apply to selected object",
+    "Auf ausgewähltes Objekt anwenden"
+  ],
+  "Supprimer l’objet sélectionné": [
+    "Delete selected object",
+    "Ausgewähltes Objekt löschen"
+  ],
+  "Annuler la dernière modification d’objet": [
+    "Undo last object change",
+    "Letzte Objektänderung rückgängig machen"
+  ],
+  "Éléments": [
+    "Elements",
+    "Elemente"
+  ],
+  "Pétrole": [
+    "Oil",
+    "Öl"
+  ],
+  "Décor": [
+    "Scenery",
+    "Dekoration"
+  ],
+  "Côte {0}": [
+    "Coast {0}",
+    "Küste {0}"
+  ],
+  "Rivières — surface d’eau": [
+    "Rivers — water surface",
+    "Flüsse — Wasseroberfläche"
+  ],
+  "Ressource sélectionnée. Rotation = angle ajouté au groupe. La taille des ressources reste fixe.": [
+    "Resource selected. Rotation is added to the group angle. Resource size remains fixed.",
+    "Ressource ausgewählt. Die Drehung wird zum Gruppenwinkel addiert. Die Ressourcengröße bleibt unverändert."
+  ],
+  "Repère de ressource / zone. Navigation disponible ; modification depuis l’outil dédié.": [
+    "Resource / area marker. Navigation available; edit using the dedicated tool.",
+    "Ressourcen-/Bereichsmarkierung. Navigation verfügbar; Bearbeitung über das entsprechende Werkzeug."
+  ],
+  "Décor sélectionné. Appliquer modifie le projet ; Enregistrer ZIP conserve le résultat.": [
+    "Scenery selected. Apply changes the project; Save ZIP keeps the result.",
+    "Dekoration ausgewählt. Anwenden ändert das Projekt; ZIP speichern sichert das Ergebnis."
+  ],
+  "Validez d’abord les retouches du terrain avant de modifier un élément.": [
+    "Validate terrain edits before modifying an element.",
+    "Bestätigen Sie zuerst die Geländebearbeitung, bevor Sie ein Element ändern."
+  ],
+  "Rotation et taille invalides (taille : 0,05 à 20).": [
+    "Invalid rotation or size (size: 0.05 to 20).",
+    "Ungültige Drehung oder Größe (Größe: 0,05 bis 20)."
+  ],
+  "Ressource enregistrée sur le terrain. Enregistrer ZIP conserve le résultat.": [
+    "Resource recorded on the terrain. Save ZIP to keep the result.",
+    "Ressource im Gelände eingetragen. Mit ZIP speichern das Ergebnis sichern."
+  ],
+  "Ressource enregistrée ; aperçu : ": [
+    "Resource recorded; preview: ",
+    "Ressource eingetragen; Vorschau: "
+  ],
+  "Clic gauche : puits enregistré immédiatement. Modification et suppression dans Éléments.": [
+    "Left-click: well recorded immediately. Edit and delete in Elements.",
+    "Linksklick: Quelle sofort eingetragen. Bearbeiten und Löschen unter Elemente."
+  ],
+  "Clic gauche : mine enregistrée immédiatement. Modification et suppression dans Éléments.": [
+    "Left-click: mine recorded immediately. Edit and delete in Elements.",
+    "Linksklick: Mine sofort eingetragen. Bearbeiten und Löschen unter Elemente."
+  ],
+  "Vérification du paquet World Machine…": [
+    "Checking World Machine package…",
+    "World-Machine-Paket wird geprüft…"
+  ],
+  "Biome de l’île": [
+    "Island biome",
+    "Inselbiom"
+  ],
+  "Le biome détecté est présélectionné. Les matériaux Anno seront adaptés à votre choix. Les couleurs et textures World Machine restent celles de l’export source.": [
+    "The detected biome is preselected. Anno materials will match your choice. World Machine colours and textures remain those of the source export.",
+    "Das erkannte Biom ist vorausgewählt. Die Anno-Materialien werden an Ihre Auswahl angepasst. Farben und Texturen von World Machine bleiben wie im Quellexport."
+  ],
+  "Nom interne de l’île": [
+    "Internal island name",
+    "Interner Inselname"
+  ],
+  "L’import remplace entièrement le terrain, les objets et les zones de l’île ouverte. Le nom sera aussi utilisé pour les fichiers de matériaux.": [
+    "Import completely replaces the terrain, objects and areas of the open island. The name will also be used for the material files.",
+    "Der Import ersetzt Gelände, Objekte und Bereiche der geöffneten Insel vollständig. Der Name wird auch für die Materialdateien verwendet."
+  ],
+  "Import replaces the open island’s terrain, objects and zones completely. The name also identifies the material files.": [
+    "Import replaces the open island’s terrain, objects and zones completely. The name also identifies the material files.",
+    "Der Import ersetzt Gelände, Objekte und Bereiche der geöffneten Insel vollständig. Der Name kennzeichnet auch die Materialdateien."
+  ],
+  "Glace : plaques, icebergs et rochers. La hauteur suit le terrain sous le pointeur ; ajustez le décalage pour la surface de l’eau. Validez le terrain pour enregistrer.": [
+    "Ice: floes, icebergs and rocks. Height follows the terrain under the pointer; adjust the offset to reach the water surface. Validate terrain to save.",
+    "Eis: Schollen, Eisberge und Felsen. Die Höhe folgt dem Gelände unter dem Zeiger; passen Sie den Versatz an die Wasseroberfläche an. Zum Übernehmen das Gelände bestätigen."
+  ],
+  "Cascades : aperçu statique indicatif (chute texturée, surface pour les embruns) ; effets complets en jeu. Ajustez la hauteur si nécessaire ; validez le terrain pour enregistrer.": [
+    "Waterfalls: indicative static preview (textured fall, surface for spray); full effects in the game. Adjust height if needed; validate terrain to save.",
+    "Wasserfälle: vereinfachte statische Vorschau (texturierter Wasserfall, Fläche für Gischt); vollständige Effekte im Spiel. Höhe bei Bedarf anpassen; zum Übernehmen Gelände bestätigen."
+  ],
+  "Glace — élément géant": [
+    "Ice — giant element",
+    "Eis — großes Element"
+  ],
+  "Objet pris dans la glace": [
+    "Object trapped in ice",
+    "Im Eis eingeschlossenes Objekt"
+  ],
+  "⛶ Vue étendue": [
+    "⛶ Expanded view",
+    "⛶ Erweiterte Ansicht"
+  ],
+  "Aperçu du projet — les réglages de vue ne modifient pas l’île.": [
+    "Project preview — view settings do not change the island.",
+    "Projektvorschau — Ansichtseinstellungen ändern die Insel nicht."
+  ],
+  "Validation du terrain en cours…": [
+    "Validating terrain…",
+    "Gelände wird bestätigt…"
+  ],
+  "Retouches / aperçu en attente — appliquez l’outil, puis validez le terrain. Le ZIP reste à enregistrer.": [
+    "Pending edits / preview — apply the tool, then validate terrain. The ZIP still needs saving.",
+    "Ausstehende Änderungen / Vorschau — Werkzeug anwenden, dann Gelände bestätigen. Die ZIP muss noch gespeichert werden."
+  ],
+  "Modifications appliquées au projet — enregistrez le ZIP pour les conserver sur disque.": [
+    "Changes applied to the project — save the ZIP to keep them on disk.",
+    "Änderungen auf das Projekt angewendet — ZIP speichern, um sie auf dem Datenträger zu sichern."
+  ],
+  "Aucun aperçu en attente. Enregistrer ZIP conserve le projet sur disque.": [
+    "No pending preview. Save ZIP to keep the project on disk.",
+    "Keine ausstehende Vorschau. ZIP speichern, um das Projekt auf dem Datenträger zu sichern."
+  ],
+  "Glissez pour ajuster la largeur des outils": [
+    "Drag to adjust tool panel width",
+    "Ziehen, um die Breite der Werkzeugleiste anzupassen"
+  ],
+  "↔  Déplacer la vue": [
+    "↔  Pan view",
+    "↔  Ansicht verschieben"
+  ],
+  "↑  Monter": [
+    "↑  Raise",
+    "↑  Anheben"
+  ],
+  "↓  Creuser": [
+    "↓  Lower",
+    "↓  Absenken"
+  ],
+  "≈  Lisser": [
+    "≈  Smooth",
+    "≈  Glätten"
+  ],
+  "━  Aplatir": [
+    "━  Flatten",
+    "━  Einebnen"
+  ],
+  "⌖  Prélever hauteur": [
+    "⌖  Pick height",
+    "⌖  Höhe aufnehmen"
+  ],
+  "⊞  Étendre l’île": [
+    "⊞  Extend island",
+    "⊞  Insel erweitern"
+  ],
+  "⊟  Réduire l’île": [
+    "⊟  Shrink island",
+    "⊟  Insel verkleinern"
+  ],
+  "Nature": [
+    "Nature",
+    "Natur"
+  ],
+  "♣  Planter des arbres": [
+    "♣  Plant trees",
+    "♣  Bäume pflanzen"
+  ],
+  "Ressources": [
+    "Resources",
+    "Ressourcen"
+  ],
+  "◆  Mine": [
+    "◆  Mine",
+    "◆  Mine"
+  ],
+  "◉  Puits d’argile": [
+    "◉  Clay pit",
+    "◉  Lehmgrube"
+  ],
+  "◈  Puits de pétrole": [
+    "◈  Oil well",
+    "◈  Ölquelle"
+  ],
+  "Littoral": [
+    "Coastline",
+    "Küste"
+  ],
+  "⌁  Côte constructible": [
+    "⌁  Buildable coast",
+    "⌁  Bebaubare Küste"
+  ],
+  "≋  Rivière": [
+    "≋  River",
+    "≋  Fluss"
+  ],
+  "Décors": [
+    "Scenery",
+    "Dekorationen"
+  ],
+  "✦  Poser des décors": [
+    "✦  Place scenery",
+    "✦  Dekorationen platzieren"
+  ],
+  "Taille (rayon)": [
+    "Size (radius)",
+    "Größe (Radius)"
+  ],
+  "Shift + molette : rayon du pinceau": [
+    "Shift + wheel: brush radius",
+    "Umschalt + Mausrad: Pinselradius"
+  ],
+  "Forme du pinceau": [
+    "Brush shape",
+    "Pinselform"
+  ],
+  "Eau et plantes aquatiques": [
+    "Water and aquatic plants",
+    "Wasser und Wasserpflanzen"
+  ],
+  "Glace et Arctique": [
+    "Ice and Arctic",
+    "Eis und Arktis"
+  ],
+  "Décalage en hauteur (cascades et glace)": [
+    "Height offset (waterfalls and ice)",
+    "Höhenversatz (Wasserfälle und Eis)"
+  ],
+  "Hauteur ajoutée au point de pose, en unités du jeu.": [
+    "Height added to the placement point, in game units.",
+    "Zusätzliche Höhe am Platzierungspunkt in Spieleinheiten."
+  ],
+  "Molette : zoom. Ctrl + molette : rotation. Shift + molette : taille. Clic gauche : placer. Dans l’onglet Projet, validez le terrain pour enregistrer les placements.": [
+    "Wheel: zoom. Ctrl + wheel: rotate. Shift + wheel: resize. Left-click: place. Validate terrain in the Project tab to save placements.",
+    "Mausrad: Zoom. Strg + Mausrad: Drehen. Umschalt + Mausrad: Größe. Linksklick: Platzieren. Im Reiter Projekt das Gelände bestätigen, um Platzierungen zu übernehmen."
+  ],
+  "Carré : argile. Losange : pétrole. Jaune : en attente ; gris : enregistré. Dans l’onglet Projet, validez le terrain pour conserver les ajouts. Ctrl+Z / Ctrl+Y : annuler / rétablir. L’activation en jeu dépend des ressources de la session.": [
+    "Square: clay. Diamond: oil. Yellow: pending; grey: recorded. Validate terrain in the Project tab to keep additions. Ctrl+Z / Ctrl+Y: undo / redo. In-game activation depends on session resources.",
+    "Quadrat: Lehm. Raute: Öl. Gelb: ausstehend; grau: eingetragen. Gelände im Reiter Projekt bestätigen, um Ergänzungen zu übernehmen. Strg+Z / Strg+Y: Rückgängig / Wiederholen. Die Aktivierung im Spiel hängt von den Sitzungsressourcen ab."
+  ],
+  "Jaune : nouvelles mines. Gris : emplacements existants. Les ajouts sont enregistrés dans l’onglet Projet avec « Valider tout le terrain » ou « Valider le terrain ». Ctrl+Z permet d’annuler avant validation.": [
+    "Yellow: new mines. Grey: existing slots. Additions are recorded in the Project tab using Validate all terrain or Validate terrain. Ctrl+Z undoes before validation.",
+    "Gelb: neue Minen. Grau: vorhandene Plätze. Ergänzungen im Reiter Projekt mit Gesamtes Gelände bestätigen oder Gelände bestätigen übernehmen. Strg+Z macht sie vor der Bestätigung rückgängig."
+  ],
+  "Projet": [
+    "Project",
+    "Projekt"
+  ],
+  "1. Appliquez l’aperçu depuis l’outil actif.\n2. Validez le terrain pour préparer ses données.\n3. Enregistrez le ZIP depuis la barre du projet.": [
+    "1. Apply the preview using the active tool.\n2. Validate terrain to prepare its data.\n3. Save the ZIP from the project toolbar.",
+    "1. Vorschau mit dem aktiven Werkzeug anwenden.\n2. Gelände bestätigen, um die Daten vorzubereiten.\n3. ZIP über die Projektleiste speichern."
+  ],
+  "Importer World Machine…": [
+    "Import World Machine…",
+    "World Machine importieren…"
+  ],
+  "Importer le relief et les matériaux depuis le GLB ou le manifeste World Machine.": [
+    "Import terrain and materials from the GLB or World Machine manifest.",
+    "Gelände und Materialien aus der GLB-Datei oder dem World-Machine-Manifest importieren."
+  ],
+  "Dessus": [
+    "Top",
+    "Oben"
+  ],
+  "Isométrique": [
+    "Isometric",
+    "Isometrisch"
+  ],
+  "Cadrer": [
+    "Fit view",
+    "Ansicht einpassen"
+  ],
+  "Arbres": [
+    "Trees",
+    "Bäume"
+  ],
+  "Repères": [
+    "Markers",
+    "Markierungen"
+  ],
+  "☷ Éléments": [
+    "☷ Elements",
+    "☷ Elemente"
+  ],
+  "Valider le terrain": [
+    "Validate terrain",
+    "Gelände bestätigen"
+  ],
+  "Recalcule le terrain et applique les placements prêts au projet. Le ZIP est enregistré séparément.": [
+    "Recalculates terrain and applies ready placements to the project. Save the ZIP separately.",
+    "Berechnet das Gelände neu und übernimmt fertige Platzierungen ins Projekt. ZIP separat speichern."
+  ],
+  "Terminez ou annulez la pose d’arbres, de rivière ou de mine avant de changer d’espace. Votre travail reste ouvert.": [
+    "Finish or cancel tree, river or mine placement before switching workspaces. Your work remains open.",
+    "Beenden oder verwerfen Sie die Platzierung von Bäumen, Flüssen oder Minen vor dem Wechsel des Arbeitsbereichs. Ihre Arbeit bleibt geöffnet."
+  ],
+  "Molette : zoom. Ctrl + molette : rotation. Shift + molette : taille. Clic gauche : placer. Validez le terrain pour enregistrer les placements.": [
+    "Wheel: zoom. Ctrl + wheel: rotate. Shift + wheel: resize. Left-click: place. Validate terrain to save placements.",
+    "Mausrad: Zoom. Strg + Mausrad: Drehen. Umschalt + Mausrad: Größe. Linksklick: Platzieren. Gelände bestätigen, um Platzierungen zu übernehmen."
+  ],
+  "Terrain validé — prêt pour l’export depuis la barre du projet.": [
+    "Terrain validated — ready to export from the project toolbar.",
+    "Gelände bestätigt — bereit zum Export über die Projektleiste."
+  ],
+  "Source Y : {0} à {1} m ; mer : {2} m.\n": [
+    "Source Y: {0} to {1} m; sea: {2} m.\n",
+    "Quell-Y: {0} bis {1} m; Meer: {2} m.\n"
+  ],
+  "Anno Y : {0} à {1} m, sans mise à l’échelle verticale.\n": [
+    "Anno Y: {0} to {1} m, without vertical scaling.\n",
+    "Anno-Y: {0} bis {1} m, ohne vertikale Skalierung.\n"
+  ],
+  "Empreintes SHA-256 vérifiées : {0}.\n": [
+    "SHA-256 hashes verified: {0}.\n",
+    "Geprüfte SHA-256-Prüfsummen: {0}.\n"
+  ],
+  "Transitions : poids normalisés convertis en couches ordonnées Anno ; jeu de matériaux privé sans accentuation des alphas, fourni dans data.\n": [
+    "Transitions: normalized weights converted to ordered Anno layers; private material set without alpha sharpening, supplied in data.\n",
+    "Übergänge: normalisierte Gewichte in geordnete Anno-Schichten umgewandelt; privater Materialsatz ohne Alpha-Verstärkung, unter data bereitgestellt.\n"
+  ],
+  "Export : surface source découpée aux frontières des pages, sans rééchantillonnage. Quantification X/Z ≤ 1/64 m ; Y ≤ 1/512 m. Des jupes de raccord restent nécessaires.\n": [
+    "Export: source surface split at page boundaries, without resampling. X/Z quantization ≤ 1/64 m; Y ≤ 1/512 m. Seam skirts are still required.\n",
+    "Export: Quelloberfläche an Seitengrenzen aufgeteilt, ohne Neuabtastung. X/Z-Quantisierung ≤ 1/64 m; Y ≤ 1/512 m. Verbindungsschürzen bleiben erforderlich.\n"
+  ],
+  "UV0 utilisés pour projeter les images, sans retournement. Couleur sRGB et facteur glTF appliqué une fois, convertis en tintmaps. Les tintmaps modulent les matériaux Anno : la couleur finale n’est pas un rendu PBR identique.\n": [
+    "UV0 maps the images without flipping. sRGB colour and glTF factor are applied once and converted to tint maps. Tint maps modulate Anno materials: the final colour is not an identical PBR rendering.\n",
+    "UV0 projiziert die Bilder ohne Spiegelung. sRGB-Farbe und glTF-Faktor werden einmal angewendet und in Tintmaps umgewandelt. Tintmaps modulieren Anno-Materialien; die endgültige Farbe entspricht keinem identischen PBR-Rendering.\n"
+  ],
+  "Normales géométriques glTF conservées entre les LOD. La normalmap glTF reste jointe au projet ; les détails fins du rendu utilisent les matériaux Anno. UV de pages Anno reconstruits, UV source conservés dans le GLB joint.\n": [
+    "Geometric glTF normals are preserved across LODs. The glTF normal map remains attached to the project; fine rendering details use Anno materials. Anno page UVs are rebuilt; source UVs remain in the attached GLB.\n",
+    "Geometrische glTF-Normalen bleiben über alle LODs erhalten. Die glTF-Normalmap bleibt dem Projekt beigefügt; feine Darstellungsdetails nutzen Anno-Materialien. Anno-Seiten-UVs werden neu erstellt; Quell-UVs bleiben in der beigefügten GLB.\n"
+  ],
+  "ORM conservée dans le paquet source ; metallic/roughness/occlusion ne sont pas transposés dans le shader terrain. Le jeu utilise les propriétés des matériaux du biome.\n": [
+    "ORM remains in the source package; metallic/roughness/occlusion are not transferred to the terrain shader. The game uses the biome material properties.\n",
+    "ORM bleibt im Quellpaket; Metallic/Roughness/Occlusion werden nicht auf den Gelände-Shader übertragen. Das Spiel nutzt die Materialeigenschaften des Bioms.\n"
+  ],
+  "Aperçu éditeur : géométrie et matériaux Anno ; vérifier le rendu final en jeu. Définissez les zones côtières et contrôlez les surfaces constructibles avant export.": [
+    "Editor preview: Anno geometry and materials; check the final result in the game. Define coastal areas and check buildable surfaces before export.",
+    "Editorvorschau: Anno-Geometrie und -Materialien; Endergebnis im Spiel prüfen. Küstenbereiche festlegen und bebaubare Flächen vor dem Export prüfen."
+  ],
+  "\nEmprise adaptée automatiquement aux terres émergées, avec une cellule de marge côtière. Hauteurs et maillage inchangés.": [
+    "\nFootprint automatically fitted to land above water, with a one-cell coastal margin. Heights and mesh unchanged.",
+    "\nInselfläche automatisch an das Land über Wasser angepasst, mit einer Rasterzelle Küstenabstand. Höhen und Mesh unverändert."
+  ],
+  "Terrain 3D v46.182": [
+    "3D terrain v46.182",
+    "3D-Gelände v46.182"
+  ],
+  "Navigation": [
+    "Navigation",
+    "Navigation"
+  ],
+  "Valider": [
+    "Validate",
+    "Bestätigen"
+  ],
+  "Peindre le terrain": [
+    "Paint terrain",
+    "Gelände bemalen"
+  ],
+  "Matériau du pinceau": [
+    "Brush material",
+    "Pinselmaterial"
+  ],
+  "Bords doux": [
+    "Soft edges",
+    "Weiche Ränder"
+  ],
+  "Bibliothèque de matériaux": [
+    "Material library",
+    "Materialbibliothek"
+  ],
+  "Jeu de matériaux": [
+    "Material set",
+    "Materialsatz"
+  ],
+  "Utiliser ce jeu de matériaux à l’export": [
+    "Use this material set for export",
+    "Diesen Materialsatz beim Export verwenden"
+  ],
+  "Prélever et réutiliser un mélange": [
+    "Sample and reuse a blend",
+    "Mischung aufnehmen und wiederverwenden"
+  ],
+  "Prélever le mélange au prochain clic": [
+    "Sample blend on next click",
+    "Mischung beim nächsten Klick aufnehmen"
+  ],
+  "Peindre avec le mélange prélevé": [
+    "Paint with sampled blend",
+    "Mit aufgenommener Mischung malen"
+  ],
+  "Informations techniques": [
+    "Technical information",
+    "Technische Informationen"
+  ],
+  "Slot 0": [
+    "Slot 0",
+    "Slot 0"
+  ],
+  "Slot 1": [
+    "Slot 1",
+    "Slot 1"
+  ],
+  "Slot 2": [
+    "Slot 2",
+    "Slot 2"
+  ],
+  "Slot 3": [
+    "Slot 3",
+    "Slot 3"
+  ],
+  "Slot 4": [
+    "Slot 4",
+    "Slot 4"
+  ],
+  "Slot 5": [
+    "Slot 5",
+    "Slot 5"
+  ],
+  "Slot": [
+    "Slot",
+    "Slot"
+  ],
+  "Alpha": [
+    "Alpha",
+    "Alpha"
+  ],
+  "Vue matériaux / peinture : clique pour inspecter, clic droit ou pickup pour prélever, cliquer/glisser peint si le mode peinture est activé. Teinte bleutée : terrain immergé.": [
+    "Material / paint view: click to inspect, right-click or pick to sample; click and drag to paint when paint mode is enabled. Blue tint: underwater terrain.",
+    "Material-/Malansicht: Klicken zum Prüfen, Rechtsklick oder Aufnahme zum Übernehmen; im Malmodus klicken und ziehen. Bläuliche Färbung: Gelände unter Wasser."
+  ],
+  "Préférences d’affichage non enregistrées : ": [
+    "Display preferences not saved: ",
+    "Ansichtseinstellungen nicht gespeichert: "
+  ],
+  "Appliquez vos réglages au projet, ou utilisez Fermer pour les abandonner avant de changer d’outil.": [
+    "Apply your settings to the project, or use Close to discard them before switching tools.",
+    "Wenden Sie Ihre Einstellungen auf das Projekt an oder verwerfen Sie sie mit Schließen, bevor Sie das Werkzeug wechseln."
+  ],
+  "Réglages en cours": [
+    "Pending settings",
+    "Ausstehende Einstellungen"
+  ],
+  "La zone d’apparition doit rester dans la carte.": [
+    "The spawn area must remain within the map.",
+    "Der Spawn-Bereich muss innerhalb der Karte bleiben."
+  ],
+  "hauteur -> matériaux": [
+    "height -> materials",
+    "Höhe -> Materialien"
+  ],
+  "  - terrain/textures : {0}": [
+    "  - terrain/textures: {0}",
+    "  - Gelände/Texturen: {0}"
+  ],
+  "Effet animé non pris en charge.": [
+    "Unsupported animated effect.",
+    "Nicht unterstützter animierter Effekt."
+  ],
+  "Placez la cascade dans les limites de l’île.": [
+    "Place the waterfall within the island bounds.",
+    "Platzieren Sie den Wasserfall innerhalb der Inselgrenzen."
+  ],
+  "Modèle de cascade absent.": [
+    "Waterfall template missing.",
+    "Wasserfallvorlage fehlt."
+  ],
+  "Ce modèle de mine ne possède pas de groupe identifié. Utilisez l’outil de ressources pour préserver ses liens.": [
+    "This mine model has no identified group. Use the resource tool to preserve its links.",
+    "Dieses Minenmodell hat keine identifizierte Gruppe. Verwenden Sie das Ressourcenwerkzeug, um seine Verknüpfungen zu erhalten."
+  ],
+  "Groupe incomplet : aucune modification appliquée.": [
+    "Incomplete group: no changes applied.",
+    "Unvollständige Gruppe: keine Änderungen angewendet."
+  ],
+  "Placez la ressource sur un terrain émergé.": [
+    "Place the resource on land above water.",
+    "Platzieren Sie die Ressource auf Land über Wasser."
+  ],
+  "Nom interne : 1–64 lettres, chiffres ou _, en commençant par une lettre (sans nom réservé Windows).": [
+    "Internal name: 1–64 letters, digits or _, starting with a letter (no reserved Windows name).",
+    "Interner Name: 1–64 Buchstaben, Ziffern oder _, beginnend mit einem Buchstaben (kein reservierter Windows-Name)."
+  ],
+  "Invalid terrain grid: ": [
+    "Invalid terrain grid: ",
+    "Ungültiges Geländeraster: ",
+    "Grille de terrain invalide : "
+  ],
+  "World Machine : aucune terre émergée pour définir l’emprise.": [
+    "World Machine: no land above water to define the footprint.",
+    "World Machine: kein Land über Wasser zum Festlegen der Inselfläche."
+  ],
+  "Source terrain does not cover its declared square": [
+    "Source terrain does not cover its declared square",
+    "Das Quellgelände deckt das angegebene Quadrat nicht ab",
+    "Le terrain source ne couvre pas la surface carrée déclarée."
+  ],
+  "One terrain PBR material is required": [
+    "One terrain PBR material is required",
+    "Genau ein PBR-Geländematerial ist erforderlich"
+  ],
+  "Static terrain required": [
+    "Static terrain required",
+    "Statisches Gelände erforderlich",
+    "Un terrain statique est requis."
+  ],
+  "Export World Machine incomplet : weights_raw.png est absent à côté du GLB. Effectuez Final Build.": [
+    "Incomplete World Machine export: weights_raw.png is missing next to the GLB. Run Final Build.",
+    "Unvollständiger World-Machine-Export: weights_raw.png fehlt neben der GLB-Datei. Final Build ausführen."
+  ],
+  "Export incomplet : scène GLB absente.": [
+    "Incomplete export: GLB scene missing.",
+    "Unvollständiger Export: GLB-Szene fehlt."
+  ],
+  "Géométrie World Machine invalide.": [
+    "Invalid World Machine geometry.",
+    "Ungültige World-Machine-Geometrie."
+  ],
+  "Taille World Machine non prise en charge : terrain carré de 192, 320, 384, 768 ou 2040 mètres requis.": [
+    "Unsupported World Machine size: a square terrain of 192, 320, 384, 768 or 2040 metres is required.",
+    "Nicht unterstützte World-Machine-Größe: quadratisches Gelände mit 192, 320, 384, 768 oder 2040 Metern erforderlich."
+  ],
+  "Hauteurs incompatibles : plafond source strictement inférieur à 140 m et plage Anno respectée après décalage de la mer de 20 m. Aucun ajustement automatique.": [
+    "Incompatible heights: source maximum must be below 140 m and within Anno limits after a 20 m sea offset. No automatic adjustment.",
+    "Unvereinbare Höhen: Quellmaximum muss unter 140 m liegen und nach 20 m Meeresversatz innerhalb der Anno-Grenzen bleiben. Keine automatische Anpassung."
+  ],
+  "Un seul matériau PBR de terrain est requis.": [
+    "Exactly one terrain PBR material is required.",
+    "Genau ein PBR-Geländematerial ist erforderlich."
+  ],
+  "Texture intégrée invalide : ": [
+    "Invalid embedded texture: ",
+    "Ungültige eingebettete Textur: "
+  ],
+  "Export World Machine incomplet ou invalide. Effectuez Final Build avec le template Anno.": [
+    "Incomplete or invalid World Machine export. Run Final Build with the Anno template.",
+    "Unvollständiger oder ungültiger World-Machine-Export. Final Build mit der Anno-Vorlage ausführen."
+  ],
+  "weights_raw.png : les deux marqueurs de biome sont absents, invalides ou différents.": [
+    "weights_raw.png: both biome markers are missing, invalid or different.",
+    "weights_raw.png: beide Biommarkierungen fehlen, sind ungültig oder stimmen nicht überein."
+  ],
+  "Un buffer GLB intégré est requis.": [
+    "An embedded GLB buffer is required.",
+    "Ein eingebetteter GLB-Puffer ist erforderlich."
+  ],
+  "Export incomplet : données GLB tronquées.": [
+    "Incomplete export: truncated GLB data.",
+    "Unvollständiger Export: abgeschnittene GLB-Daten."
+  ],
+  "Cascade — chute principale": [
+    "Waterfall — main fall",
+    "Wasserfall — Hauptfall"
+  ],
+  "Arctique": [
+    "Arctic",
+    "Arktis"
+  ],
+  "jeu de base": [
+    "base game",
+    "Basisspiel"
+  ],
+  "Cascade — pied, variante 1": [
+    "Waterfall — base, variant 1",
+    "Wasserfall — Fuß, Variante 1"
+  ],
+  "Cascade — pied, variante 2": [
+    "Waterfall — base, variant 2",
+    "Wasserfall — Fuß, Variante 2"
+  ],
+  "Cascade — pied, variante 3": [
+    "Waterfall — base, variant 3",
+    "Wasserfall — Fuß, Variante 3"
+  ],
+  "Conteneur GameObject absent.": [
+    "GameObject container is missing.",
+    "GameObject-Container fehlt."
+  ],
+  "Limites": [
+    "Bounds",
+    "Grenzen"
+  ],
+  "Sommets": [
+    "Vertices",
+    "Eckpunkte"
+  ],
+  "Atténuation": [
+    "Falloff",
+    "Abschwächung"
+  ],
+  "Couverture": [
+    "Coverage",
+    "Abdeckung"
+  ],
+  "Conteneur": [
+    "Container",
+    "Container"
+  ],
+  "Dossier": [
+    "Folder",
+    "Ordner"
+  ],
+  "Nature de l’élément": [
+    "Element kind",
+    "Elementart"
+  ],
+  "Maillage": [
+    "Mesh",
+    "Netz"
+  ],
+  "Carte des normales": [
+    "Normal map",
+    "Normalenkarte"
+  ],
+  "Carte de teinte": [
+    "Tint map",
+    "Farbkarte"
+  ],
+  "Libellé": [
+    "Label",
+    "Bezeichnung"
+  ],
+  "Différence": [
+    "Difference",
+    "Unterschied"
+  ],
+  "Molette : zoom. Ctrl gauche + molette : rotation. Maj gauche + molette : écartement des deux éléments. Clic gauche : placer la mine.": [
+    "Wheel: zoom. Left Ctrl + wheel: rotate. Left Shift + wheel: adjust spacing between the two elements. Left click: place the mine.",
+    "Mausrad: Zoom. Linke Strg-Taste + Mausrad: drehen. Linke Umschalttaste + Mausrad: Abstand zwischen den beiden Elementen ändern. Linksklick: Mine platzieren."
+  ],
+  "Molette : zoom. Ctrl gauche + molette : rotation. Maj gauche + molette : écartement des deux éléments. Clic gauche : placer la mine. Choisissez une ressource adaptée à la session ; les ressources DLC nécessitent le DLC correspondant.": [
+    "Wheel: zoom. Left Ctrl + wheel: rotate. Left Shift + wheel: adjust spacing between the two elements. Left click: place the mine. Choose a resource suitable for the session; DLC resources require the corresponding DLC.",
+    "Mausrad: Zoom. Linke Strg-Taste + Mausrad: drehen. Linke Umschalttaste + Mausrad: Abstand zwischen den beiden Elementen ändern. Linksklick: Mine platzieren. Wählen Sie eine zur Sitzung passende Ressource; DLC-Ressourcen benötigen den entsprechenden DLC."
+  ],
+  "Terrain 3D v46.187": [
+    "3D terrain v46.187",
+    "3D-Gelände v46.187"
+  ],
+  "Ouvrir le template World Machine": [
+    "Open World Machine template",
+    "World-Machine-Vorlage öffnen"
+  ],
+  "Ouvrir le template fourni dans World Machine, sans charger d’île.": [
+    "Open the included template in World Machine without loading an island.",
+    "Die mitgelieferte Vorlage in World Machine öffnen, ohne eine Insel zu laden."
+  ],
+  "Le fichier Template_Iles_Anno_1800.tmd est absent du dossier du programme. Extrayez de nouveau l’archive complète.": [
+    "Template_Iles_Anno_1800.tmd is missing from the program folder. Extract the complete archive again.",
+    "Template_Iles_Anno_1800.tmd fehlt im Programmordner. Entpacken Sie das vollständige Archiv erneut."
+  ],
+  "Impossible d’ouvrir le template. Installez World Machine et associez les fichiers .tmd à cette application, ou ouvrez le fichier depuis World Machine.": [
+    "Unable to open the template. Install World Machine and associate .tmd files with it, or open the file from World Machine.",
+    "Die Vorlage konnte nicht geöffnet werden. Installieren Sie World Machine und verknüpfen Sie .tmd-Dateien damit, oder öffnen Sie die Datei in World Machine."
+  ],
+  "Importer une île World Machine": [
+    "Import a World Machine island",
+    "World-Machine-Insel importieren"
+  ],
+  "Créer une île depuis un GLB et son fichier de poids World Machine.": [
+    "Create an island from a GLB and its World Machine weights file.",
+    "Insel aus einer GLB-Datei und ihrer World-Machine-Gewichtungsdatei erstellen."
+  ],
+  "Choisir l’île World Machine": [
+    "Choose the World Machine island",
+    "World-Machine-Insel auswählen"
+  ],
+  "Créer une nouvelle île remplace le projet ouvert. Enregistrez votre travail avant de continuer. Continuer ?": [
+    "Creating a new island replaces the open project. Save your work before continuing. Continue?",
+    "Eine neue Insel ersetzt das geöffnete Projekt. Speichern Sie Ihre Arbeit vorher. Fortfahren?"
+  ],
+  "La base WorldMachineEmptyBase.zip est absente. Extrayez l’archive complète du programme.": [
+    "WorldMachineEmptyBase.zip is missing. Extract the complete program archive.",
+    "WorldMachineEmptyBase.zip fehlt. Entpacken Sie das vollständige Programmarchiv."
+  ],
+  "Le fichier de poids associé au GLB est absent.": [
+    "The weights file associated with the GLB is missing.",
+    "Die zur GLB-Datei gehörende Gewichtungsdatei fehlt."
+  ],
+  "Erreur d’import World Machine": [
+    "World Machine import error",
+    "World-Machine-Importfehler"
+  ],
+  "Les deux en-têtes de métadonnées PNG sont incohérents.": [
+    "The two PNG metadata headers disagree.",
+    "Die beiden PNG-Metadatenköpfe stimmen nicht überein."
+  ],
+  "Métadonnées PNG : niveau de mer, plafond ou convention de noms non pris en charge.": [
+    "PNG metadata: unsupported sea level, height ceiling or naming convention.",
+    "PNG-Metadaten: Meeresspiegel, Höhenobergrenze oder Namenskonvention nicht unterstützt."
+  ],
+  "Le marqueur historique du PNG contredit les métadonnées du biome.": [
+    "The legacy PNG marker conflicts with the biome metadata.",
+    "Die bisherige PNG-Markierung widerspricht den Biom-Metadaten."
+  ],
+  "Nom attendu : <nom>_weights.png.": [
+    "Expected name: <name>_weights.png.",
+    "Erwarteter Name: <Name>_weights.png."
+  ],
+  "Les dimensions horizontales du GLB ne concordent pas avec la taille déclarée ou une taille prise en charge. Aucun redimensionnement effectué.": [
+    "The GLB horizontal dimensions do not match the declared or a supported size. No resizing was performed.",
+    "Die horizontalen GLB-Abmessungen entsprechen nicht der angegebenen oder einer unterstützten Größe. Keine Skalierung vorgenommen."
+  ],
+  "Nom interne : 1–64 lettres, chiffres, espaces, tirets ou _, sans nom réservé Windows.": [
+    "Internal name: 1–64 letters, digits, spaces, hyphens or _, excluding reserved Windows names.",
+    "Interner Name: 1–64 Buchstaben, Ziffern, Leerzeichen, Bindestriche oder _, keine reservierten Windows-Namen."
   ]
 }

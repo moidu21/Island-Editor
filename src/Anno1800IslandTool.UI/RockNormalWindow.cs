@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Anno1800IslandTool.Core.Models;
@@ -6,12 +6,13 @@ using Anno1800IslandTool.Pipeline.Services;
 using Anno1800IslandTool.UI.Rendering;
 namespace Anno1800IslandTool.UI;
 
-public sealed class RockNormalWindow : Window
+public sealed class RockNormalWindow : WorkspaceView
 {
     static string T(string value)=>UiLocalizationManager.T(value);
     public RockNormalWindow(IslandProject project,MaterialSetDefinition set)
     {
-        Title=T("Relief rocheux")+" — v46.173";Width=580;Height=420;MinWidth=480;MinHeight=360;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        TrackSettingsChanges();
+        Title=T("Relief rocheux");
         var panel=new StackPanel{Margin=new Thickness(18)};Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var target=set.Materials.FirstOrDefault(m=>m.Type=="0"&&IslandRockNormals.IsTarget(m.FileName));
         var state=project.SurfaceDetails;

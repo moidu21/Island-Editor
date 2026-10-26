@@ -256,7 +256,9 @@ public partial class Terrain3DGpuWindow
         }
 
         _geometry.UpdateVertices();
+        RequestViewportRefresh();
         _geometry.UpdateColors();
+        RequestViewportRefresh();
         if (_geometry.Indices is not null)
         {
             _terrainRayIndex = TerrainRayIndex.Build(_geometry.Positions.ToArray(), _geometry.Indices.ToArray());

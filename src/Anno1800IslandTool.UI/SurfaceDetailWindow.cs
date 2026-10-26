@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -8,14 +8,15 @@ using Anno1800IslandTool.Pipeline.Services;
 
 namespace Anno1800IslandTool.UI;
 
-public sealed class SurfaceDetailWindow : Window
+public sealed class SurfaceDetailWindow : WorkspaceView
 {
     private static string T(string s)=>UiLocalizationManager.T(s);
     private readonly CheckBox enabled;
     public SurfaceDetailWindow(IslandProject project, MaterialSetDefinition set, TerrainMaterialMap? workingMap=null)
     {
-        Title=T("Tintmaps détaillées")+" — v46.173";Width=900;Height=690;
-        MinWidth=760;MinHeight=600;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        TrackSettingsChanges();
+        Title=T("Tintmaps détaillées");
+        
         var options=project.SurfaceDetails?.TintDetails??new();
         var panel=new StackPanel{Margin=new Thickness(16)};
         var grid=new Grid{Background=SystemColors.WindowBrush};grid.ColumnDefinitions.Add(new(){Width=new GridLength(320)});grid.ColumnDefinitions.Add(new());Content=grid;
@@ -66,7 +67,7 @@ public sealed class SurfaceDetailWindow : Window
         });
         Button("Fermer",Close);
         panel.Children.Add(new TextBlock{Text=T("Détails de teinte sur tous les matériaux émergés : roche, herbe, terre, sable ou neige. Les hauteurs et le maillage restent inchangés."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,20,0,0)});
-        panel.Children.Add(new TextBlock{Text=T("Après ces réglages, cliquez sur Appliquer au projet dans la fenêtre Matériaux pour générer les tintmaps et les voir dans l’aperçu en jeu. L’export utilise la même génération."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0)});
+        panel.Children.Add(new TextBlock{Text=T(Anno1800IslandTool.Core.Localization.TextCatalog.T("Après ces réglages, cliquez sur Appliquer au projet dans l’espace Matériaux pour générer les tintmaps et les voir dans l’aperçu en jeu. L’export utilise la même génération.")),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0)});
         panel.Children.Add(status);
     }
 }

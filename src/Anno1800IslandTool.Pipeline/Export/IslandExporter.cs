@@ -54,6 +54,7 @@ public sealed class IslandExporter : IIslandWriter
 
         var surfaceWrites = coreWrites.ToDictionary(c => c.Path, c => Encoding.UTF8.GetBytes(c.Text));
         SurfaceDetailExport.Overlay(project, surfaceWrites);
+        WorldMachineAssetExport.Overlay(project,surfaceWrites);
         foreach (var core in surfaceWrites)
         {
             var entry = outputArchive.CreateEntry(BuildTargetArchivePath(project, core.Key), CompressionLevel.Optimal);
@@ -207,6 +208,7 @@ public sealed class IslandExporter : IIslandWriter
         var replacements = CollectReplacementContent(project, options, progress);
         progress.Stage("Préparation : fichiers d’intégration et rapports");
         SurfaceDetailExport.Overlay(project, replacements);
+        WorldMachineAssetExport.Overlay(project,replacements);
         foreach (var helper in IslandIntegrationTemplates.Create(project))
             replacements[helper.Key] = Encoding.UTF8.GetBytes(helper.Value);
         replacements["_anno1800islandtool/river-beds.json"] = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(project.GeneratedRiverBedDepths);
@@ -218,11 +220,20 @@ public sealed class IslandExporter : IIslandWriter
 
         progress.Stage("Préparation : écriture de l’archive intermédiaire");
         int sourceDone=0;
+        bool discardTemplate = project.WorldMachineImport?.CleanImport == true;
+        if (discardTemplate && sourceArchive.GetEntry(WorldMachineImport.StatePath) is { } sourceState)
+        {
+            using var stateStream=sourceState.Open();
+            var state=System.Text.Json.JsonSerializer.Deserialize<WorldMachineImportState>(stateStream);
+            discardTemplate=state?.CleanImport!=true || state.Key!=project.WorldMachineImport!.Key;
+        }
         foreach (var sourceEntry in sourceArchive.Entries)
         {
             if(sourceDone++ % 64 == 0) progress.Count(sourceDone-1, sourceArchive.Entries.Count);
             var normalizedSourcePath = sourceEntry.FullName.Replace('\\', '/');
-            if (SurfaceDetailExport.IsOwned(normalizedSourcePath) || GeneratedExportReports.Contains(normalizedSourcePath) || IsSuppressedTerrainPath(project, normalizedSourcePath))
+            // A clean World Machine import must never copy a template payload back in.
+            if (discardTemplate && !replacements.ContainsKey(normalizedSourcePath)) continue;
+            if ((project.WorldMachineImport is null && normalizedSourcePath.StartsWith(WorldMachineImport.Root,StringComparison.OrdinalIgnoreCase)) || SurfaceDetailExport.IsOwned(normalizedSourcePath) || GeneratedExportReports.Contains(normalizedSourcePath) || IsSuppressedTerrainPath(project, normalizedSourcePath))
             {
                 continue;
             }
@@ -436,6 +447,8 @@ public sealed class IslandExporter : IIslandWriter
         textRegenerator.RegenerateAnnoEditorLevelText(project);
         progress?.Stage("Préparation : données du terrain et des LOD");
         textRegenerator.RegenerateRd3dText(project);
+        if (project.WorldMachineImport is not null)
+            WorldMachineCleanImport.RefreshMaterialMetadata(project);
         progress?.Stage("Préparation : grilles et données de construction");
         textRegenerator.RegenerateGameDataText(project);
         if (project.MaterialSet is not null)
@@ -509,7 +522,7 @@ public sealed class IslandExporter : IIslandWriter
             }
         }
 
-        var shouldRegenerateTintMaps = project.SurfaceDetails?.TintDetails is not null || project.EmergedMaterialBounds is not null || project.HeightEditState?.HasGeometryEdits == true ||
+        var shouldRegenerateTintMaps = project.WorldMachineImport is not null || project.SurfaceDetails?.TintDetails is not null || project.EmergedMaterialBounds is not null || project.HeightEditState?.HasGeometryEdits == true ||
             (project.LocalRegeneration?.GeneratedTintMapWrites.Any(write => write.HasContent) == true);
 
         // Les tintmaps source sont des données dérivées délicates. Une conversion de
@@ -570,7 +583,7 @@ public sealed class IslandExporter : IIslandWriter
         var tintSyncSummary = Anno1800IslandTool.Core.Localization.TextCatalog.T("Tintmaps source conservées : aucune édition géométrique.");
         var syncedTintMaps = shouldRegenerateTintMaps
             ? TerrainTintMapExportSynchronizer.BuildAllTintMapReplacements(project, out tintSyncSummary,
-                onlyMaterialRepairs: project.SurfaceDetails?.TintDetails is null && project.EmergedMaterialBounds is not null && project.HeightEditState?.HasGeometryEdits != true &&
+                onlyMaterialRepairs: project.WorldMachineImport is null && project.SurfaceDetails?.TintDetails is null && project.EmergedMaterialBounds is not null && project.HeightEditState?.HasGeometryEdits != true &&
                     project.LocalRegeneration?.GeneratedTintMapWrites.Any(w => w.HasContent) != true)
             : new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in syncedTintMaps)

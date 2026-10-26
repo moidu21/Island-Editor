@@ -1,0 +1,29 @@
+<None>
+                    <guid>100961</guid>
+                    <ID>-9205357621165424606</ID>
+                    <Variation>1</Variation>
+                    <Position>266,80228 8,084858 165,45773</Position>
+                    <Direction>3,5507474</Direction>
+                    <ParticipantID>
+                      <id>8</id>
+                    </ParticipantID>
+                    <QuestObject>
+                      <QuestIDs />
+                      <ObjectWasVisible>
+                        <None>False</None>
+                        <None>False</None>
+                      </ObjectWasVisible>
+                      <OverwriteVisualParticipant />
+                    </QuestObject>
+                    <Mesh>
+                      <Flags>
+                        <flags>1</flags>
+                      </Flags>
+                      <SequenceData>
+                        <CurrentSequenceStartTime>100</CurrentSequenceStartTime>
+                      </SequenceData>
+                      <Scale>0,9040055</Scale>
+                      <Orientation>0,28416604 0,93902487 0,04052131 0,1893148</Orientation>
+                    </Mesh>
+                  </None>
+                  

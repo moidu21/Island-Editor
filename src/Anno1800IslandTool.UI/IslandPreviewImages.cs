@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Anno1800IslandTool.Core.Common;
@@ -66,11 +66,11 @@ internal static class IslandPreviewImages
                 var worldHeight = TerrainHeightEncoding.CoarseSampleToWorldHeight(heightMap, sample);
                 var pixel = ((y * size) + x) * 4;
 
-                SetPreviewPixel(activePixels, pixel, active ? (byte)245 : (byte)20, active ? (byte)245 : (byte)42, active ? (byte)245 : (byte)66, 255);
+                SetPreviewPixel(activePixels, pixel, active ? (byte)245 : (byte)20, active ? (byte)245 : (byte)42, active ? (byte)245 : (byte)66, active ? (byte)255 : (byte)0);
                 if (!active)
                 {
                     SetPreviewPixel(mapPixels, pixel, 78, 48, 22, 255);
-                    SetPreviewPixel(gamePixels, pixel, 92, 58, 28, 255);
+                    SetPreviewPixel(gamePixels, pixel, 0, 0, 0, 0);
                     continue;
                 }
 
@@ -89,7 +89,8 @@ internal static class IslandPreviewImages
                     for(int channel=0;channel<3;channel++) mapPixels[pixel+channel]=(byte)Math.Clamp(surface[pixel+channel]*light,0,255);
                     mapPixels[pixel+3]=255;
                 }
-                Buffer.BlockCopy(mapPixels,pixel,gamePixels,pixel,4);
+                Buffer.BlockCopy(mapPixels,pixel,activePixels,pixel,4);
+                if(worldHeight>0) Buffer.BlockCopy(mapPixels,pixel,gamePixels,pixel,4);
             }
         }
 
@@ -97,11 +98,11 @@ internal static class IslandPreviewImages
         var replacements = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase)
         {
             [$"{baseDirectory}/activemapimage.png"] = EncodePng(size, size, activePixels),
-            [$"{baseDirectory}/activemapimage_0.dds"] = DdsDxt1TextureConverter.EncodeBgra32ToClassicDxt1(size, size, activePixels),
+            [$"{baseDirectory}/activemapimage_0.dds"] = MapPreviewDdsEncoder.Encode(size, size, activePixels),
             [$"{baseDirectory}/mapimage.png"] = EncodePng(size, size, mapPixels),
-            [$"{baseDirectory}/mapimage_0.dds"] = DdsDxt1TextureConverter.EncodeBgra32ToClassicDxt1(size, size, mapPixels),
+            [$"{baseDirectory}/mapimage_0.dds"] = MapPreviewDdsEncoder.Encode(size, size, mapPixels),
             [$"{baseDirectory}/gamemapimage.png"] = EncodePng(size, size, gamePixels),
-            [$"{baseDirectory}/gamemapimage_0.dds"] = DdsDxt1TextureConverter.EncodeBgra32ToClassicDxt1(size, size, gamePixels)
+            [$"{baseDirectory}/gamemapimage_0.dds"] = MapPreviewDdsEncoder.Encode(size, size, gamePixels)
         };
 
         foreach (var pair in replacements)

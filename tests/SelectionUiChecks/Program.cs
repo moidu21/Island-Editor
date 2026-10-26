@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
@@ -92,7 +92,7 @@ internal static class Program
   Check(project.GeneratedBinaryFileReplacements.Keys.Count(k=>k.EndsWith(".dds"))==3,"All three DDS previews regenerated");
   var mainWindow = new MainWindow();
   UiLocalizationManager.ApplyTo(mainWindow);
-  Check(mainWindow.Title=="Anno1800IslandTool v46.173","Window title ends at version");
+  Check(mainWindow.Title=="Anno1800IslandTool v46.179","Window title ends at version");
   var switchLabel = new TextBlock{Text="Outil actif"};
   var dynamicLabel = new TextBlock{Text=Anno1800IslandTool.Core.Localization.TextCatalog.F($"Hauteur cible : {123.5:0.00}")};
   foreach(var lang in new[]{UiLanguage.English,UiLanguage.German,UiLanguage.French})
