@@ -11,6 +11,7 @@ public static class IslandCanvasResizer
     {
         if (size <= 0 || size > 2040 || size % 8 != 0)
             throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("La taille doit être un multiple de 8 compris entre 8 et 2040 (coordonnées de terrain sur 16 bits)."));
+        SceneryConstructionBlocking.Restore(project);
         var side = checked(size * 2 + 1);
         var oldSize = project.Root.MapSize;
         var oldMap = project.GameData.TerrainHeightMap;

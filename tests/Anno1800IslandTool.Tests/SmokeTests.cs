@@ -69,6 +69,7 @@ public sealed class SmokeTests
   <None><Indices>0 2 1 -4</Indices><Vertices>
     48 28795 60 24575 -1408 -164 23680 30469
     -10 32767 99 -1 -2 -3 -4 -5
+    77,88
   </Vertices><UsedMaterialBits>-2147483648</UsedMaterialBits><GroundObjects /></None>
 </Meshes></Content>
 """;
@@ -105,6 +106,50 @@ public sealed class SmokeTests
         Assert.Empty(page.DeltaLevels[0].RawData);
         Assert.Equal(4, page.DeltaLevels[0].ScaleFactor);
         Assert.Equal(8, page.DeltaLevels[0].QuantBits);
+    }
+
+    [Fact]
+    public void NormalPagesRetainNonstandardCountsAndTrimmedRawText()
+    {
+        const string xml = "<downsampled><width>1</width><height>1</height><map>  -1 --2 xyz 3,4 </map></downsampled>" +
+            "<Deltas><None><width>2147483647</width><height>2</height><map> 9 </map></None>" +
+            "<None><Data></Data><map>4</map></None></Deltas>";
+        var page = new NormalMapPageReader().Read("page", new(0, 0, 0), xml);
+        Assert.Equal(new[] { -1, -2, 3, 4 }, page.DownsampledSamples);
+        Assert.Equal("-1 --2 xyz 3,4", System.Text.Encoding.UTF8.GetString(page.DownsampledData));
+        Assert.Equal(new[] { 9 }, page.DeltaLevels[0].QuantizedSamples);
+        Assert.Empty(page.DeltaLevels[1].QuantizedSamples);
+        Assert.Equal(xml, page.RawUnknownFields["__raw"]);
+        var streamed = new NormalMapPageReader().ReadSamples("page", page.Key, xml);
+        Assert.Equal(page.DownsampledSamples, streamed.DownsampledSamples);
+        Assert.Equal(page.DeltaLevels[0].QuantizedSamples, streamed.DeltaLevels[0].QuantizedSamples);
+        Assert.Empty(streamed.DeltaLevels[1].QuantizedSamples);
+        Assert.False(streamed.RawUnknownFields.ContainsKey("__raw"));
+    }
+
+    [Fact]
+    public void ConcurrentPageReadsPreserveBomDecodingAndPageOrder()
+    {
+        string zip = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".zip");
+        var paths = Enumerable.Range(0, 32).Select(i => i + ".xml").ToArray();
+        System.Text.Encoding[] encodings = [new System.Text.UTF8Encoding(false), System.Text.Encoding.UTF8,
+            System.Text.Encoding.Unicode, System.Text.Encoding.BigEndianUnicode, System.Text.Encoding.UTF32, new System.Text.UTF32Encoding(true, true)];
+        try
+        {
+            using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    using var writer = new StreamWriter(archive.CreateEntry(paths[i]).Open(), encodings[i % encodings.Length]);
+                    writer.Write($"Île {i} – 森");
+                }
+            using var session = new ZipArchiveReader().OpenSession(zip);
+            var expected = paths.Select(session.ReadEntryText).ToArray();
+            Assert.Equal(expected, session.ReadTextPages(paths, 1, (_, text) => text));
+            Assert.Equal(expected, session.ReadTextPages(paths, 4, (_, text) => text));
+            Assert.Equal(expected, session.ReadTextPageSpans(paths, 1, (_, text) => text.ToString()));
+            Assert.Equal(expected, session.ReadTextPageSpans(paths, 4, (_, text) => text.ToString()));
+        }
+        finally { File.Delete(zip); }
     }
 
     [Fact]

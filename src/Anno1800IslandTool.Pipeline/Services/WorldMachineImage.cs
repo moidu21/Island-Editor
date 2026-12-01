@@ -27,32 +27,32 @@ public sealed record WorldMachineImage(int Width,int Height,byte[] Rgba)
     }
     public static WorldMachineImage Read(byte[] png)
     {
-        if(png.Length<33 || !png.AsSpan(0,8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}))throw new InvalidDataException("PNG required");
+        if(png.Length<33 || !png.AsSpan(0,8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}))throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("PNG required"));
         int w=0,h=0,channels=0;bool ended=false;using var packed=new MemoryStream();
         for(int at=8;at+12<=png.Length;)
         {
             int length=BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(at,4));
-            if(length<0||length>png.Length-at-12)throw new InvalidDataException("PNG chunk length");
-            if(~UpdateCrc(0xffffffff,png.AsSpan(at+4,length+4))!=BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(at+8+length,4)))throw new InvalidDataException("PNG CRC mismatch: incomplete or damaged export");
+            if(length<0||length>png.Length-at-12)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("PNG chunk length"));
+            if(~UpdateCrc(0xffffffff,png.AsSpan(at+4,length+4))!=BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(at+8+length,4)))throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("PNG CRC mismatch: incomplete or damaged export"));
             string type=System.Text.Encoding.ASCII.GetString(png,at+4,4);
-            if(type=="IEND"){if(length!=0)throw new InvalidDataException("PNG end chunk");ended=true;break;}
+            if(type=="IEND"){if(length!=0)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("PNG end chunk"));ended=true;break;}
             if(type=="IHDR")
             {
                 w=BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(at+8,4));h=BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(at+12,4));
                 channels=png[at+17] switch{2=>3,6=>4,_=>0};
-                if(w<1||h<1||w>8192||h>8192||png[at+16]!=8||channels==0||png[at+18]!=0||png[at+19]!=0||png[at+20]!=0)throw new InvalidDataException("Expected non-interlaced RGB/RGBA 8-bit PNG");
+                if(w<1||h<1||w>8192||h>8192||png[at+16]!=8||channels==0||png[at+18]!=0||png[at+19]!=0||png[at+20]!=0)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Expected non-interlaced RGB/RGBA 8-bit PNG"));
             }
             else if(type=="IDAT")packed.Write(png,at+8,length);
             at+=length+12;
         }
-        if(channels==0||!ended)throw new InvalidDataException("PNG incomplete: header or IEND missing");
+        if(channels==0||!ended)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("PNG incomplete: header or IEND missing"));
         packed.Position=0;using var z=new ZLibStream(packed,CompressionMode.Decompress);int stride=checked(w*channels);
         var rows=new byte[checked((stride+1)*h)];z.ReadExactly(rows);var decoded=new byte[checked(w*h*channels)];
         int Paeth(int a,int b,int c){int p=a+b-c,pa=Math.Abs(p-a),pb=Math.Abs(p-b),pc=Math.Abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c;}
         for(int y=0;y<h;y++)for(int x=0;x<stride;x++)
         {
             int a=x>=channels?decoded[y*stride+x-channels]:0,b=y>0?decoded[(y-1)*stride+x]:0,c=y>0&&x>=channels?decoded[(y-1)*stride+x-channels]:0;
-            int predictor=rows[y*(stride+1)] switch{0=>0,1=>a,2=>b,3=>(a+b)/2,4=>Paeth(a,b,c),_=>throw new InvalidDataException("PNG filter")};
+            int predictor=rows[y*(stride+1)] switch{0=>0,1=>a,2=>b,3=>(a+b)/2,4=>Paeth(a,b,c),_=>throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("PNG filter"))};
             decoded[y*stride+x]=unchecked((byte)(rows[y*(stride+1)+1+x]+predictor));
         }
         var rgba=new byte[checked(w*h*4)];for(int i=0;i<w*h;i++){decoded.AsSpan(i*channels,3).CopyTo(rgba.AsSpan(i*4));rgba[i*4+3]=channels==4?decoded[i*4+3]:(byte)255;}
@@ -79,6 +79,7 @@ public sealed class WorldMachineSampler
     public WorldMachineSampler(WorldMachinePackage package,bool bakeNormalMap=false)
     {
         source=package;
+        if(package.Relief is not null){bins=[];return;}
         if(bakeNormalMap){normalMap=WorldMachineImage.Read(package.Files["textures/normal.png"]);normalScale=package.Material.GetProperty("normalTexture").TryGetProperty("scale",out var scale)?scale.GetSingle():1;}
         bins=Enumerable.Range(0,N*N).Select(_=>new List<int>()).ToArray();
         int Bin(float value,float min)=>Math.Clamp((int)((value-min)/source.Size*N),0,N-1);
@@ -92,6 +93,7 @@ public sealed class WorldMachineSampler
     }
     public bool Sample(float x,float z,out Vector2 uv,out Vector3 normal,out float height)
     {
+        if(source.Relief is { } relief){double u=Math.Clamp(x/source.Size,0,1),v=Math.Clamp(z/source.Size,0,1);uv=new((float)u,1-(float)v);height=relief.Sample(u,v);normal=relief.Normal(u,v,source.Size);return true;}
         int bx=Math.Clamp((int)(x/source.Size*N),0,N-1),bz=Math.Clamp((int)(z/source.Size*N),0,N-1);
         x+=source.Minimum.X;z+=source.Minimum.Z;uv=default;normal=Vector3.UnitY;height=float.NegativeInfinity;bool found=false;
         foreach(int index in bins[bz*N+bx])

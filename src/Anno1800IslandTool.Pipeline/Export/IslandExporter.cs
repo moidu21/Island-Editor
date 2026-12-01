@@ -1,4 +1,4 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
 using System.Text;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
@@ -25,7 +25,8 @@ public sealed class IslandExporter : IIslandWriter
         var previousMeshTexts = (project.LocalRegeneration?.GeneratedMeshPageWrites ?? new List<RegeneratedMeshPageWrite>())
             .GroupBy(w => w.TargetPath, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Last().XmlText, StringComparer.OrdinalIgnoreCase);
-        TerrainMaterialMapCoverageSanitizer.EnsureNoZeroCoverageTexels(project.Rd3d.MaterialMap);
+        if (!ProjectTextRegenerator.KeepsOriginalTerrainPaint(project))
+            TerrainMaterialMapCoverageSanitizer.EnsureNoZeroCoverageTexels(project.Rd3d.MaterialMap);
         var textRegenerator = new ProjectTextRegenerator();
         textRegenerator.RegenerateRootText(project);
         textRegenerator.RegenerateAnnoEditorLevelText(project);
@@ -49,6 +50,7 @@ public sealed class IslandExporter : IIslandWriter
         var coreWrites = BuildTargetedCoreWrites(project);
         coreWrites.AddRange(IslandIntegrationTemplates.Create(project).Select(pair => (pair.Key, pair.Value)));
         coreWrites.Add(("_anno1800islandtool/river-beds.json", System.Text.Json.JsonSerializer.Serialize(project.GeneratedRiverBedDepths)));
+        coreWrites.Add((SceneryConstructionBlocking.MetadataPath, System.Text.Json.JsonSerializer.Serialize(project.SceneryBlocking)));
 
         using var outputArchive = ZipFile.Open(outputArchivePath, ZipArchiveMode.Create);
 
@@ -212,6 +214,7 @@ public sealed class IslandExporter : IIslandWriter
         foreach (var helper in IslandIntegrationTemplates.Create(project))
             replacements[helper.Key] = Encoding.UTF8.GetBytes(helper.Value);
         replacements["_anno1800islandtool/river-beds.json"] = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(project.GeneratedRiverBedDepths);
+        replacements[SceneryConstructionBlocking.MetadataPath] = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(project.SceneryBlocking);
         foreach (var suppressed in replacements.Keys.Where(path => IsSuppressedTerrainPath(project, path)).ToList())
         {
             replacements.Remove(suppressed);
@@ -439,7 +442,8 @@ public sealed class IslandExporter : IIslandWriter
 
     private static void RefreshGeneratedCoreTextsAndValidation(IslandProject project, ExportPreparationProgress? progress = null)
     {
-        TerrainMaterialMapCoverageSanitizer.EnsureNoZeroCoverageTexels(project.Rd3d.MaterialMap);
+        if (!ProjectTextRegenerator.KeepsOriginalTerrainPaint(project))
+            TerrainMaterialMapCoverageSanitizer.EnsureNoZeroCoverageTexels(project.Rd3d.MaterialMap);
 
         var textRegenerator = new ProjectTextRegenerator();
         progress?.Stage("Préparation : métadonnées de l’île");
@@ -489,25 +493,9 @@ public sealed class IslandExporter : IIslandWriter
     {
         var replacements = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
 
-        // v42.1 : l'export doit toujours écrire la source de vérité complète.
-        // Root porte ActiveMapGrid.bits, RD3D porte CoarseHeightMap + Levels/HasMeshArray LOD2+,
-        // GameData porte les maps gameplay. Si un seul de ces textes reste stale, le moteur
-        // peut culler l'extension ou afficher des morceaux selon le LOD/caméra.
-        TerrainMaterialMapCoverageSanitizer.EnsureNoZeroCoverageTexels(project.Rd3d.MaterialMap);
-
-        var textRegenerator = new ProjectTextRegenerator();
-        progress?.Stage("Préparation : métadonnées de l’île");
-        textRegenerator.RegenerateRootText(project);
-        textRegenerator.RegenerateAnnoEditorLevelText(project);
-        progress?.Stage("Préparation : données du terrain et des LOD");
-        textRegenerator.RegenerateRd3dText(project);
-        progress?.Stage("Préparation : grilles et données de construction");
-        textRegenerator.RegenerateGameDataText(project);
-        if (project.MaterialSet is not null)
-        {
-            textRegenerator.RegenerateMaterialSetText(project);
-        }
-
+        // Export already regenerated and validated these exact texts immediately
+        // before opening the archives. Repeating the full pass here duplicates
+        // terrain scans, XML allocations and gameplay-grid reconstruction.
         AddReplacement(replacements, project.RootFilePath, project.RawContent.RootText, options.AddMissingCoreFilesWhenPossible);
         AddReplacement(replacements, project.Rd3dFilePath, project.RawContent.Rd3dText, options.AddMissingCoreFilesWhenPossible);
         AddReplacement(replacements, project.GameDataFilePath, project.RawContent.GameDataText, options.AddMissingCoreFilesWhenPossible);
@@ -1075,7 +1063,7 @@ public sealed class IslandExporter : IIslandWriter
         if (string.IsNullOrWhiteSpace(sourcePath) ||
             string.IsNullOrWhiteSpace(oldName) ||
             string.IsNullOrWhiteSpace(newName) ||
-            string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase))
+            string.Equals(oldName, newName, StringComparison.Ordinal))
         {
             return sourcePath.Replace('\\', '/');
         }

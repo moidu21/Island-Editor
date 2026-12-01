@@ -38,8 +38,17 @@ class Program {
  new IslandExporter().Export(project,args[3]);
  var reopened=new IslandImporter().Import(args[3],new ImportOptions{ReadPagePayloads=false});
  Check(reopened.Root.MapSize==package.Size,"size roundtrip");
- Check(reopened.Metadata.IslandInternalName==Path.GetFileNameWithoutExtension(args[1]),"name roundtrip");
+ Check(reopened.Metadata.IslandInternalName==WorldMachineCleanImport.ValidateName(Path.GetFileNameWithoutExtension(args[1])),"name roundtrip");
  Check(reopened.WorldMachineImport?.Biome==package.Biome,"biome roundtrip");
+ if (package.Files.TryGetValue("textures/surface.png",out var regionalSurface))
+ {
+     var expected=WorldMachineImport.ResolveMaterials(package,project).Ids;
+     Check(reopened.WorldMachineImport!.NativeMaterialBlending && expected.Length==6 && expected.SequenceEqual(reopened.WorldMachineImport.MaterialIds),"regional palette roundtrip");
+     Check(project.Rd3d.MaterialMap.PackedMaterialIds.SequenceEqual(reopened.Rd3d.MaterialMap.PackedMaterialIds) && project.Rd3d.MaterialMap.PackedMaterialAlphas.SequenceEqual(reopened.Rd3d.MaterialMap.PackedMaterialAlphas),"paint roundtrip");
+     using var zip=ZipFile.OpenRead(args[3]);
+     using var saved=zip.GetEntry(WorldMachineImport.Root+"textures/surface.png")!.Open();using var bytes=new MemoryStream();saved.CopyTo(bytes);
+     Check(regionalSurface.SequenceEqual(bytes.ToArray()),"regional surface roundtrip");
+ }
  Console.WriteLine($"PASS full named import and ZIP reopen: {project.Metadata.IslandInternalName}, {package.Size}, {package.Biome}");window.Close();return;
  }
  if(args[0]=="--resize-material-heightmap"){

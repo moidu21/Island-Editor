@@ -75,6 +75,8 @@ public sealed class IslandFileDiscovery
         var path = FilePathNormalizer.Normalize(relativePath);
         var fileName = Path.GetFileName(path);
 
+        if (fileName.Equals("assets.xml", StringComparison.OrdinalIgnoreCase)) return FileKind.Unknown;
+
         if (fileName.Equals("addtoasset.xml", StringComparison.OrdinalIgnoreCase) ||
             fileName.Equals("formaptemplate.xml", StringComparison.OrdinalIgnoreCase) ||
             fileName.Equals("formaptemplate_filedb.xml", StringComparison.OrdinalIgnoreCase)) return FileKind.Unknown;
@@ -99,7 +101,9 @@ public sealed class IslandFileDiscovery
             return FileKind.AnnoEditorLevel;
         }
 
-        if (fileName.StartsWith("terra_", StringComparison.OrdinalIgnoreCase) &&
+        if ((path.Contains("/material_sets/", StringComparison.OrdinalIgnoreCase) ||
+             path.StartsWith("material_sets/", StringComparison.OrdinalIgnoreCase) ||
+             fileName.StartsWith("terra_", StringComparison.OrdinalIgnoreCase)) &&
             fileName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
         {
             return FileKind.MaterialSetXml;

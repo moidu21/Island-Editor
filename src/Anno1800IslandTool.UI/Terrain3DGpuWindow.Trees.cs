@@ -29,7 +29,8 @@ public partial class Terrain3DGpuWindow
         _hasLastTreeStampCenter = true;
         // The new maximum corresponds to the previous 5% density.
         var density = Math.Clamp(TreeDensitySlider.Value, 1d, 100d) / 2000d;
-        var areaFactor = GetBrushPattern() switch
+        var pattern = GetBrushPattern();
+        var areaFactor = pattern switch
         {
             GpuBrushPattern.Square => 4d,
             GpuBrushPattern.Diamond => 2d,
@@ -46,7 +47,7 @@ public partial class Terrain3DGpuWindow
         {
             var x = center.X + (float)((random.NextDouble() * 2d - 1d) * radius);
             var z = center.Z + (float)((random.NextDouble() * 2d - 1d) * radius);
-            if (GetBrushNormalizedDistance(x - center.X, z - center.Z, radius) > 1d) continue;
+            if (GetBrushNormalizedDistance(x - center.X, z - center.Z, radius, pattern) > 1d) continue;
             if (!_spatialIndex.TrySampleWorldHeightFromNearest(x, z, 48d, out var worldHeight) || worldHeight <= .45d) continue;
             if (_pendingTreeInstances.Any(tree => ((tree.X - x) * (tree.X - x)) + ((tree.Z - z) * (tree.Z - z)) < 64d)) continue;
 

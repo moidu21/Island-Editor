@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Anno1800IslandTool.Core.Localization;
+using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Models;
@@ -47,7 +48,7 @@ public static class IslandRockNormals
         var files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         for(int i=0;i<levels.Count;i++)files[prefix+"normal_"+i+".dds"]=levels[i];
         var regex=new Regex(@"(<NormalFileName>)[^<]*",RegexOptions.IgnoreCase);
-        if(!regex.IsMatch(materialXml))throw new InvalidDataException("NormalFileName missing");
+        if(!regex.IsMatch(materialXml))throw new InvalidDataException(TextCatalog.T("NormalFileName missing"));
         files[prefix+"material.xml"]=Encoding.UTF8.GetBytes(regex.Replace(materialXml,m=>m.Groups[1].Value+prefix+"normal.psd"));
         state.HillNormalSource=sourcePath;state.HillNormalStrength=strength;state.HillNormalEnabled=true;foreach(var pair in files)state.Files[pair.Key]=pair.Value;
     }

@@ -1,0 +1,38 @@
+Sols par graine et gaz arctique — 30 novembre 2026
+
+SOL AUTOMATIQUE
+La graine répartit les matériaux sur les plages émergées, les plaines, les pentes
+et les massifs. Les mélanges de roche selon la pente reprennent les relevés de
+125 îles vanilla. Les plaines tempérées combinent herbe et terre. Le Nouveau
+Monde comporte des clairières de sable et de boue. L’Arctique associe dunes de
+neige, neige et roche. Enbesa combine herbes sèches, terre et roche régionales.
+Les plages suivent la proximité de l’eau et s’estompent sur les falaises.
+Les hauteurs, les côtes constructibles et les blocs contenant des cellules
+immergées sont conservés. L’option de protection eau/plage conserve également
+la peinture existante de la frange côtière. Une même graine reproduit le motif.
+
+Utiliser Sol naturel aléatoire dans les matériaux, saisir la graine et appliquer.
+Les mêmes profils sont utilisés à l’import World Machine lorsque la génération
+automatique est cochée. Les jeux de matériaux personnalisés non reconnus gardent
+le profil de repli existant.
+
+GAZ ARCTIQUE
+Terrain et objets > Ressources > Gaz arctique, à côté des mines et des puits.
+Chaque clic sur un terrain émergé ajoute un gisement. Les doublons au même
+endroit, les points immergés et les biomes autres qu’Arctique sont refusés.
+Déplacement et suppression dans Éléments, comme pour les autres puits.
+Valider le terrain puis sauvegarder le projet pour conserver les ajouts.
+Le DLC Le Passage est nécessaire pour les ressources et installations natives.
+
+GUID concret 112691 (Gas Mine Slot), catégorie SlotObjects 1 : chaque gisement
+est conservé, sans le tirage des 13 slots aléatoires vanilla 113750.
+Le bâtiment d’exploitation reste à construire par le joueur.
+Aucune génération automatique des gisements de gaz.
+
+VÉRIFICATIONS
+Compilation Release réussie ; 68 tests ciblés passent : graines, couverture
+opaque, neige sur plateau, côtes, sauvegarde et édition des ressources.
+Modèle GameData vérifié sur colony03_a02_01 : participant 8 et catégorie 1.
+Ajout de gaz sur cette île puis conversion binaire aller-retour des fichiers
+root et GameData réussie, avec conservation des 13 emplacements d’origine.
+Rendu visuel et exploitation du gaz à vérifier dans une partie du jeu.

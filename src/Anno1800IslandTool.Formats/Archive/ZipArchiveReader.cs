@@ -1,7 +1,10 @@
-﻿using System.IO.Compression;
+﻿using Anno1800IslandTool.Core.Localization;
+using System.IO.Compression;
 using System.Text;
 
 namespace Anno1800IslandTool.Formats.Archive;
+
+public delegate T PageTextParser<T>(int index, ReadOnlySpan<char> text);
 
 public sealed class ZipArchiveReader
 {
@@ -135,6 +138,75 @@ public sealed class ZipArchiveReader
         {
             ThrowIfDisposed();
             return ZipArchiveReader.ReadEntryText(FindEntry(relativePath));
+        }
+
+        /// <summary>Inflate and parse each page on the same worker. Each ZIP reader owns
+        /// its file position and a reusable decode buffer. Results follow the input order.</summary>
+        public T[] ReadTextPages<T>(IReadOnlyList<string> paths, int maxWorkers, Func<int, string, T> parse)
+            => ReadPages(paths, maxWorkers, parse, null);
+
+        /// <summary>The decoded characters can be reused as soon as the page callback returns.</summary>
+        public T[] ReadTextPageSpans<T>(IReadOnlyList<string> paths, int maxWorkers, PageTextParser<T> parse)
+            => ReadPages(paths, maxWorkers, null, parse);
+
+        private T[] ReadPages<T>(IReadOnlyList<string> paths, int maxWorkers, Func<int, string, T>? parseText, PageTextParser<T>? parseSpan)
+        {
+            ThrowIfDisposed();
+            if (paths.Count == 0) return Array.Empty<T>();
+            if (paths.Distinct(StringComparer.OrdinalIgnoreCase).Count() != paths.Count)
+                throw new ArgumentException(TextCatalog.T("Duplicate terrain page path"), nameof(paths));
+            var result = new T[paths.Count];
+            int workers = paths.Count < 16 ? 1 : Math.Clamp(maxWorkers, 1, Math.Min(paths.Count, 8));
+            int next = -1;
+            void ReadPages(ZipArchiveReadSession session, ParallelLoopState state = null)
+            {
+                byte[] buffer = Array.Empty<byte>();
+                char[] characters = Array.Empty<char>();
+                int i;
+                while (state?.ShouldExitCurrentIteration != true && (i = Interlocked.Increment(ref next)) < paths.Count)
+                    result[i] = session.ReadPage(paths[i], i, ref buffer, ref characters, parseText, parseSpan);
+            }
+            if (workers == 1) ReadPages(this);
+            else
+            {
+                Parallel.For(0, workers, new ParallelOptions { MaxDegreeOfParallelism = workers }, (worker, state) =>
+                {
+                    if (worker == 0) ReadPages(this, state);
+                    else
+                    {
+                        using var session = new ZipArchiveReadSession(_stream.Name);
+                        ReadPages(session, state);
+                    }
+                });
+            }
+            return result;
+        }
+
+        private T ReadPage<T>(string path, int index, ref byte[] buffer, ref char[] characters,
+            Func<int, string, T>? parseText, PageTextParser<T>? parseSpan)
+        {
+            var entry = FindEntry(path);
+            // Keep the temporary buffer bounded even for unusual single-page meshes.
+            if (entry.Length > 8 * 1024 * 1024)
+            {
+                var text = ZipArchiveReader.ReadEntryText(entry);
+                return parseSpan is null ? parseText!(index, text) : parseSpan(index, text);
+            }
+            int length = (int)entry.Length;
+            if (buffer.Length < length) buffer = GC.AllocateUninitializedArray<byte>(length);
+            using var stream = entry.Open();
+            stream.ReadExactly(buffer.AsSpan(0, length));
+            if (length != 0 && buffer[0] is (0 or 0xef or 0xfe or 0xff))
+            {
+                using var memory = new MemoryStream(buffer, 0, length, writable: false);
+                using var reader = new StreamReader(memory, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+                var text = reader.ReadToEnd();
+                return parseSpan is null ? parseText!(index, text) : parseSpan(index, text);
+            }
+            if (parseSpan is null) return parseText!(index, Encoding.UTF8.GetString(buffer, 0, length));
+            if (characters.Length < length) characters = GC.AllocateUninitializedArray<char>(length);
+            int count = Encoding.UTF8.GetChars(buffer.AsSpan(0, length), characters);
+            return parseSpan(index, characters.AsSpan(0, count));
         }
 
         public IReadOnlyDictionary<string, byte[]> ReadEntriesBytes(IEnumerable<string> relativePaths)

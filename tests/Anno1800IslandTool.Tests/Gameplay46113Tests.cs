@@ -19,6 +19,28 @@ public class Gameplay46113Tests
         p.RawContent.GameDataText=xml; p.GameData=new GameDataReader().Read(xml); return p;
     }
     static GameplayGrid Grid(IslandProject p)=>GameplayGridCodec.Read(XDocument.Parse(p.RawContent.GameDataText!).Descendants("AreaIDs").Single(),2);
+    [Fact]
+    public void NoncanonicalHeightWordsAreRewrittenAndUneditedAreasStayOwned()
+    {
+        var project = Project(false);
+        var initialOwners = Grid(project).Data;
+        var doc = XDocument.Parse(project.RawContent.GameDataText!);
+        var node = doc.Descendants("HeightMap").Last();
+        node.Value = "0128\t" + string.Join(" ", Enumerable.Repeat("128", 80));
+        project.RawContent.GameDataText = doc.ToString();
+        var generator = new ProjectTextRegenerator();
+        generator.RegenerateGameDataText(project);
+        Assert.Equal(string.Join(" ", Enumerable.Repeat("128", 81)),
+            XDocument.Parse(project.RawContent.GameDataText!).Descendants("HeightMap").Last().Value);
+        Assert.Equal(initialOwners, Grid(project).Data);
+
+        project.GameData.TerrainHeightMap.Samples[^1] = TerrainHeightEncoding.WorldHeightToGameDataRaw(-8);
+        generator.RegenerateGameDataText(project);
+        var edited = Grid(project).Data;
+        Assert.Equal(initialOwners[..2], edited[..2]);
+        Assert.Equal(0, edited[^1]);
+    }
+
     [Theory][InlineData(true)][InlineData(false)]
     public void TerrainRecalculationAllowsElevatedPlateausButRejectsWaterAndSteepSlopes(bool sparse)
     {

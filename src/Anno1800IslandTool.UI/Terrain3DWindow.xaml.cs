@@ -1,3 +1,4 @@
+using Anno1800IslandTool.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -181,9 +182,10 @@ public partial class Terrain3DWindow : Window
         _sceneBuildCancellation?.Cancel();
         _sceneBuildCancellation?.Dispose();
         _sceneBuildCancellation = null;
-        FlushDeferredInteractiveWork();
+        if (Application.Current.MainWindow is not MainWindow { IsExitingWithoutSaving: true })
+            FlushDeferredInteractiveWork();
         ReleaseSceneResources();
-        TerrainMemoryMonitor.CompactIfRequested(TerrainMemoryMode.Balanced, force: true);
+        TerrainMemoryMonitor.CompactIfRequested(TerrainMemoryMode.Balanced, force: !_gpuControllerOnly);
         base.OnClosed(e);
     }
 
@@ -1604,14 +1606,14 @@ public partial class Terrain3DWindow : Window
         {
             if (_dirtyRegion is null)
             {
-                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Modifie d'abord la hauteur en 3D pour créer une dirty region avant de recalculer les normalmaps locales."), "Normalmaps", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Modifie d'abord la hauteur en 3D pour créer une dirty region avant de recalculer les normalmaps locales."), TextCatalog.T("Cartes de normales"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var map = _project.GameData.TerrainHeightMap;
             if (map.Width <= 0 || map.Height <= 0)
             {
-                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("La coarse heightmap du projet est vide."), "Normalmaps", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("La coarse heightmap du projet est vide."), TextCatalog.T("Cartes de normales"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -1655,11 +1657,11 @@ public partial class Terrain3DWindow : Window
             UpdateNormalPreview();
 
             var scope = forceAllNormalHeightPages ? Anno1800IslandTool.Core.Localization.TextCatalog.T("toutes les height/normal pages de l'île") : Anno1800IslandTool.Core.Localization.TextCatalog.T("les LOD visuels affectés");
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.F($"{writes.Count} normalmap(s) interprété(s) ont été générés pour {scope} et appliqués au projet en mémoire pour l'export."), "Normalmaps", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.F($"{writes.Count} normalmap(s) interprété(s) ont été générés pour {scope} et appliqués au projet en mémoire pour l'export."), TextCatalog.T("Cartes de normales"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Normalmaps", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, TextCatalog.T("Cartes de normales"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1669,14 +1671,14 @@ public partial class Terrain3DWindow : Window
         {
             if (_dirtyRegion is null)
             {
-                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Modifie d'abord la hauteur en 3D pour créer une dirty region avant de recalculer les tintmaps locales."), "Tintmaps", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Modifie d'abord la hauteur en 3D pour créer une dirty region avant de recalculer les tintmaps locales."), TextCatalog.T("Cartes de teinte"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var map = _project.GameData.TerrainHeightMap;
             if (map.Width <= 0 || map.Height <= 0)
             {
-                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("La coarse heightmap du projet est vide."), "Tintmaps", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("La coarse heightmap du projet est vide."), TextCatalog.T("Cartes de teinte"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -1696,11 +1698,11 @@ public partial class Terrain3DWindow : Window
             ApplyGeneratedTintWrites(writes);
             RefreshPropagationInfo();
 
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.F($"{writes.Count} tintmap(s) DDS ont été générées pour tous les LOD visuels affectés et appliquées au projet en mémoire pour l'export."), "Tintmaps", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.F($"{writes.Count} tintmap(s) DDS ont été générées pour tous les LOD visuels affectés et appliquées au projet en mémoire pour l'export."), TextCatalog.T("Cartes de teinte"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Tintmaps", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, TextCatalog.T("Cartes de teinte"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1865,7 +1867,7 @@ public partial class Terrain3DWindow : Window
         int? sourceLod = null,
         bool useCoarseHeightMap = false,
         bool forceGeometryRegeneration = false,
-        bool preserveDirectMeshWrites = false, bool preserveSourceBoundary = false)
+        bool preserveDirectMeshWrites = false, bool preserveSourceBoundary = false, int? importedHeightLod = null)
     {
             // v42.3 : capturer le mode extension AVANT toute régénération. L'extension
             // d'emprise ne doit pas être traitée comme une reconstruction globale de hauteur.
@@ -1880,7 +1882,7 @@ public partial class Terrain3DWindow : Window
             var hadGeometryEdits = forceGeometryRegeneration || usesIslandExpansion ||
                                    _project.HeightEditState.HasGeometryEdits;
 
-            ApplyActiveMapMaskToProject(regenerateText: true);
+            ApplyActiveMapMaskToProject(regenerateText: true, skipUnchangedText: importedHeightLod.HasValue);
             var workingMap = BuildWorkingMap();
             if (workingMap.Width <= 0 || workingMap.Height <= 0)
             {
@@ -1944,7 +1946,7 @@ public partial class Terrain3DWindow : Window
             }
             else
             {
-                _lastTerrainDependencySyncReport = _editor.ReplaceCoarseHeightMapAndSyncTerrainDependencies(_project, workingMap, dirtyBounds ?? fullBounds);
+                _lastTerrainDependencySyncReport = _editor.ReplaceCoarseHeightMapAndSyncTerrainDependencies(_project, workingMap, dirtyBounds ?? fullBounds, validate: importedHeightLod is null);
             }
 
             var selectedKey = ResolveAnchorPageKeyForCurrentLod();
@@ -1984,7 +1986,9 @@ public partial class Terrain3DWindow : Window
             // la heightmap GameData vanilla.
             var authoritativeMap = workingMap;
             var restoredOceanRingSamples = 0;
-            if (regenerateGeometry && !usesIslandExpansion && (!useCoarseHeightMap || preserveDirectMeshWrites))
+            // A full import already sampled this exact, unchanged LOD into workingMap.
+            if (regenerateGeometry && !usesIslandExpansion && (!useCoarseHeightMap || preserveDirectMeshWrites)
+                && (protectOuterRing || importedHeightLod != ResolveMeshBackedSourceLod(state, selectedLod)))
             {
                 var meshBackedMap = _localRegenerator.BuildMeshBackedCoarseHeightMap(
                     _project,
@@ -2010,7 +2014,7 @@ public partial class Terrain3DWindow : Window
             var oceanMaterialSummary = regenerateGeometry && protectOuterRing
                 ? PaintOuterOceanSafetyRingMaterials()
                 : Anno1800IslandTool.Core.Localization.TextCatalog.T("Anneau océanique matériaux conservé (édition intérieure locale).");
-            var usedMaterialPages = _editor.ResynchronizeMeshUsedMaterialBitsFromMaterialMap(_project);
+            var usedMaterialPages = _editor.ResynchronizeMeshUsedMaterialBitsFromMaterialMap(_project, validate: importedHeightLod is null);
             var materialSyncSummary = Anno1800IslandTool.Core.Localization.TextCatalog.F($"MaterialMap intérieure conservée ; {oceanMaterialSummary} UsedMaterialBits resynchronisés sur {usedMaterialPages} page(s).");
             // v42.1 : "Valider tout le terrain" force maintenant une régénération complète
             // des tintmaps, en DDS DXT1 vanilla-like, et ajoute uniquement les pages manquantes
@@ -2021,7 +2025,8 @@ public partial class Terrain3DWindow : Window
                     ? _localRegenerator.GenerateAllTintMapWritesVanillaLike(_project, authoritativeMap, state)
                     : _localRegenerator.GenerateTintMapWrites(_project, authoritativeMap, state))
                 : Array.Empty<RegeneratedTintMapWrite>();
-            CommitTerrainValidationToProject(state, editableMeshWrites, tintWrites, rebuildAllTerrainAreas: true);
+            CommitTerrainValidationToProject(state, editableMeshWrites, tintWrites, rebuildAllTerrainAreas: true,
+                validate: importedHeightLod is null, stageWorldMachineAreas: importedHeightLod.HasValue && _project.WorldMachineImport?.Relief is not null);
             UpdateNormalPreview();
             PopulatePageRows(GetSelectedPageRow()?.Page.Key);
             RequestSceneRebuild(immediate: true);
@@ -2116,7 +2121,7 @@ public partial class Terrain3DWindow : Window
         TerrainLocalRegenerationState state,
         IReadOnlyCollection<RegeneratedMeshPageWrite> meshWrites,
         IReadOnlyCollection<RegeneratedTintMapWrite> tintWrites,
-        bool meshAlreadyApplied = false, bool rebuildAllTerrainAreas = false)
+        bool meshAlreadyApplied = false, bool rebuildAllTerrainAreas = false, bool validate = true, bool stageWorldMachineAreas = false)
     {
         // v46.63 : la sélection/repeinture du MaterialSet prépare ses écritures mesh
         // avant l'ouverture de la fenêtre 3D. Une validation sans géométrie ne doit pas
@@ -2160,7 +2165,12 @@ public partial class Terrain3DWindow : Window
             ApplyGeneratedTintWrites(tintWrites);
         }
         TerrainMemoryTrace.Write("Commit models ready; regenerating texts");
-        BusyWork.Run(this, () => { _editor.RegenerateAllTexts(_project, TerrainMemoryTrace.Write, rebuildAllTerrainAreas); return true; });
+        BusyWork.Run(this, () =>
+        {
+            if (stageWorldMachineAreas) _editor.PrepareWorldMachineTerrainAreas(_project);
+            else _editor.RegenerateAllTexts(_project, TerrainMemoryTrace.Write, rebuildAllTerrainAreas, validate);
+            return true;
+        });
         TerrainMemoryTrace.Write("Commit texts and final validation ready");
         _activeMapMaskDirty = false;
     }
@@ -3395,7 +3405,7 @@ public partial class Terrain3DWindow : Window
         ApplyActiveMapMaskToProject(regenerateText: true);
     }
 
-    private void ApplyActiveMapMaskToProject(bool regenerateText)
+    private void ApplyActiveMapMaskToProject(bool regenerateText, bool skipUnchangedText = false, bool validate = true)
     {
         var grid = _project.Root.ActiveMapGrid;
         if (grid.X <= 0 || grid.Y <= 0 || _activeMapMask.Length < grid.X * grid.Y)
@@ -3417,10 +3427,10 @@ public partial class Terrain3DWindow : Window
             _project.ModifiedSections.Add("ActiveMapGrid");
             _project.IsModified = true;
         }
-        if (regenerateText)
+        if (regenerateText && (changed || !skipUnchangedText))
         {
             if (changed) OriginalBeachCleaner.Remove(_project);
-            BusyWork.Run(this, () => { _editor.RegenerateAllTexts(_project, TerrainMemoryTrace.Write); return true; });
+            BusyWork.Run(this, () => { _editor.RegenerateAllTexts(_project, TerrainMemoryTrace.Write, rebuildAllTerrainAreas: false, validate: validate); return true; });
         }
     }
 

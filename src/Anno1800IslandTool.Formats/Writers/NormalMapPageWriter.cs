@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Terrain;
 
@@ -6,6 +6,66 @@ namespace Anno1800IslandTool.Formats.Writers;
 
 public sealed class NormalMapPageWriter
 {
+    // Native eight-bit residuals usually have three decimal digits. Copy a whole
+    // token into the final XML in one store and advance by its actual character count.
+    private static readonly string[] ByteTokens = Enumerable.Range(0, 256)
+        .Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    private static readonly ulong[] PackedTokens = ByteTokens.Select(token =>
+        System.Runtime.InteropServices.MemoryMarshal.Read<ulong>(
+            System.Runtime.InteropServices.MemoryMarshal.AsBytes((token + "   ").AsSpan()))).ToArray();
+
+    public string WriteGeneratedSamples(NormalMapPage page)
+    {
+        // Reuse the canonical writer for all metadata, ordering and line endings.
+        string template = Write(page, string.Empty, Array.Empty<string>());
+        var values = new int[page.DeltaLevels.Count + 1][];
+        values[0] = page.DownsampledSamples;
+        for (int i = 1; i < values.Length; i++) values[i] = page.DeltaLevels[i - 1].QuantizedSamples;
+        var formatted = new string?[values.Length];
+        int length = template.Length;
+        for (int i = 0; i < values.Length; i++)
+        {
+            var map = values[i];
+            if (i == 0 || map.AsSpan().IndexOfAnyExceptInRange(0, 255) >= 0)
+            {
+                formatted[i] = string.Join(" ", map);
+                length = checked(length + formatted[i]!.Length);
+                continue;
+            }
+            long chars = Math.Max(0, map.Length - 1);
+            foreach (int value in map) chars += ByteTokens[value].Length;
+            length = checked(length + (int)chars);
+        }
+        return string.Create(length, (template, values, formatted), static (output, data) =>
+        {
+            int from = 0, pos = 0;
+            for (int i = 0; i < data.values.Length; i++)
+            {
+                int at = data.template.IndexOf("</map>", i == 0 ? from : from + 6, StringComparison.Ordinal);
+                var prefix = data.template.AsSpan(from, at - from);
+                prefix.CopyTo(output[pos..]); pos += prefix.Length;
+                from = at;
+                if (data.formatted[i] is string text)
+                {
+                    text.AsSpan().CopyTo(output[pos..]); pos += text.Length;
+                    continue;
+                }
+                int[] map = data.values[i];
+                for (int j = 0; j < map.Length; j++)
+                {
+                    int value = map[j];
+                    // The closing tag provides four spare characters even for the
+                    // last value. The next token or tag overwrites the extra spaces.
+                    System.Runtime.InteropServices.MemoryMarshal.Write(
+                        System.Runtime.InteropServices.MemoryMarshal.AsBytes(output.Slice(pos, 4)), in PackedTokens[value]);
+                    pos += ByteTokens[value].Length + 1;
+                }
+                if (map.Length != 0) pos--;
+            }
+            data.template.AsSpan(from).CopyTo(output[pos..]);
+        });
+    }
+
     public string Write(NormalMapPage page, string downsampledMap, IReadOnlyList<string> deltaMaps)
     {
         var sb = new StringBuilder();

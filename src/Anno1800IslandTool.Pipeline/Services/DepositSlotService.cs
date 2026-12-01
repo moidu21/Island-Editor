@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Xml.Linq;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
@@ -6,17 +6,18 @@ using Anno1800IslandTool.Pipeline.Editing;
 
 namespace Anno1800IslandTool.Pipeline.Services;
 
-public enum DepositKind { Clay, Oil }
+public enum DepositKind { Clay, Oil, Gas }
 public sealed record DepositPlacement(DepositKind Kind, Float3 Position);
 
 /// <summary>Native single-point resource slots. The session decides which random slots are activated.</summary>
 public static class DepositSlotService
 {
-    public static bool IsDepositGuid(string guid) => guid is "100417" or "100849" or "101061" or "101062" or "102498";
+    public static bool IsDepositGuid(string guid) => guid is "100417" or "100849" or "101061" or "101062" or "102498" or "112691" or "113750";
     public static string GuidFor(DepositKind kind) => kind switch
     {
         DepositKind.Clay => "100417",
         DepositKind.Oil => "100849",
+        DepositKind.Gas => "112691",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
@@ -27,6 +28,8 @@ public static class DepositSlotService
         var resolved = placements.Select(p =>
         {
             _ = GuidFor(p.Kind);
+            if(p.Kind==DepositKind.Gas && Anno1800IslandTool.Pipeline.Export.RandomIslandIntegration.DetectRegion(project)!="Arctic")
+                throw new ArgumentException("Les gisements de gaz nécessitent une île du biome Arctique.");
             _ = MineSlotService.TerrainPoint(project,p.Position.X,p.Position.Z);
             var point = sampleTerrain?.Invoke(p.Position.X,p.Position.Z) ?? MineSlotService.TerrainPoint(project,p.Position.X,p.Position.Z);
             if (!float.IsFinite(point.Y) || point.Y <= 0)
@@ -52,7 +55,7 @@ public static class DepositSlotService
         {
             while (used.Contains(next)) next++;
             var id = next++; used.Add(id);
-            var file = p.Kind == DepositKind.Clay ? "Clay.xml" : "Oil.xml";
+            var file = p.Kind switch {DepositKind.Clay=>"Clay.xml",DepositKind.Oil=>"Oil.xml",DepositKind.Gas=>"Gas.xml",_=>throw new ArgumentOutOfRangeException()};
             using var stream = typeof(DepositSlotService).Assembly.GetManifestResourceStream("Anno1800IslandTool.Pipeline.Resources.Mines."+file)
                 ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Modèle de puits absent."));
             var obj = XElement.Load(stream);

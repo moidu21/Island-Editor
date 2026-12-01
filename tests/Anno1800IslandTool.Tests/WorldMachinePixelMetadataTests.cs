@@ -3,21 +3,47 @@ using Xunit;
 namespace Anno1800IslandTool.Tests;
 public class WorldMachinePixelMetadataTests
 {
-    private static WorldMachineImage Image(int biome=0,int size=768)
+    internal static WorldMachineImage Image(int biome=0,int size=768,int seaLevel=20)
     {
         var image=new WorldMachineImage(12,4,new byte[12*4*4]);
         for(int i=0;i<image.Rgba.Length;i+=4){image.Rgba[i]=255;image.Rgba[i+3]=255;}
         foreach(int y in new[]{0,3}) {
             int p=y*12*4;image.Rgba[p]=17;image.Rgba[p+1]=42;image.Rgba[p+2]=(byte)(30+60*biome);
-            Header(image,y,biome,size);
+            Header(image,y,biome,size,seaLevel);
         }
         return image;
     }
-    private static void Header(WorldMachineImage image,int row,int biome,int size)
+    private static void Header(WorldMachineImage image,int row,int biome,int size,int seaLevel=20)
     {
-        byte[] bytes=[65,78,78,79,1,(byte)biome,(byte)(size>>8),(byte)size,20,140,1,0];
+        byte[] bytes=[65,78,78,79,1,(byte)biome,(byte)(size>>8),(byte)size,(byte)seaLevel,140,1,0];
         bytes[11]=(byte)(bytes.Take(11).Sum(b=>(int)b)%256);
         for(int i=0;i<24;i++)image.Rgba[(row*image.Width+1+i/3)*4+i%3]=(byte)((i%2==0?bytes[i/2]>>4:bytes[i/2]&15)*16+8);
+    }
+    [Theory][InlineData(17)][InlineData(20)][InlineData(25)][InlineData(120)]
+    public void GlobalSeaLevelReachesPackageSamplerAndSavedState(int sea)
+    {
+        var root=Path.Combine(Path.GetTempPath(),"wm-sea-"+Guid.NewGuid());Directory.CreateDirectory(root);
+        try{
+            var glb=Path.Combine(root,"island.glb");File.WriteAllBytes(glb,WorldMachinePreparationTests.Raw(192));
+            File.WriteAllBytes(Path.Combine(root,"island_weights.png"),Image(0,192,sea).WriteRgb());
+            var package=WorldMachinePackage.Read(WorldMachinePreparation.PrepareIfNeeded(glb));
+            Assert.Equal(sea,package.SeaLevel);Assert.Equal(192,package.Size);
+            Assert.True(new WorldMachineSampler(package).Sample(192,0,out _,out _,out float height));Assert.Equal(50-sea,height,3);
+            // The mesh fixture is triangular; the optional relief supplies the full square.
+            File.WriteAllBytes(Path.Combine(root,"island_relief.png"),WorldMachineReliefTests.Png([0,7111,2844,8000],2,0));
+            package=WorldMachinePackage.Read(WorldMachinePreparation.PrepareIfNeeded(glb));
+            var baked=WorldMachineImport.Bake(package,[1,2,3],[0,1,2,3]);
+            var project=new Anno1800IslandTool.Core.Models.IslandProject();WorldMachineImport.SaveSource(project,package,baked.State);
+            var saved=System.Text.Json.JsonSerializer.Deserialize<Anno1800IslandTool.Core.Models.WorldMachineImportState>(project.GeneratedBinaryFileReplacements[WorldMachineImport.StatePath])!;Assert.Equal(sea,saved.SeaLevel);
+            using var manifest=System.Text.Json.JsonDocument.Parse(package.Files["island.anno.json"]);Assert.Equal(sea,manifest.RootElement.GetProperty("seaLevel").GetSingle());
+        }finally{Directory.Delete(root,true);}
+    }
+    [Theory][InlineData(16)][InlineData(121)]
+    public void UnsupportedGlobalSeaLevelIsRejected(int sea)=>Assert.Throws<InvalidDataException>(()=>WorldMachinePixelMetadata.Read(Image(0,768,sea)));
+    [Fact] public void ContradictorySeaLevelsAndRecognizedDamagedHeaderAreRejected()
+    {
+        var image=Image();Header(image,3,0,768,25);Assert.Throws<InvalidDataException>(()=>WorldMachinePixelMetadata.Read(image));
+        image=Image();image.Rgba[(1+23/3)*4+23%3]^=16;Assert.Throws<InvalidDataException>(()=>WorldMachinePixelMetadata.Read(image));
     }
     [Theory]
     [InlineData(0,192)][InlineData(1,320)][InlineData(2,384)][InlineData(3,768)][InlineData(0,2040)]
@@ -52,8 +78,8 @@ public class WorldMachinePixelMetadataTests
         Assert.Null(WorldMachinePixelMetadata.Read(image));
     }
     [Theory]
-    [InlineData("Belle Île_du_Nord_weights.PNG","Belle Île_du_Nord")]
-    [InlineData("Ile_weights_weights.png","Ile_weights")]
+    [InlineData("Belle Île_du_Nord_weights.PNG","belle île_du_nord")]
+    [InlineData("Ile_weights_weights.png","ile_weights")]
     public void NamesPreserveSpacesAccentsAndEarlierSuffixes(string file,string expected)
         =>Assert.Equal(expected,WorldMachinePixelMetadata.NameFromWeights(file));
 
@@ -75,3 +101,5 @@ public class WorldMachinePixelMetadataTests
         } finally {Directory.Delete(folder,true);}
     }
 }
+
+

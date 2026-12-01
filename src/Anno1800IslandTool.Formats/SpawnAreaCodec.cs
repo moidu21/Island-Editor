@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Xml.Linq;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
@@ -30,10 +30,10 @@ public static class SpawnAreaCodec
             for (int i = 0; i + 1 < rects.Length; i += 2)
             {
                 int id = N(rects[i].Value); seen.Add(id); var b = Numbers(rects[i + 1].Value);
-                if (b.Length != 4) throw new FormatException("Rectangle d’apparition invalide.");
+                if (b.Length != 4) throw new FormatException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Rectangle d’apparition invalide."));
                 result.Add(new() { CategoryId = category, AreaId = id, GridWidth = width, GridHeight = height,
                     Bounds = new RectI(b[0], b[1], b[2], b[3]), Cells = cells.GetValueOrDefault(id) ?? [],
-                    Position = new Float3((b[0] + b[2]) / 2f, 0, (b[1] + b[3]) / 2f), Tag = $"Catégorie {category} · zone {id}" });
+                    Position = new Float3((b[0] + b[2]) / 2f, 0, (b[1] + b[3]) / 2f), Tag = Anno1800IslandTool.Core.Localization.TextCatalog.F($"Catégorie {category} · zone {id}") });
             }
             foreach (var pair in cells.Where(p => !seen.Contains(p.Key)))
             {
@@ -41,7 +41,7 @@ public static class SpawnAreaCodec
                 if (valid.Length == 0 || width <= 0) continue;
                 var b = new RectI(valid.Min(c => c % width), valid.Min(c => c / width), valid.Max(c => c % width)+1, valid.Max(c => c / width)+1);
                 result.Add(new() { CategoryId=category, AreaId=pair.Key, GridWidth=width, GridHeight=height, Bounds=b, Cells=valid,
-                    Position=new Float3((b.Left+b.Right)/2f,0,(b.Top+b.Bottom)/2f), Tag=$"Catégorie {category} · zone {pair.Key}" });
+                    Position=new Float3((b.Left+b.Right)/2f,0,(b.Top+b.Bottom)/2f), Tag=Anno1800IslandTool.Core.Localization.TextCatalog.F($"Catégorie {category} · zone {pair.Key}") });
             }
         }
         return result;
@@ -68,7 +68,7 @@ public static class SpawnAreaCodec
                 var membership = a.Cells;
                 if (a.GridWidth != width || a.GridHeight != height)
                 {
-                    if (a.GridWidth <= 0) throw new InvalidOperationException("Grille d’apparition invalide.");
+                    if (a.GridWidth <= 0) throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Grille d’apparition invalide."));
                     b = new RectI(Math.Clamp(b.Left, 0, width), Math.Clamp(b.Top, 0, height), Math.Clamp(b.Right, 0, width), Math.Clamp(b.Bottom, 0, height));
                     membership = a.Cells.Where(i => i % a.GridWidth < width && i / a.GridWidth < height).Select(i => i / a.GridWidth * width + i % a.GridWidth).ToArray();
                     if (b.Right <= b.Left || b.Bottom <= b.Top) continue;

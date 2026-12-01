@@ -1,21 +1,25 @@
 param(
     [string]$ArchiveDirectory = 'H:\anno 1800\archive',
-    [string]$Version = '46.187',
+    [string]$Version = ([xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw)).Project.PropertyGroup[0].InformationalVersion,
     [switch]$SkipPublish
 )
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^\d+\.\d+$') { throw 'Numéro de version invalide.' }
 
 $projectRoot = [IO.Path]::GetFullPath($PSScriptRoot)
-$publishDirectory = Join-Path $projectRoot "publish\v$Version-win-x64"
+$publishDirectory = Join-Path $projectRoot "publish\v$Version-win-x64-shared"
 $archiveRoot = [IO.Path]::GetFullPath($ArchiveDirectory)
 New-Item -ItemType Directory -Force -Path $publishDirectory, $archiveRoot | Out-Null
 
 if (-not $SkipPublish) {
-    & dotnet publish (Join-Path $projectRoot 'src\Anno1800IslandTool.UI\Anno1800IslandTool.UI.csproj') -c Release -r win-x64 --self-contained true -p:Platform=x64 -o $publishDirectory -v quiet -clp:ErrorsOnly
+    & dotnet publish (Join-Path $projectRoot 'src\Anno1800IslandTool.UI\Anno1800IslandTool.UI.csproj') -c Release -r win-x64 --self-contained false -p:Platform=x64 -o $publishDirectory -v quiet -clp:ErrorsOnly
     if ($LASTEXITCODE -ne 0) { throw 'Compilation échouée : aucune archive créée.' }
 }
 
+if (!(Test-Path -LiteralPath (Join-Path $publishDirectory 'nethost.dll')) -or
+    (Test-Path -LiteralPath (Join-Path $publishDirectory 'coreclr.dll'))) {
+    throw 'Publiez la version avec runtime partagé dans un dossier vide avant de créer cette archive.'
+}
 $sourceZip = Join-Path $archiveRoot "sources_$Version.zip"
 $programZip = Join-Path $archiveRoot "programme_$Version.zip"
 Add-Type -AssemblyName System.IO.Compression
@@ -32,6 +36,7 @@ function Write-Archive([string]$Destination, [string]$BaseDirectory, $Files) {
 }
 
 $sourceFiles = @(
+    Get-Item -LiteralPath (Join-Path $projectRoot 'Template_Iles_Anno_1800.tmd'), (Join-Path $projectRoot 'WorldMachineEmptyBase.zip')
     Get-ChildItem -LiteralPath $projectRoot -File | Where-Object { $_.Extension -in '.sln', '.slnLaunch', '.props', '.json', '.md', '.txt', '.bat', '.ps1' -and $_.Name -notmatch '\.(deps|runtimeconfig)\.json$' }
     $ignoreFile = Join-Path $projectRoot '.gitignore'
     if (Test-Path -LiteralPath $ignoreFile) { Get-Item -LiteralPath $ignoreFile -Force }

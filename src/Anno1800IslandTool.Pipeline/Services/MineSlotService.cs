@@ -26,6 +26,20 @@ public static class MineSlotService
         var mountain = TerrainPoint(project, entrance.X + MathF.Sin(angle) * distance, entrance.Z + MathF.Cos(angle) * distance);
         return new(asset, entrance, mountain);
     }
+    // Offsets describe the lower model envelope after its placement rotation.
+    // Sink the mountain piece into the slope; do not lift it above the highest
+    // terrain sample as we would for a free-standing building foundation.
+    public static Float3 AttachMountain(Float3 anchor, IEnumerable<Float3> offsets, Func<double,double,Float3> sampleTerrain)
+    {
+        float height=float.PositiveInfinity;
+        foreach(var offset in offsets)
+        {
+            var ground=sampleTerrain(anchor.X+offset.X,anchor.Z+offset.Z);
+            if(!float.IsFinite(ground.Y)||!float.IsFinite(offset.Y))throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Hauteur de terrain invalide pour placer la mine."));
+            height=Math.Min(height,ground.Y-offset.Y);
+        }
+        return anchor with {Y=float.IsPositiveInfinity(height)?sampleTerrain(anchor.X,anchor.Z).Y:height};
+    }
     private static Stream Resource(string file) => typeof(MineSlotService).Assembly.GetManifestResourceStream(
         "Anno1800IslandTool.Pipeline.Resources.Mines." + file)
         ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Ressource de mine absente : ") + file);
@@ -65,7 +79,7 @@ public static class MineSlotService
         if (placements.Count == 0) return Array.Empty<long>();
         foreach (var placement in placements) Validate(project, placement);
         // Build everything in a separate document before changing the project.
-        var document = XDocument.Parse(project.RawContent.GameDataText ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("GameData absent.")));
+        var document = NativeGameDataXml.Parse(project.RawContent.GameDataText ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("GameData absent.")));
         XElement Container(string type) => document.Descendants(type).Elements("objects").FirstOrDefault()
             ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Le conteneur {type}/objects est absent du GameData."));
         var used = document.Descendants("ID").Select(e => long.TryParse(e.Value, out var id) ? id : 0)
@@ -99,7 +113,7 @@ public static class MineSlotService
             roots.Add(new(){ObjectId=mineId,ObjectGuid=placement.Asset.Guid,Position=a});
             roots.Add(new(){ObjectId=workId,ObjectGuid=placement.Asset.WorkAreaGuid,Position=b});
         }
-        var text=document.ToString(SaveOptions.DisableFormatting);
+        var text=NativeGameDataXml.Write(document);
         project.RawContent.GameDataText=text;
         project.Root.SlotObjects.AddRange(roots);
         new ProjectTextRegenerator().RegenerateRootText(project);
@@ -121,7 +135,7 @@ public static class MineSlotService
     }
     public static string RestoreGeneratedSequences(string text)
     {
-        var doc = XDocument.Parse(text); bool changed = false;
+        var doc = NativeGameDataXml.Parse(text); bool changed = false;
         var guids = Catalog.SelectMany(a => new[] { a.Guid, a.WorkAreaGuid }).Append("100419").ToHashSet();
         foreach (var obj in doc.Descendants("objects").Elements())
         {
@@ -131,7 +145,7 @@ public static class MineSlotService
             foreach (var name in new[] { "CurrentSequenceID", "IdleSequenceID" })
                 if (sequence.Element(name) is null) { sequence.SetElementValue(name, "1000"); changed = true; }
         }
-        return changed ? doc.ToString(SaveOptions.DisableFormatting) : text;
+        return changed ? NativeGameDataXml.Write(doc) : text;
     }
 
     // Native classic mines are a group of entrance + mountain + cave, with
@@ -140,7 +154,7 @@ public static class MineSlotService
     public static int RepairGeneratedSlots(IslandProject project)
     {
         if (string.IsNullOrWhiteSpace(project.RawContent.GameDataText)) return 0;
-        var doc = XDocument.Parse(project.RawContent.GameDataText);
+        var doc = NativeGameDataXml.Parse(project.RawContent.GameDataText);
         var objects = doc.Descendants("objects").Elements().Where(o => o.Element("ID") != null)
             .ToDictionary(o => o.Element("ID")!.Value);
         var used = objects.Keys.Select(s => long.TryParse(s, out var id) ? id : 0)
@@ -207,7 +221,7 @@ public static class MineSlotService
         }
         if (repaired == 0) return 0;
         project.Root.SlotObjects.AddRange(roots);
-        project.RawContent.GameDataText = doc.ToString(SaveOptions.DisableFormatting);
+        project.RawContent.GameDataText = NativeGameDataXml.Write(doc);
         // Do not reload GameData here: callers may hold validated height edits
         // which have not yet been serialized by RegenerateGameDataText.
         project.IsModified = true;

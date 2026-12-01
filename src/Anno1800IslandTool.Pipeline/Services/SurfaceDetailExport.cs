@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Anno1800IslandTool.Core.Localization;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -45,10 +46,10 @@ public static class SurfaceDetailExport
         {
             var setPath="data/config/engine/material_sets/island_surface_"+state.Key+".xml";
             files[setPath]=Encoding.UTF8.GetBytes(new MaterialSetWriter().WritePreserving(set,state.OriginalSetText));
-            if(string.IsNullOrWhiteSpace(project.Rd3dFilePath)||!files.TryGetValue(project.Rd3dFilePath,out var rdBytes))throw new InvalidDataException("RD3D export missing");
+            if(string.IsNullOrWhiteSpace(project.Rd3dFilePath)||!files.TryGetValue(project.Rd3dFilePath,out var rdBytes))throw new InvalidDataException(TextCatalog.T("RD3D export missing"));
             var rd=XDocument.Parse(Encoding.UTF8.GetString(rdBytes));
             var tag=rd.Descendants("MaterialSetFileName").FirstOrDefault();
-            if(tag is null)(rd.Descendants("Terrain").FirstOrDefault()??throw new InvalidDataException("Terrain missing")).Add(new XElement("MaterialSetFileName",setPath));else tag.Value=setPath;
+            if(tag is null)(rd.Descendants("Terrain").FirstOrDefault()??throw new InvalidDataException(TextCatalog.T("Terrain missing"))).Add(new XElement("MaterialSetFileName",setPath));else tag.Value=setPath;
             files[project.Rd3dFilePath]=Encoding.UTF8.GetBytes(rd.Root!.ToString());
         }
         foreach(var pair in state.Files.Where(p=>prefixes.Any(prefix=>p.Key.StartsWith(prefix,StringComparison.Ordinal))))

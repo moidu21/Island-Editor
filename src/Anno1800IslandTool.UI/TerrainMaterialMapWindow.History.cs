@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Core.Terrain;
+using Anno1800IslandTool.Core.Terrain;
 
 namespace Anno1800IslandTool.UI;
 
@@ -82,6 +82,7 @@ public partial class TerrainMaterialMapWindow
     {
         var clone = new TerrainMaterialEditState
         {
+            NativeMaterialBlending = source.NativeMaterialBlending,
             TotalPaintOperations = source.TotalPaintOperations,
             TotalCellsChanged = source.TotalCellsChanged,
             TotalBlocksChanged = source.TotalBlocksChanged,

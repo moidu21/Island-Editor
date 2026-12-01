@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text.Json;
+using System.Xml.Linq;
+using Anno1800IslandTool.Pipeline.Export;
 
 namespace Anno1800IslandTool.Pipeline.Services;
 
@@ -81,6 +83,12 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
                 (!relative.Contains('/')&&Path.GetFileNameWithoutExtension(relative).Equals(name,StringComparison.OrdinalIgnoreCase))))continue;
             var target=GameIslandCatalog.SafePath(decoded,relative);Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(file,target);
         }
+        var randomSettings=Path.Combine(source,Anno1800IslandTool.Pipeline.Export.RandomIslandIntegration.SettingsPath);
+        if(File.Exists(randomSettings))
+        {
+            var target=Path.Combine(decoded,Anno1800IslandTool.Pipeline.Export.RandomIslandIntegration.SettingsPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(randomSettings,target,true);
+        }
         var wmSource=Path.Combine(source,WorldMachineImport.Root);
         if(Directory.Exists(wmSource))CopyTree(wmSource,Path.Combine(decoded,WorldMachineImport.Root));
         var surfaceManifest=Path.Combine(source,SurfaceDetailExport.Manifest);
@@ -129,7 +137,7 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
         }
     }
 
-    public async Task<string> EncodeAsync(string interpretedZip, string work, IProgress<string>? progress, CancellationToken token)
+    public async Task<string> EncodeAsync(string interpretedZip, string work, IProgress<string>? progress, CancellationToken token, string? gameFolder = null, string? authorName = null, string? existingModRoot = null)
     {
         var input=Path.Combine(work,"input"); ExtractInterpretedArchive(interpretedZip,input);
         var rd3ds=Directory.GetFiles(input,"rd3d.xml",SearchOption.AllDirectories);
@@ -137,10 +145,47 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
         var bundle=Path.GetDirectoryName(rd3ds[0])!; var name=Path.GetFileName(bundle);var root=Path.GetDirectoryName(bundle)!;
         var info=Path.Combine(root,name+".xml");var game=Path.Combine(bundle,"gamedata.xml");
         if(!File.Exists(info)||!File.Exists(game))throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Root ou GameData absent de l’île interprétée."));
-        var output=Path.Combine(work,"compiled",name); Directory.CreateDirectory(output);
-        await ConvertAsync([info],"a7minfo","a7minfo",progress,token);
-        File.Copy(Path.ChangeExtension(info,"a7minfo"),Path.Combine(output,name+".a7minfo"));
+        var exportSettingsPath=Path.Combine(root,Anno1800IslandTool.Pipeline.Export.RandomIslandIntegration.SettingsPath);
+        var exportSettings=File.Exists(exportSettingsPath)?JsonSerializer.Deserialize<Anno1800IslandTool.Core.Models.RandomIslandSettings>(File.ReadAllText(exportSettingsPath)):null;
         var rootDefinition = new Anno1800IslandTool.Formats.Readers.IslandRootReader().Read(File.ReadAllText(info));
+        bool sharedPool = exportSettings?.Enabled == true && IslandTemplatePools.UsesSharedPool(rootDefinition.MapSize, exportSettings);
+        var randomAssets = GameIslandCatalog.SafePath(root, RandomIslandIntegration.AssetsPath);
+        XDocument? assets = null;
+        XElement? island = null;
+        bool passageLarge = false;
+        if (File.Exists(randomAssets) && (sharedPool || exportSettings is { Enabled: true, CustomSession: null }))
+        {
+            assets = XDocument.Load(randomAssets);
+            string guid = exportSettings!.Guid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            island = assets.Descendants("RandomIsland").Single(r => r.Parent?.Element("Standard")?.Element("GUID")?.Value == guid);
+            if (!sharedPool && rootDefinition.MapSize != 768 && RandomIslandIntegration.IsEditorVanillaRegistration(island, guid))
+            {
+                var rect = rootDefinition.ActiveMapRect;
+                RandomIslandIntegration.SetVanillaPool(island, exportSettings.Region, Math.Max(rect.Right - rect.Left, rect.Bottom - rect.Top));
+            }
+            passageLarge = !sharedPool && exportSettings.CustomSession == null && RandomIslandIntegration.IsPassageLarge(island);
+        }
+        var originalInfo = XElement.Load(info, LoadOptions.PreserveWhitespace);
+        string? mapPath = null;
+        string? materialName = null;
+        XElement? previous = null;
+        if (sharedPool || passageLarge)
+        {
+            if (existingModRoot != null) previous = IslandTemplatePools.Registration(existingModRoot, exportSettings!.Guid);
+            string authoredPath = originalInfo.Descendants("SourceMap").Single().Value.Trim().Replace('\\','/');
+            mapPath = IslandTemplatePools.CompiledPath(CompiledIslandLayout.ResolveDestination(authoredPath, name), exportSettings!, previous);
+            if (mapPath.Equals(IslandTemplatePools.MapPath(mapPath, exportSettings.Guid), StringComparison.OrdinalIgnoreCase))
+                materialName = Path.GetFileName(Path.GetDirectoryName(mapPath));
+            if (sharedPool) IslandTemplatePools.PrepareNativeBounds(originalInfo, rootDefinition);
+        }
+        var layout = CompiledIslandLayout.Prepare(root, info, rd3ds[0], originalInfo, mapPath, materialName);
+        var exportAuthor = CompiledModInfo.ResolveAuthor(authorName, layout.IslandDirectory);
+        int? poolGuid = sharedPool || passageLarge ? (exportSettings!.CustomSession?.Guid ?? exportSettings.Guid) : null;
+        var modInfo = Anno1800IslandTool.Pipeline.Export.CompiledModInfo.Create(exportAuthor,exportSettings?.CustomSession is not null,poolGuid);
+        var compiledRoot=Path.Combine(work,"compiled");
+        var output=GameIslandCatalog.SafePath(compiledRoot,layout.IslandDirectory); Directory.CreateDirectory(output);
+        await ConvertAsync([info],"a7minfo","a7minfo",progress,token);
+        File.Copy(Path.ChangeExtension(info,"a7minfo"),Path.Combine(output,layout.IslandName+".a7minfo"));
         var rdDocument = System.Xml.Linq.XDocument.Load(rd3ds[0]);
         if (IslandGridSynchronization.SynchronizeActiveMap(rdDocument, rootDefinition) | GlobalTintPaddingRepair.Apply(rdDocument) | TerrainTexturePageLayout.Normalize(rdDocument))
             File.WriteAllText(rd3ds[0], rdDocument.Root!.ToString());
@@ -154,8 +199,8 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
         var native=Path.Combine(root,"_anno1800islandtool","native-a7m");if(Directory.Exists(native))CopyTree(native,pack);
         foreach(var component in new[]{"rd3d.data","gamedata.data"})File.Copy(Path.Combine(bundle,component),Path.Combine(pack,component),true);
         var packArgs=new List<string>{"pack","-v","2","-f"};packArgs.AddRange(Directory.GetFileSystemEntries(pack).Select(Path.GetFileName)!);
-        packArgs.AddRange(["-r","-o",Path.Combine(output,name+".a7m"),"-y","-n"]);await process.RdaAsync(pack,packArgs,token);
-        if(!File.Exists(Path.Combine(output,name+".a7m")))throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("A7M non produit."));
+        packArgs.AddRange(["-r","-o",Path.Combine(output,layout.IslandName+".a7m"),"-y","-n"]);await process.RdaAsync(pack,packArgs,token);
+        if(!File.Exists(Path.Combine(output,layout.IslandName+".a7m")))throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("A7M non produit."));
         var meshes=Directory.GetFiles(root,"*.xml",SearchOption.AllDirectories).Where(p=>p.Replace('\\','/').Contains("/meshes/",StringComparison.OrdinalIgnoreCase)).ToArray();
         var normals=Directory.GetFiles(root,"*.xml",SearchOption.AllDirectories).Where(p=>p.Replace('\\','/').Contains("/normalmaps/",StringComparison.OrdinalIgnoreCase)).ToArray();
         await ConvertAsync(meshes,"tmc","tmc",progress,token);
@@ -163,22 +208,70 @@ public sealed class NativeIslandConverter(IslandTools tools, IslandToolProcess p
         foreach(var file in Directory.GetFiles(root,"*",SearchOption.AllDirectories))
         {
             var rel=Path.GetRelativePath(root,file).Replace('\\','/');
-            if(rel.StartsWith("_anno1800islandtool/",StringComparison.OrdinalIgnoreCase)||SurfaceDetailExport.IsOwned(rel))continue;
+            if(rel.StartsWith("_anno1800islandtool/",StringComparison.OrdinalIgnoreCase)||SurfaceDetailExport.IsOwned(rel)||rel.StartsWith(WorldMachineImport.Root,StringComparison.OrdinalIgnoreCase))continue;
             var ext=Path.GetExtension(file).ToLowerInvariant();
             if(ext is not (".tmc" or ".ctt" or ".dds" or ".png" or ".a7me" or ".prp"))continue;
             var target=GameIslandCatalog.SafePath(output,rel);Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(file,target,true);
         }
-        SurfaceDetailExport.CopyAssets(root,Path.Combine(work,"compiled"),forGame:true);
-        var wmSource=Path.Combine(root,WorldMachineImport.Root);
-        if(Directory.Exists(wmSource))CopyTree(wmSource,Path.Combine(output,WorldMachineImport.Root));
-        var surfaceManifest=Path.Combine(root,SurfaceDetailExport.Manifest);
-        if(File.Exists(surfaceManifest)){var destination=Path.Combine(output,SurfaceDetailExport.Manifest);Directory.CreateDirectory(Path.GetDirectoryName(destination)!);File.Copy(surfaceManifest,destination,true);}
-        foreach(var nameHelper in new[]{"addtoasset.xml","formaptemplate.xml","formaptemplate_filedb.xml"})
-        { var helper=Directory.GetFiles(input,nameHelper,SearchOption.AllDirectories).FirstOrDefault();if(helper is not null)File.Copy(helper,Path.Combine(work,"compiled",nameHelper)); }
+        SurfaceDetailExport.CopyAssets(root,compiledRoot,forGame:true);
+        layout.WriteMaterialPair(compiledRoot);
+        File.WriteAllText(Path.Combine(compiledRoot,"modinfo.json"),modInfo,new System.Text.UTF8Encoding(false));
+        if(File.Exists(randomAssets))
+        {
+            var destination=GameIslandCatalog.SafePath(compiledRoot,Anno1800IslandTool.Pipeline.Export.RandomIslandIntegration.AssetsPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            if (assets != null)
+            {
+                if (sharedPool || passageLarge)
+                    island.SetElementValue("FilePath", layout.IslandDirectory + "/" + layout.IslandName + ".a7m");
+                if (sharedPool)
+                    island.SetElementValue("AllowedIslandTemplateLabel", IslandTemplatePools.SharedLabel);
+                // Old interpreted projects can embed these generated patches alongside the registration.
+                if (exportSettings.CustomSession == null)
+                    assets.Root!.Elements("ModOp").Where(op =>
+                        XNode.DeepEquals(op, RandomIslandIntegration.ExtendedSizePatch()) ||
+                        (!passageLarge && XNode.DeepEquals(op, RandomIslandIntegration.PassageResourcePatch())) ||
+                        XNode.DeepEquals(op, RandomIslandIntegration.ArcticResourcePatch())).Remove();
+                if (passageLarge)
+                {
+                    RandomIslandIntegration.AddPassageResources(assets.Root!, island, rootDefinition.MapSize);
+                    PassageMapPool.Register(assets.Root!);
+                }
+                assets.Save(destination);
+            }
+            else File.Copy(randomAssets,destination,true);
+        }
         var integrationNotes=Directory.GetFiles(input,"integration.txt",SearchOption.AllDirectories)
             .FirstOrDefault(p=>p.Replace('\\','/').EndsWith("/_anno1800islandtool/integration.txt",StringComparison.OrdinalIgnoreCase));
         if(integrationNotes is not null)File.Copy(integrationNotes,Path.Combine(work,"compiled","integration.txt"));
-        token.ThrowIfCancellationRequested();var zip=Path.Combine(work,name+"__compiled.zip");ZipFile.CreateFromDirectory(Path.Combine(work,"compiled"),zip,CompressionLevel.Fastest,false);return zip;
+        if (passageLarge)
+        {
+            var folder = string.IsNullOrWhiteSpace(gameFolder) ? RdaGameResources.SavedGameFolder() : gameFolder;
+            if (string.IsNullOrWhiteSpace(folder)) throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Choisissez le dossier du jeu pour ajouter une grande île au Passage."));
+            progress?.Report(Anno1800IslandTool.Core.Localization.TextCatalog.T("Préparation de l’emplacement Large dans le Passage…"));
+            await new ArcticPassageExport(tools,process).ApplyAsync(folder,compiledRoot,work,existingModRoot,token);
+        }
+        if (exportSettings is { Enabled: true, CustomSession: not null })
+        {
+            var rect = rootDefinition.ActiveMapRect;
+            int activeSize = Math.Max(rect.Right - rect.Left, rect.Bottom - rect.Top);
+            var folder = gameFolder ?? RdaGameResources.SavedGameFolder() ?? throw new InvalidDataException(global::Anno1800IslandTool.Core.Localization.TextCatalog.T("Choisissez le dossier du jeu pour créer la région personnalisée."));
+            await new RandomMapExport(tools,process).ApplyAsync(exportSettings,activeSize,folder,compiledRoot,work,progress,token,existingModRoot,rootDefinition.MapSize);
+            GameModPayload.Remember(compiledRoot,exportSettings.CustomSession);
+        }
+        Anno1800IslandTool.Pipeline.Export.GameModPayload.CleanGenerated(compiledRoot);
+        if(existingModRoot is not null)
+        {
+            var merged=Path.Combine(work,"merged");
+            Anno1800IslandTool.Pipeline.Export.ExistingModExport.Merge(existingModRoot,compiledRoot,merged);
+            if (sharedPool && previous != null)
+                await new LegacyIslandPoolMaps(tools,process).UpdateAsync(previous,existingModRoot,merged,work,token);
+            Anno1800IslandTool.Pipeline.Export.GameModPayload.CleanLegacyEditorFiles(merged);
+            Anno1800IslandTool.Pipeline.Export.GameModPayload.CleanRuntimeModInfo(merged);
+            token.ThrowIfCancellationRequested();
+            return merged; // The caller commits this staged directory to the selected folder or ZIP.
+        }
+        token.ThrowIfCancellationRequested();var zip=Path.Combine(work,name+"__compiled.zip");Anno1800IslandTool.Pipeline.Export.CompiledModInfo.WriteArchive(compiledRoot,zip,exportAuthor,token,exportSettings?.CustomSession is not null,poolGuid);return zip;
     }
     private static void CopyTree(string source,string destination)
     {

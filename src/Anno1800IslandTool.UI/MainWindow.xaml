@@ -1,8 +1,8 @@
 <Window x:Class="Anno1800IslandTool.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:Anno1800IslandTool.UI"
         xmlns:rendering="clr-namespace:Anno1800IslandTool.UI.Rendering"
-        Title="Anno1800IslandTool 46.191 — Atelier d’île"
+        Title="{x:Static app:AppVersion.Title}"
         Height="980" MinHeight="720"
         Width="1600" MinWidth="1100" WindowState="Maximized"
         WindowStartupLocation="CenterScreen">
@@ -17,12 +17,13 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Grid.ColumnSpan="2" Background="#162636" Padding="16,10">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Left" Margin="0,0,24,0"><TextBlock Text="ATELIER D’ÎLE" Foreground="White" FontWeight="Bold" FontSize="19"/><TextBlock Text="46.191" Foreground="#A9C6D7"/></StackPanel>
+          <StackPanel DockPanel.Dock="Left" Margin="0,0,24,0"><TextBlock Text="ATELIER D’ÎLE" Foreground="White" FontWeight="Bold" FontSize="19"/><TextBlock Text="{x:Static app:AppVersion.Current}" Foreground="#A9C6D7"/></StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="Ouvrir une île" Click="WorkspaceOpenGame"/><Button Content="Ouvrir un ZIP" Click="WorkspaceOpenZip"/><Button x:Name="WorkspaceSaveButton" IsEnabled="False" Content="Enregistrer ZIP" Click="WorkspaceSave"/><Button x:Name="WorkspaceExportButton" IsEnabled="False" Content="Exporter pour le jeu" Click="WorkspaceExport" FontWeight="Bold" Background="#BCE2D0"/></StackPanel>
           <StackPanel VerticalAlignment="Center"><TextBlock x:Name="WorkspaceProjectTitle" Text="Aucune île ouverte" Foreground="White" VerticalAlignment="Center" FontSize="15" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="WorkspaceSaveState" Text="Aucun ZIP enregistré dans cette session" Foreground="#A9C6D7" TextTrimming="CharacterEllipsis"/></StackPanel>
         </DockPanel>
       </Border>
       <Border Grid.Row="1" Background="#233649">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="WorkspaceNavigation" Margin="0,12">
           <TextBlock Text="CRÉER ET MODIFIER" Foreground="#A9C6D7" FontSize="11" Margin="20,10"/>
           <Button IsEnabled="False" Style="{StaticResource Navigation}" Content="Terrain et objets" Tag="terrain" Click="WorkspaceNavigate" ToolTip="Relief, import GLB, côtes, rivières, arbres et ressources"/>
@@ -37,11 +38,38 @@
             <Button Style="{StaticResource Navigation}" Click="ImportWorldMachineFile_Click" ToolTip="Créer une île depuis un GLB et son fichier de poids World Machine.">
               <TextBlock Text="Importer une île World Machine" TextWrapping="Wrap" MaxWidth="138"/>
             </Button>
+            <Button x:Name="WorldMachineDownloadLink" Click="DownloadWorldMachine_Click" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left" Margin="20,4" Padding="0" MinHeight="0" Cursor="Hand">
+              <Button.Style>
+                <Style TargetType="Button">
+                  <Setter Property="Foreground" Value="#A9D9FF"/>
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                        </Border>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                  <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="White"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="White"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter Property="Foreground" Value="#D6EEFF"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#8DABB9"/></Trigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+              <TextBlock Text="télécharger world machine depuis leur site web ?" TextWrapping="Wrap" TextDecorations="Underline" MaxWidth="150"/>
+            </Button>
           </StackPanel>
           <TextBlock x:Name="LanguageSelectorLabel" Text="Langue" Foreground="#A9C6D7" Margin="20,24,20,4"/>
           <ComboBox x:Name="LanguageSelectorComboBox" Margin="20,4" MinHeight="28" SelectionChanged="LanguageSelectorComboBox_SelectionChanged"/>
+          <StackPanel Margin="16,8"><Button x:Name="UserProfileButton" Click="ChangeUserProfile_Click" Content="Utilisateur…"/></StackPanel>
+          <StackPanel Margin="16,0"><Button x:Name="GameFolderButton" Click="ChangeGameFolder_Click" Content="Dossier du jeu…"/></StackPanel>
+          <CheckBox x:Name="AutomaticRecoveryCheckBox" Margin="20,8" Foreground="#A9C6D7" Checked="AutomaticRecoveryChanged" Unchecked="AutomaticRecoveryChanged"><TextBlock x:Name="AutomaticRecoveryLabel" Text="Copie de récupération automatique" TextWrapping="Wrap"/></CheckBox>
           <TextBlock Text="Les outils s’ouvrent ici, dans cet espace de travail." Foreground="#A9C6D7" TextWrapping="Wrap" Margin="20,28,20,8"/>
         </StackPanel>
+        </ScrollViewer>
       </Border>
       <Grid Grid.Row="1" Grid.Column="1" x:Name="WorkspaceSurface">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -50,7 +78,7 @@
         <StackPanel x:Name="WorkspaceWelcome" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="590" Margin="32">
           <TextBlock x:Name="WorkspaceWelcomeTitle" Text="Une île, un espace de travail." FontSize="30" FontWeight="SemiBold" Margin="0,0,0,18"/>
           <TextBlock x:Name="WorkspaceWelcomeHelp" Text="Ouvrez une île du jeu ou votre projet ZIP. Retrouvez ensuite le relief, les matériaux, la végétation et les ressources dans la navigation de gauche." TextWrapping="Wrap" FontSize="16" Foreground="#526575" Margin="0,0,0,24"/>
-          <TextBlock Text="Pour importer World Machine : ouvrez une île de départ, puis Terrain et objets → Projet → Importer World Machine." TextWrapping="Wrap" Foreground="#526575"/>
+          <TextBlock Text="Pour importer World Machine, cliquez sur « Importer une île World Machine » dans la navigation de gauche et sélectionnez le GLB." TextWrapping="Wrap" Foreground="#526575"/>
         </StackPanel>
       </Grid>
     <Grid x:Name="PropertiesPage" Margin="12" Visibility="Collapsed" Grid.Column="1" Grid.Row="1">
@@ -86,7 +114,7 @@
                       ToolTip="v46.5 : décode directement les valeurs, limite les lots et évite les copies texte/binaires inutiles des pages. Décoche pour un compromis vitesse/RAM."
                       VerticalAlignment="Center"/>
             <TextBlock Margin="16,8,0,0"
-                       Text="v46.191"
+                       Text="{x:Static app:AppVersion.Label}"
                        FontWeight="SemiBold"/>
 
         </WrapPanel>
@@ -289,7 +317,7 @@
                               CanUserAddRows="False"
                               SelectionChanged="PagesDataGrid_SelectionChanged">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Famille" Binding="{Binding Family}" Width="120"/>
+                            <DataGridTextColumn Header="Famille" Binding="{Binding Family, Converter={x:Static app:TerrainPageFamilyConverter.Instance}}" Width="155"/>
                             <DataGridTextColumn Header="LOD" Binding="{Binding Lod}" Width="70"/>
                             <DataGridTextColumn Header="X" Binding="{Binding X}" Width="70"/>
                             <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="70"/>
@@ -318,7 +346,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="80"/>
                                 <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="140"/>
-                                <DataGridTextColumn Header="Texture" Binding="{Binding FileName}" Width="260"/>
+                                <DataGridTextColumn Header="Configuration du sol" Binding="{Binding FileName}" Width="260"/>
                                 <DataGridTextColumn Header="GroundType" Binding="{Binding GroundType}" Width="140"/>
                                 <DataGridTextColumn Header="Objet" Binding="{Binding ObjectFileName}" Width="220"/>
                             </DataGrid.Columns>
@@ -573,7 +601,7 @@
 </Grid></Expander>
       <Border x:Name="WorkspaceBusyOverlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="100" Visibility="Collapsed" Background="#99162636">
         <Border Background="White" CornerRadius="8" Padding="30" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <StackPanel><TextBlock Text="Travail en cours" FontSize="22" FontWeight="SemiBold"/><TextBlock Margin="0,12,0,18" Text="L’atelier prépare votre île. Veuillez patienter…" TextWrapping="Wrap"/><ProgressBar IsIndeterminate="True" Height="7"/></StackPanel>
+          <StackPanel><TextBlock x:Name="WorkspaceBusyTitle" Text="Travail en cours" FontSize="22" FontWeight="SemiBold"/><TextBlock Margin="0,12,0,18" Text="L’atelier prépare votre île. Veuillez patienter…" TextWrapping="Wrap"/><ProgressBar IsIndeterminate="True" Height="7"/></StackPanel>
         </Border>
       </Border>
     </Grid>

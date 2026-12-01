@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:rendering="clr-namespace:Anno1800IslandTool.UI.Rendering" x:Class="Anno1800IslandTool.UI.TerrainMaterialMapWindow" Title="Anno1800IslandTool v46.191" Height="1080" Width="1520" WindowStartupLocation="CenterOwner">
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:Anno1800IslandTool.UI" xmlns:rendering="clr-namespace:Anno1800IslandTool.UI.Rendering" x:Class="Anno1800IslandTool.UI.TerrainMaterialMapWindow" Title="{x:Static app:AppVersion.Title}" Height="1080" Width="1520" WindowStartupLocation="CenterOwner">
   <Grid Margin="12">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -23,8 +23,8 @@
           <ColumnDefinition Width="1.4*"/>
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0">
-          <TextBlock Text="Palette terrain (Type=0)" FontWeight="SemiBold" Margin="0,0,0,4"/>
-          <ComboBox x:Name="PaintMaterialComboBox" Height="28" DisplayMemberPath="ComboLabel" SelectionChanged="PaintMaterialComboBox_SelectionChanged"/>
+          <TextBlock Text="Textures de sol" ToolTip="Chaque bloc de la carte partage six identifiants. Les blocs voisins peuvent utiliser d’autres textures." FontWeight="SemiBold" Margin="0,0,0,4"/>
+          <ComboBox x:Name="PaintMaterialComboBox" Height="28" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}" SelectionChanged="PaintMaterialComboBox_SelectionChanged"/>
           <DockPanel Margin="0,8,0,0">
             <Button x:Name="LoadMaterialSetButton" DockPanel.Dock="Left" Width="160" Height="28" Click="LoadMaterialSetButton_Click">Charger materialset...</Button>
             <TextBox x:Name="MaterialSetPathTextBox" Margin="8,0,0,0" Height="28" IsReadOnly="True" VerticalContentAlignment="Center"/>
@@ -76,26 +76,26 @@
           <TextBlock Text="Remplit eau profonde / eau faible / plage / terre basse depuis la heightmap GameData, sans modifier la hauteur." TextWrapping="Wrap"/>
           <DockPanel Margin="0,8,0,0">
             <TextBlock DockPanel.Dock="Left" Width="90" VerticalAlignment="Center" Text="Eau profonde"/>
-            <ComboBox x:Name="DeepWaterMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="DeepWaterMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           <DockPanel Margin="0,4,0,0">
             <TextBlock DockPanel.Dock="Left" Width="90" VerticalAlignment="Center" Text="Eau faible"/>
-            <ComboBox x:Name="ShallowWaterMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="ShallowWaterMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           <DockPanel Margin="0,4,0,0">
             <TextBlock DockPanel.Dock="Left" Width="90" VerticalAlignment="Center" Text="Plage"/>
-            <ComboBox x:Name="BeachMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="BeachMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Margin="12,0,0,0">
           <TextBlock Text="Matériaux de transition" FontWeight="SemiBold" Margin="0,0,0,4"/>
           <DockPanel>
             <TextBlock DockPanel.Dock="Left" Width="90" VerticalAlignment="Center" Text="Terre basse"/>
-            <ComboBox x:Name="LowLandMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="LowLandMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           <DockPanel Margin="0,4,0,0">
             <TextBlock DockPanel.Dock="Left" Width="90" VerticalAlignment="Center" Text="Roche pente"/>
-            <ComboBox x:Name="RockMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="RockMaterialComboBox" Height="26" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           <CheckBox x:Name="CoastPaintRockCheckBox" Content="Peindre la roche sur pentes fortes" Margin="0,8,0,0"/>
           <CheckBox x:Name="CoastBlendCheckBox" Content="Mélanger au lieu de remplacer dominant" Margin="0,4,0,0"/>
@@ -149,11 +149,11 @@
           <TextBlock Text="Classe le relief par pente et courbure locale, sans utiliser son altitude." TextWrapping="Wrap" Margin="0,3,0,6"/>
           <DockPanel>
             <TextBlock DockPanel.Dock="Left" Width="105" Text="Surface plate"/>
-            <ComboBox x:Name="TopologyFlatMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="TopologyFlatMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           <DockPanel Margin="0,4,0,0">
             <TextBlock DockPanel.Dock="Left" Width="105" Text="Pente douce"/>
-            <ComboBox x:Name="TopologyGentleMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="TopologyGentleMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           
         </StackPanel>
@@ -161,15 +161,15 @@
           <TextBlock Text="Matériaux selon la forme" FontWeight="SemiBold" Margin="0,0,0,6"/>
           <DockPanel>
             <TextBlock DockPanel.Dock="Left" Width="90" Text="Pente forte"/>
-            <ComboBox x:Name="TopologySteepMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="TopologySteepMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           <DockPanel Margin="0,4,0,0">
             <TextBlock DockPanel.Dock="Left" Width="90" Text="Crête"/>
-            <ComboBox x:Name="TopologyRidgeMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="TopologyRidgeMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
           <DockPanel Margin="0,4,0,0">
             <TextBlock DockPanel.Dock="Left" Width="90" Text="Creux"/>
-            <ComboBox x:Name="TopologyHollowMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel"/>
+            <ComboBox x:Name="TopologyHollowMaterialComboBox" Height="25" DisplayMemberPath="ComboLabel" ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
         </StackPanel>
         <StackPanel Grid.Column="2" Margin="12,0,0,0">
@@ -193,6 +193,12 @@
         </StackPanel>
         <StackPanel Grid.Column="3" Margin="12,0,0,0">
           <TextBlock x:Name="TopologyProfileTextBlock" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,5"/>
+          <CheckBox x:Name="NaturalGroundCheckBox" Content="Sol naturel aléatoire" IsChecked="True" ToolTip="La graine répartit les matériaux du biome sur les plages, les plaines, les pentes et les montagnes. Les hauteurs et les fonds marins sont conservés."/>
+          <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
+            <TextBlock Text="Graine : " VerticalAlignment="Center"/>
+            <TextBox x:Name="SurfaceSeedTextBox" Text="1" Width="90"/>
+            <Button Content="Autre variante" Click="RandomizeSurfaceSeed_Click" Margin="6,0,0,0"/>
+          </StackPanel>
           <CheckBox x:Name="NativeCellsCheckBox" Content="Cellules multicouches du biome" IsChecked="True" ToolTip="Mélanges calibrés sur les îles d’origine : transitions progressives et variations naturelles. Les choix manuels restent prioritaires."/>
           <CheckBox x:Name="EmergedOnlyCheckBox" Content="Limiter aux terres émergées" IsChecked="True"/>
           <Button Content="Réglages conseillés du biome" Click="ResetTopologyProfileButton_Click" Margin="0,4,0,5"/>
@@ -209,7 +215,7 @@
           
           <DockPanel Margin="0,6,0,0">
             <Button x:Name="PreviewTopologyButton" Width="105" Height="28" Click="PreviewTopologyButton_Click">Prévisualiser</Button>
-            <Button x:Name="ApplyTopologyButton" Margin="6,0,0,0" Height="28" Click="ApplyTopologyButton_Click">Mettre à jour l’image</Button>
+            <Button x:Name="ApplyTopologyButton" Margin="6,0,0,0" Height="28" Click="ApplyTopologyButton_Click">Générer le sol</Button>
           </DockPanel>
           <TextBlock x:Name="TopologyStatusTextBlock" Text="La pente choisit le matériau ; le niveau de l’eau délimite les terres à peindre." TextWrapping="Wrap" Margin="0,6,0,0"/>
         </StackPanel>
@@ -233,7 +239,7 @@
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
               <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="60"/>
-              <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="70"/>
+              <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="145"/>
               <DataGridTextColumn Header="Pixels" Binding="{Binding Count}" Width="90"/>
               <DataGridTextColumn Header="%" Binding="{Binding PercentText}" Width="75"/>
               <DataGridTextColumn Header="Texture / objet" Binding="{Binding Label}" Width="*"/>

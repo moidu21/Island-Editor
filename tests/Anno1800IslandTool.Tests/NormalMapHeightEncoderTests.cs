@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Core.Terrain;
+using Anno1800IslandTool.Core.Terrain;
 using Anno1800IslandTool.Formats.Readers;
 using Anno1800IslandTool.Formats.Writers;
 using Xunit;
@@ -10,6 +10,31 @@ namespace Anno1800IslandTool.Tests;
 
 public class NormalMapHeightEncoderTests
 {
+    [Fact]
+    public void GeneratedXmlMatchesCanonicalWriterForAllByteWidthsAndCustomResiduals()
+    {
+        var page = new NormalMapPage { DownsampledWidth = 2, DownsampledHeight = 1, DownsampledSamples = [0, 65535] };
+        foreach (int[] samples in new int[][] { [], [0], Enumerable.Range(0, 256).Reverse().ToArray(), [99, 100, 9, 0], [127, 65535] })
+            page.DeltaLevels.Add(new QuantizedDeltaLevel { Width = samples.Length, Height = 1, QuantizedSamples = samples });
+        var writer = new NormalMapPageWriter();
+        var expected = writer.Write(page, "0 65535", page.DeltaLevels.Select(d => string.Join(" ", d.QuantizedSamples)).ToArray());
+        Assert.Equal(expected, writer.WriteGeneratedSamples(page));
+    }
+
+    [Fact]
+    public void ConstantLatticeKeepsNativeScaleAndMidpointAcrossRefinements()
+    {
+        var page = Template(0);
+        foreach (var level in page.DeltaLevels) { level.QuantBits = 10; level.ScaleFactor = 128; }
+        var encoded = NormalMapHeightEncoder.Encode(page, (_, _) => -8);
+        foreach (var level in encoded.DeltaLevels)
+        {
+            Assert.Equal(128, level.ScaleFactor);
+            Assert.Equal(level.Width * level.Height, level.QuantizedSamples.Length);
+            Assert.True(level.QuantizedSamples.All(q => q == 512));
+        }
+    }
+
     [Fact]
     public void PreservingWriterKeepsMapClosingTagsAndUnknownFields()
     {

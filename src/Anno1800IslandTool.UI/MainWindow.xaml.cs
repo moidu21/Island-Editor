@@ -1,3 +1,4 @@
+using Anno1800IslandTool.Core.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -62,6 +63,9 @@ public partial class MainWindow : Window
             .First(tab => tab.Visibility == Visibility.Visible);
         Closing += WorkspaceClosing;
         InitializeRecovery();
+        RefreshUserProfileLabel();
+        UiLocalizationManager.LanguageChanged += ProfileLanguageChanged;
+        Closed += (_, _) => UiLocalizationManager.LanguageChanged -= ProfileLanguageChanged;
         _updatingLanguageSelector = true;
         UiLocalizationManager.FillLanguageCombo(LanguageSelectorComboBox);
         _updatingLanguageSelector = false;
@@ -133,7 +137,7 @@ public partial class MainWindow : Window
             };
             var archivePath = dialog.FileName;
             {
-                if (!IslandZipArchive.IsInterpreted(archivePath))
+                if ((IslandZipArchive.IsMod(archivePath) && IslandZipArchive.CompiledChoices(archivePath).Length>0) || !IslandZipArchive.IsInterpreted(archivePath))
                 {
                     Mouse.OverrideCursor = null;
                     var converter = new NativeIslandWindow(archivePath) { Owner = this };
@@ -170,6 +174,7 @@ public partial class MainWindow : Window
 
         _currentProject.ValidationReport = BusyWork.Run(this, () => _validator.Validate(_currentProject));
         RefreshValidationDisplay(_currentProject.ValidationReport);
+        ApplyUserProfile();
         UpdateWorkspaceNavigation();
         WorkspaceProjectTitle.Text = _currentProject.Metadata.IslandInternalName + " · " + _currentProject.Root.MapSize + " × " + _currentProject.Root.MapSize;
         SummaryTextBox.Text = IslandProjectSummary.Build(_currentProject);
@@ -327,7 +332,7 @@ public partial class MainWindow : Window
     {
         if (_currentProject is null)
         {
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucun projet chargé."), "Material map", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucun projet chargé."), TextCatalog.T("Material map"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -335,7 +340,7 @@ public partial class MainWindow : Window
             _currentProject.Rd3d.MaterialMap.Height <= 0 ||
             !_currentProject.Rd3d.MaterialMap.HasAnyData)
         {
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucune MaterialIDs2 / MaterialAlphas2 exploitable n'a été trouvée dans le rd3d.xml."), "Material map", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucune MaterialIDs2 / MaterialAlphas2 exploitable n'a été trouvée dans le rd3d.xml."), TextCatalog.T("Material map"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -362,7 +367,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.ToString(), "Material map", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.ToString(), TextCatalog.T("Material map"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -432,11 +437,11 @@ public partial class MainWindow : Window
             var slots = _slotRows.Select(r => r.ToDefinition()).ToList();
             BusyWork.Run(this, () => _editor.ReplaceSlotObjects(_currentProject, slots));
             RefreshProjectDisplay();
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Slots appliqués au projet."), "Slots", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Slots appliqués au projet."), TextCatalog.T("Emplacements"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Slots", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, TextCatalog.T("Emplacements"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -510,7 +515,7 @@ public partial class MainWindow : Window
         var target = FindDefaultGroundObjectTarget(_currentProject);
         if (target is null)
         {
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucune page mesh avec cluster n'est chargée. Réimporte l'île avec 'Lire le détail des pages'."), "GroundObjects", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucune page mesh avec cluster n'est chargée. Réimporte l'île avec 'Lire le détail des pages'."), TextCatalog.T("Objets au sol"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -580,11 +585,11 @@ public partial class MainWindow : Window
             var placements = _groundObjectRows.Select(r => r.ToPlacement(_currentProject)).ToList();
             BusyWork.Run(this, () => _editor.ReplaceGroundObjects(_currentProject, placements));
             RefreshProjectDisplay();
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.F($"GroundObjects appliqués : {placements.Count} objet(s). Les pages mesh affectées seront remplacées dans le ZIP exporté."), "GroundObjects", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.F($"GroundObjects appliqués : {placements.Count} objet(s). Les pages mesh affectées seront remplacées dans le ZIP exporté."), TextCatalog.T("Objets au sol"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "GroundObjects", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, TextCatalog.T("Objets au sol"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1018,6 +1023,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ApplyUserProfile();
         UpdateWorkspaceNavigation();
         WorkspaceProjectTitle.Text = _currentProject.Metadata.IslandInternalName + " · " + _currentProject.Root.MapSize + " × " + _currentProject.Root.MapSize;
         SummaryTextBox.Text = IslandProjectSummary.Build(_currentProject);
@@ -1391,15 +1397,15 @@ public partial class MainWindow : Window
     {
         var previewText = string.IsNullOrWhiteSpace(_effectivePreviewPath) ? Anno1800IslandTool.Core.Localization.TextCatalog.T("(aucune image chargeable, fallback coarse heightmap)") : _effectivePreviewPath;
         var backgroundText = background is null ? Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun") : $"{background.PixelWidth}x{background.PixelHeight}";
-        var selectedSlot = SlotsDataGrid.SelectedItem is EditableSlotObjectRow slot ? $"slot #{_slotRows.IndexOf(slot)}" : Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun");
-                var selectedSpawn = SpawnsDataGrid.SelectedItem is EditableSpawnPointRow spawn ? $"spawn #{_spawnRows.IndexOf(spawn)}" : Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun");
-                var selectedGround = GroundObjectsDataGrid.SelectedItem is EditableGroundObjectRow ground ? $"ground #{_groundObjectRows.IndexOf(ground)}" : Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun");
+        var selectedSlot = SlotsDataGrid.SelectedItem is EditableSlotObjectRow slot ? Anno1800IslandTool.Core.Localization.TextCatalog.F($"slot #{_slotRows.IndexOf(slot)}") : Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun");
+                var selectedSpawn = SpawnsDataGrid.SelectedItem is EditableSpawnPointRow spawn ? Anno1800IslandTool.Core.Localization.TextCatalog.F($"spawn #{_spawnRows.IndexOf(spawn)}") : Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun");
+                var selectedGround = GroundObjectsDataGrid.SelectedItem is EditableGroundObjectRow ground ? Anno1800IslandTool.Core.Localization.TextCatalog.F($"ground #{_groundObjectRows.IndexOf(ground)}") : Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun");
         ImageStatsTextBox.Text =
-            $"HeightMap coarse: {project.GameData.TerrainHeightMap.Width} x {project.GameData.TerrainHeightMap.Height}\n" +
+            TextCatalog.F($"Carte des hauteurs à basse résolution : {project.GameData.TerrainHeightMap.Width} × {project.GameData.TerrainHeightMap.Height}") + "\n" +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Samples lus: {project.GameData.TerrainHeightMap.Samples.Length}\n") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Preview effective: {previewText}\n") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Canvas / fond: {backgroundText}\n") +
-            $"PlayableArea: {ReadPlayableAreaFromEditors()}\n" +
+            TextCatalog.F($"Zone jouable : {ReadPlayableAreaFromEditors()}") + "\n" +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Slots visibles: {_slotRows.Count} | Spawns visibles: {_spawnRows.Count} | GroundObjects visibles: {_groundObjectRows.Count}\n") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Sélection 2D: {selectedSlot}, {selectedSpawn}, {selectedGround}");
     }
@@ -1560,7 +1566,7 @@ public partial class MainWindow : Window
     private static string BuildPageDetails(IslandProject project, PageRow row)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Famille : {row.Family}"));
+        sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Famille : {TerrainDisplayNames.PageFamily(row.Family)}"));
         sb.AppendLine($"LOD : {row.Lod}");
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Coordonnées : {row.X} x {row.Y}"));
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Chemin : {row.Path}"));
@@ -1591,12 +1597,7 @@ public partial class MainWindow : Window
     {
         var sb = new StringBuilder();
         sb.AppendLine($"Material ID : {material.Id}");
-        sb.AppendLine($"Type : {material.Type}");
-        sb.AppendLine($"Texture : {material.FileName}");
-        sb.AppendLine($"GroundType : {material.GroundType}");
-        sb.AppendLine($"ObjectFileName : {material.ObjectFileName}");
-        sb.AppendLine($"Repetition : {material.Repetition}");
-        sb.AppendLine($"AlphaSharpness : {material.AlphaSharpness}");
+        TerrainDisplayNames.AppendMaterialDetails(sb, material);
         return sb.ToString();
     }
 
@@ -1641,17 +1642,25 @@ public partial class MainWindow : Window
             return;
         }
 
-        var slots = _slotRows.Select(r => r.ToDefinition()).ToList();
+        var project = _currentProject;
+        var slots = _slotRows.Select(row => row.ToDefinition()).ToList();
         var playableArea = ReadPlayableAreaFromEditors();
-        var areas = _areaRows.Select(a => a.ToDefinition()).ToList();
-        var spawns = _spawnRows.Select(s => s.ToDefinition()).ToList();
+        var areas = _areaRows.Select(row => row.ToDefinition()).ToList();
 
-        BusyWork.Run(this, () => {
+        static (long, string, Float3) SlotFields(SlotObjectDefinition slot) => (slot.ObjectId, slot.ObjectGuid, slot.Position);
+        static (string, string) AreaFields(AreaDefinition area) => (area.Id, area.Type);
+        bool slotsChanged = !slots.Select(SlotFields).SequenceEqual(project.Root.SlotObjects.Select(SlotFields));
+        bool zonesChanged = playableArea != project.GameData.PlayableArea
+            || !areas.Select(AreaFields).SequenceEqual(project.GameData.Areas.Select(AreaFields))
+            || _spawnRows.Count != project.GameData.SpawnAreaPoints.Count
+            || _spawnRows.Where((row, i) => !row.Matches(project.GameData.SpawnAreaPoints[i])).Any();
 
-            _editor.ReplaceSlotObjects(_currentProject, slots);
-
-            _editor.ReplaceZones(_currentProject, playableArea, areas, spawns);
-
+        if (!slotsChanged && !zonesChanged) return;
+        var spawns = zonesChanged ? _spawnRows.Select(row => row.ToDefinition()).ToList() : null;
+        BusyWork.Run(this, () =>
+        {
+            if (slotsChanged) _editor.ReplaceSlotObjects(project, slots);
+            if (zonesChanged) _editor.ReplaceZones(project, playableArea, areas, spawns);
         });
     }
 
@@ -1952,7 +1961,12 @@ public partial class MainWindow : Window
         public event PropertyChangedEventHandler? PropertyChanged;
 
         private SpawnAreaPointDefinition original = new();
-        public SpawnAreaPointDefinition ToDefinition() => original.AtPosition(new Float3(ParseFloat(PosXText, "Spawn X"), ParseFloat(PosYText, "Spawn Y"), ParseFloat(PosZText, "Spawn Z")), string.IsNullOrWhiteSpace(Tag) ? null : Tag.Trim());
+        private Float3 ReadPosition() => new(ParseFloat(PosXText, "Spawn X"), ParseFloat(PosYText, "Spawn Y"), ParseFloat(PosZText, "Spawn Z"));
+        private string? ReadTag() => string.IsNullOrWhiteSpace(Tag) ? null : Tag.Trim();
+        internal bool Matches(SpawnAreaPointDefinition spawn)
+            => ReferenceEquals(original, spawn) && ReadPosition() == spawn.Position && ReadTag() == spawn.Tag;
+
+        public SpawnAreaPointDefinition ToDefinition() => original.AtPosition(ReadPosition(), ReadTag());
 
         public static EditableSpawnPointRow FromDefinition(SpawnAreaPointDefinition spawn) => new()
         {

@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Core.Models;
+using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
 
 namespace Anno1800IslandTool.Pipeline.Services;
@@ -16,25 +16,42 @@ namespace Anno1800IslandTool.Pipeline.Services;
 /// </summary>
 public sealed class MeshBackedHeightSampler
 {
-    private readonly Dictionary<(int X, int Z), List<SurfaceTriangle>> _triangles = new();
-    private const double TriangleCellSize = 32d;
+    private List<SurfaceTriangle> _faces = [];
+    private List<SourceFace>? _liveFaces;
+    private TerrainBrushSpatialIndex? _liveVertices;
+    private int[] _bucketStarts = [], _bucketTriangles = [];
+    private Dictionary<int, List<int>>? _sparseBuckets;
+    private int _bucketWidth, _bucketHeight;
+    private const int TriangleCellSize = 32;
     private readonly Dictionary<(int X, int Z), List<VertexSample>> _cells;
     private readonly double _cellSize;
     private readonly double _defaultRadius;
     private readonly int _maxRing;
+    private readonly int _minCellX, _maxCellX, _minCellZ, _maxCellZ;
 
     private MeshBackedHeightSampler(Dictionary<(int X, int Z), List<VertexSample>> cells, double cellSize, double defaultRadius, int maxRing)
     {
         _cells = cells;
+        _minCellX = cells.Keys.Min(k => k.X);
+        _maxCellX = cells.Keys.Max(k => k.X);
+        _minCellZ = cells.Keys.Min(k => k.Z);
+        _maxCellZ = cells.Keys.Max(k => k.Z);
         _cellSize = Math.Max(1.0, cellSize);
         _defaultRadius = Math.Max(_cellSize, defaultRadius);
         _maxRing = Math.Max(1, maxRing);
     }
 
-    public int SampleCount => _cells.Values.Sum(v => v.Count);
+    public int SampleCount { get; private init; }
     public bool HasSamples => SampleCount > 0;
 
     public static MeshBackedHeightSampler? Create(IslandProject project, int lod)
+        => Create(project, lod, null);
+
+    // The viewport edits Y in place. Reuse its topology until the pages or the LOD change.
+    public static MeshBackedHeightSampler? CreateLive(IslandProject project, TerrainBrushSpatialIndex vertices)
+        => Create(project, vertices.Lod, vertices);
+
+    private static MeshBackedHeightSampler? Create(IslandProject project, int lod, TerrainBrushSpatialIndex? liveVertices)
     {
         ArgumentNullException.ThrowIfNull(project);
         if (lod < 0)
@@ -54,24 +71,17 @@ public sealed class MeshBackedHeightSampler
             return null;
         }
 
-        var sourceVertices = pages
-            .SelectMany(page => page.Clusters)
-            .SelectMany(cluster => cluster.Vertices)
-            .ToList();
-
-        if (sourceVertices.Count == 0)
+        // Keep the highest vertex at each X/Z in first-seen coordinate order.
+        var surface = new Dictionary<(int X, int Z), MeshVertex>();
+        foreach (var page in pages)
+        foreach (var cluster in page.Clusters)
+        foreach (var vertex in cluster.Vertices)
         {
-            return null;
+            var key = (vertex.X, vertex.Z);
+            if (!surface.TryGetValue(key, out var previous) || vertex.WorldHeight > previous.WorldHeight)
+                surface[key] = vertex;
         }
-
-        // Une jupe vanilla partage X/Z avec la surface mais se trouve plus bas. Elle
-        // ne doit jamais participer à l'interpolation du relief. Le maximum par X/Z
-        // reste valable avant et après restauration des jupes aplaties.
-        var allVertices = sourceVertices
-            .GroupBy(vertex => (vertex.X, vertex.Z))
-            .Select(group => group.OrderByDescending(vertex => vertex.WorldHeight).First())
-            .ToList();
-
+        var allVertices = surface.Values;
         var spacing = EstimateMedianSpacing(allVertices);
         var cellSize = Math.Clamp(spacing * 2.0, 16.0, 128.0);
         var radius = Math.Clamp(spacing * 3.0, 32.0, 256.0);
@@ -90,7 +100,21 @@ public sealed class MeshBackedHeightSampler
             list.Add(sample);
         }
 
-        var sampler = new MeshBackedHeightSampler(cells, cellSize, radius, maxRing);
+        var sampler = new MeshBackedHeightSampler(cells, cellSize, radius, maxRing)
+        {
+            SampleCount = surface.Count,
+            _liveVertices = liveVertices
+        };
+        // Packed indices keep one triangle per face. The stable fill order matters
+        // for coincident faces and for samples that lie exactly on a shared edge.
+        int width = allVertices.Max(v => v.X) / TriangleCellSize + 1;
+        int height = allVertices.Max(v => v.Z) / TriangleCellSize + 1;
+        int capacity = pages.Sum(p => p.Clusters.Sum(c => c.Indices.Count / 3));
+        int slots = checked(width * height);
+        var sparse = slots > 65536 && slots > 16L * capacity ? new Dictionary<int, List<int>>() : null;
+        var starts = sparse is null ? new int[slots + 1] : Array.Empty<int>();
+        var surfaces = new List<SurfaceTriangle>(liveVertices is null ? capacity : 0);
+        var liveFaces = liveVertices is null ? null : new List<SourceFace>(capacity);
         foreach (var cluster in pages.SelectMany(page => page.Clusters))
         {
             for (var i = 0; i + 2 < cluster.Indices.Count; i += 3)
@@ -105,18 +129,46 @@ public sealed class MeshBackedHeightSampler
                 // A lower duplicate X/Z is not necessarily a skirt: clipping and
                 // quantization can give adjacent surface triangles slightly different
                 // heights. Reject only vertical (zero projected area) triangles below.
-                var triangle = new SurfaceTriangle(a.X, a.Z, a.WorldHeight, b.X, b.Z, b.WorldHeight, c.X, c.Z, c.WorldHeight);
+                var triangle = new SurfaceTriangle(a, b, c);
                 if (Math.Abs(triangle.Determinant) < 1e-9) continue;
-                var min = ToCell(Math.Min(a.X, Math.Min(b.X, c.X)), Math.Min(a.Z, Math.Min(b.Z, c.Z)), TriangleCellSize);
-                var max = ToCell(Math.Max(a.X, Math.Max(b.X, c.X)), Math.Max(a.Z, Math.Max(b.Z, c.Z)), TriangleCellSize);
-                for (var z = min.Z; z <= max.Z; z++)
-                for (var x = min.X; x <= max.X; x++)
+                int faceIndex = liveFaces?.Count ?? surfaces.Count;
+                if (liveFaces is null) surfaces.Add(triangle);
+                else liveFaces.Add(new SourceFace(cluster, i));
+                for (int z = triangle.MinZ / TriangleCellSize; z <= triangle.MaxZ / TriangleCellSize; z++)
+                for (int x = triangle.MinX / TriangleCellSize; x <= triangle.MaxX / TriangleCellSize; x++)
                 {
-                    if (!sampler._triangles.TryGetValue((x, z), out var bucket)) sampler._triangles[(x, z)] = bucket = new();
-                    bucket.Add(triangle);
+                    int slot = z * width + x;
+                    if (sparse is null) starts[slot + 1]++;
+                    else
+                    {
+                        if (!sparse.TryGetValue(slot, out var bucket)) sparse[slot] = bucket = new();
+                        bucket.Add(faceIndex);
+                    }
                 }
             }
         }
+        sampler._faces = surfaces;
+        sampler._liveFaces = liveFaces;
+        sampler._bucketWidth = width; sampler._bucketHeight = height;
+        if (sparse is not null)
+        {
+            sampler._sparseBuckets = sparse;
+            return sampler;
+        }
+        for (int i = 1; i < starts.Length; i++) starts[i] = checked(starts[i] + starts[i - 1]);
+        var cursor = (int[])starts.Clone();
+        var ids = new int[starts[^1]];
+        // Read directly from the list during construction, without copying its backing array.
+        var faces = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(surfaces);
+        int faceCount = liveFaces?.Count ?? faces.Length;
+        for (int i = 0; i < faceCount; i++)
+        {
+            var face = liveFaces is null ? faces[i] : liveFaces[i].Read();
+            for (int z = face.MinZ / TriangleCellSize; z <= face.MaxZ / TriangleCellSize; z++)
+            for (int x = face.MinX / TriangleCellSize; x <= face.MaxX / TriangleCellSize; x++)
+                ids[cursor[z * width + x]++] = i;
+        }
+        sampler._bucketStarts = starts; sampler._bucketTriangles = ids;
         return sampler;
     }
 
@@ -125,14 +177,79 @@ public sealed class MeshBackedHeightSampler
         // Un grand triangle plat peut ne posséder aucun sommet dans le rayon de
         // recherche. Retomber alors sur GameData réintroduisait l'ancienne montagne
         // dans les autres LOD. Interpoler la surface avant le secours par proximité.
-        if (_triangles.TryGetValue(ToCell(x, z, TriangleCellSize), out var triangles))
+        var cell = ToCell(x, z, TriangleCellSize);
+        if ((uint)cell.X < (uint)_bucketWidth && (uint)cell.Z < (uint)_bucketHeight)
         {
-            foreach (var triangle in triangles)
-                if (triangle.TrySample(x, z, out height)) return true;
+            int slot = cell.Z * _bucketWidth + cell.X;
+            var faces = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_faces);
+            foreach (int id in Bucket(slot))
+            {
+                var face = _liveFaces is null ? faces[id] : _liveFaces[id].Read();
+                if (face.TrySample(x, z, out height)) return true;
+            }
         }
+        return TrySampleNearest(x, z, out height);
+    }
+
+    // All samples in a run share a bucket and a Z coordinate. Process its faces in
+    // insertion order, filling only uncovered positions (the same tie rule as TrySample).
+    internal void SampleRow(double[] xs, int[] columns, int width, double z, Span<float> heights)
+    {
+        heights.Fill(float.NaN);
+        if (_liveFaces is not null)
+        {
+            for (int i = 0; i < width; i++)
+                if (TrySample(xs[i], z, out float value)) heights[i] = value;
+            return;
+        }
+        int bucketZ = (int)Math.Floor(z / TriangleCellSize);
+        if ((uint)bucketZ < (uint)_bucketHeight)
+        {
+            var faces = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_faces);
+            for (int start = 0; start < width;)
+            {
+                int column = columns[start], end = start + 1;
+                while (end < width && columns[end] == column) end++;
+                if ((uint)column < (uint)_bucketWidth)
+                {
+                    int bucket = bucketZ * _bucketWidth + column;
+                    int missing = end - start;
+                    foreach (int id in Bucket(bucket))
+                    {
+                        if (missing == 0) break;
+                        ref readonly var triangle = ref faces[id];
+                        if (z < triangle.MinZ - 1 || z > triangle.MaxZ + 1) continue;
+                        missing -= triangle.SampleRun(xs, z, heights, start, end);
+                    }
+                }
+                start = end;
+            }
+        }
+        for (int i = 0; i < width; i++)
+            if (float.IsNaN(heights[i]) && TrySampleNearest(xs[i], z, out float value)) heights[i] = value;
+    }
+
+    private ReadOnlySpan<int> Bucket(int slot)
+    {
+        if (_sparseBuckets is not null)
+            return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_sparseBuckets.GetValueOrDefault(slot));
+        return _bucketTriangles.AsSpan(_bucketStarts[slot], _bucketStarts[slot + 1] - _bucketStarts[slot]);
+    }
+
+    internal static int BucketColumn(double x) => (int)Math.Floor(x / TriangleCellSize);
+
+    private bool TrySampleNearest(double x, double z, out float height)
+    {
         var baseCell = ToCell(x, z, _cellSize);
+        // Far LOD gutters can extend well beyond every populated search cell.
+        if (baseCell.X < _minCellX - _maxRing || baseCell.X > _maxCellX + _maxRing ||
+            baseCell.Z < _minCellZ - _maxRing || baseCell.Z > _maxCellZ + _maxRing)
+        {
+            height = 0;
+            return false;
+        }
         var radiusSq = _defaultRadius * _defaultRadius;
-        var best = new NearestAccumulator(8);
+        var best = new NearestAccumulator(stackalloc double[8], stackalloc float[8]);
 
         for (var ring = 0; ring <= _maxRing; ring++)
         {
@@ -157,13 +274,13 @@ public sealed class MeshBackedHeightSampler
                         var distSq = (sx * sx) + (sz * sz);
                         if (distSq <= 1e-8)
                         {
-                            height = sample.Height;
+                            height = ReadHeight(sample);
                             return true;
                         }
 
                         if (distSq <= radiusSq)
                         {
-                            best.Add(distSq, sample.Height);
+                            best.Add(distSq, ReadHeight(sample));
                         }
                     }
                 }
@@ -187,7 +304,7 @@ public sealed class MeshBackedHeightSampler
     private static (int X, int Z) ToCell(double x, double z, double cellSize)
         => ((int)Math.Floor(x / cellSize), (int)Math.Floor(z / cellSize));
 
-    private static double EstimateMedianSpacing(IReadOnlyList<MeshVertex> vertices)
+    private static double EstimateMedianSpacing(IEnumerable<MeshVertex> vertices)
     {
         var xs = vertices.Select(v => v.X).Distinct().OrderBy(v => v).ToList();
         var zs = vertices.Select(v => v.Z).Distinct().OrderBy(v => v).ToList();
@@ -231,34 +348,87 @@ public sealed class MeshBackedHeightSampler
         return steps[steps.Count / 2];
     }
 
+    private float ReadHeight(VertexSample sample)
+        => _liveVertices is not null && _liveVertices.TryGetColumnSurfaceHeight((int)sample.X, (int)sample.Z, out float value)
+            ? value : sample.Height;
+
     private readonly record struct VertexSample(double X, double Z, float Height);
 
-    private readonly record struct SurfaceTriangle(double AX, double AZ, float AH, double BX, double BZ, float BH, double CX, double CZ, float CH)
+    private readonly record struct SourceFace(MeshCluster Cluster, int Offset)
     {
-        public double Determinant => (BZ - CZ) * (AX - CX) + (CX - BX) * (AZ - CZ);
+        public SurfaceTriangle Read() => new(Cluster.Vertices[Cluster.Indices[Offset]],
+            Cluster.Vertices[Cluster.Indices[Offset + 1]], Cluster.Vertices[Cluster.Indices[Offset + 2]]);
+    }
+
+    private readonly struct SurfaceTriangle
+    {
+        public readonly ushort MinX, MaxX, MinZ, MaxZ;
+        private readonly ushort _cx, _cz;
+        private readonly int _bzCz, _cxBx, _czAz, _axCx;
+        private readonly float _ah, _bh, _ch;
+        public readonly double Determinant;
+
+        public SurfaceTriangle(MeshVertex a, MeshVertex b, MeshVertex c)
+        {
+            MinX = (ushort)Math.Min(a.X, Math.Min(b.X, c.X)); MaxX = (ushort)Math.Max(a.X, Math.Max(b.X, c.X));
+            MinZ = (ushort)Math.Min(a.Z, Math.Min(b.Z, c.Z)); MaxZ = (ushort)Math.Max(a.Z, Math.Max(b.Z, c.Z));
+            _cx = (ushort)c.X; _cz = (ushort)c.Z;
+            _bzCz = b.Z - c.Z; _cxBx = c.X - b.X; _czAz = c.Z - a.Z; _axCx = a.X - c.X;
+            _ah = a.WorldHeight; _bh = b.WorldHeight; _ch = c.WorldHeight;
+            Determinant = (double)_bzCz * _axCx - (double)_cxBx * _czAz;
+        }
+
+        public int SampleRun(double[] xs, double z, Span<float> heights, int start, int end)
+        {
+            int filled = 0;
+            double az = _cxBx * (z - _cz), bz = _axCx * (z - _cz);
+            for (int i = start; i < end; i++)
+            {
+                if (!float.IsNaN(heights[i])) continue;
+                double x = xs[i];
+                if (x < MinX - 1 || x > MaxX + 1) continue;
+                double dx = x - _cx;
+                double a = (_bzCz * dx + az) / Determinant;
+                double b = (_czAz * dx + bz) / Determinant;
+                double c = 1d - a - b;
+                if (a >= -1e-7 && b >= -1e-7 && c >= -1e-7)
+                {
+                    heights[i] = (float)(a * _ah + b * _bh + c * _ch);
+                    filled++;
+                }
+            }
+            return filled;
+        }
+
         public bool TrySample(double x, double z, out float height)
         {
-            var a = ((BZ - CZ) * (x - CX) + (CX - BX) * (z - CZ)) / Determinant;
-            var b = ((CZ - AZ) * (x - CX) + (AX - CX) * (z - CZ)) / Determinant;
-            var c = 1d - a - b;
-            height = (float)(a * AH + b * BH + c * CH);
-            return a >= -1e-7 && b >= -1e-7 && c >= -1e-7;
+            height = 0;
+            // The barycentric tolerance can extend the projection by at most
+            // 2 * 1e-7 * 65535 raw units. Leave a full unit around the box.
+            if (x < MinX - 1 || x > MaxX + 1 || z < MinZ - 1 || z > MaxZ + 1) return false;
+            double dx = x - _cx, dz = z - _cz;
+            double a = (_bzCz * dx + _cxBx * dz) / Determinant;
+            double b = (_czAz * dx + _axCx * dz) / Determinant;
+            double c = 1d - a - b;
+            if (!(a >= -1e-7 && b >= -1e-7 && c >= -1e-7)) return false;
+            height = (float)(a * _ah + b * _bh + c * _ch);
+            return true;
         }
     }
 
-    private struct NearestAccumulator
+    private ref struct NearestAccumulator
     {
         private readonly int _capacity;
-        private readonly double[] _distances;
-        private readonly float[] _heights;
+        private readonly Span<double> _distances;
+        private readonly Span<float> _heights;
 
         public int Count { get; private set; }
 
-        public NearestAccumulator(int capacity)
+        public NearestAccumulator(Span<double> distances, Span<float> heights)
         {
-            _capacity = Math.Max(1, capacity);
-            _distances = new double[_capacity];
-            _heights = new float[_capacity];
+            _capacity = distances.Length;
+            _distances = distances;
+            _heights = heights;
             Count = 0;
         }
 

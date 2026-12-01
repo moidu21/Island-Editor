@@ -1,0 +1,27 @@
+RELIEF ET SURFACES WORLD MACHINE — 46.262
+
+Placer nom_relief.png à côté de nom.glb et nom_weights.png.
+PNG carré monochrome 16 bits linéaire, sans gamma/profil couleur.
+Hauteur jeu = valeur brute * 460.8 / 65535 - seaLevel mètres.
+seaLevel est lu dans b[8] des métadonnées ANNO v1 (entier de 17 à 120). Sans en-tête, le comportement historique reste 20 m. Le niveau est enregistré dans le paquet et le projet ; les LOD conservent le même offset.
+Résolution indépendante des tailles physiques 192, 320, 384 et 768.
+Orientation : colonnes +X, lignes +Z, extrémités sur les limites de l'île.
+Le relief est facultatif. Un relief présent mais invalide bloque l'import avec une explication.
+
+Le relief alimente la géométrie, les hauteurs de collision et les pages natives de hauteur.
+Les LOD utilisent une pyramide filtrée. La géométrie est limitée à environ deux échantillons par mètre ; les pages de hauteur peuvent utiliser le détail source.
+Les retouches du maillage sont conservées par différence avec le relief initial ; les éditions utilisant la carte de hauteur suivent cette carte éditée.
+Le PNG et ses paramètres sont conservés dans le projet éditable, exclus du mod destiné au jeu.
+Les projets importés avant cette version sans relief doivent être réimportés pour bénéficier de la nouvelle source.
+Dans le template fourni, choisir le biome et la taille, puis lancer Final Build.
+Conserver nom.glb, nom_weights.png, nom_surface.png et nom_relief.png dans le même dossier. Dans l'éditeur, importer nom.glb.
+Le PNG de poids décrit la couverture du sol, de la roche et du rivage. Le PNG de surface répartit le sol entre deux herbes et une terre, et la roche entre deux textures. Dans l'Arctique, ces canaux pilotent la neige, ses dunes, la roche et la glace. Chaque région emploie les textures et les transitions de son propre jeu de matériaux.
+L'Ancien Monde et le cap Trelawney utilisent le profil tempéré. Les clairières tropicales alternent sable et boue brune. À Enbesa, les herbes sont sèches à l'import et l'irrigation relève du jeu.
+La couche rocheuse progresse avec la pente locale. La largeur des plages et des caps varie avec la graine du relief.
+Les exports antérieurs continuent à utiliser leurs trois canaux. Un export régional dont le PNG de surface est absent utilise aussi les trois canaux principaux. Une carte de surface identifiée comme provenant d'un autre calcul est signalée à l'import.
+
+Contrôles historiques du relief 16 bits (version du 16 novembre 2026)
+Témoin 768 : 1025x1025, valeurs 470..13448, écart GLB moyen 0.00350 m / maximum 0.00704 m.
+Conversion FileDBReader + CTT puis relecture, avec offset mer 25 m : hauteurs et deltas identiques.
+Le rendu visuel et une session complète de retouches sur l'île 768 restent à vérifier en jeu.
+

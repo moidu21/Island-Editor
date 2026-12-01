@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
@@ -22,7 +22,7 @@ public class Alpha6PlacementTests
     [Fact] public void WaterfallsPreserveVariantTransformAndTerrainAfterRegeneration()
     {
         var p=Project(); var heights=p.GameData.TerrainHeightMap;
-        AnimatedSceneryPlacement.Add(p,AnimatedSceneryPlacement.Catalog.Select(a=>new SceneryPlacement(a.File,new Float3(12,18,25),90,2)).ToArray());
+        AnimatedSceneryPlacement.Add(p,AnimatedSceneryPlacement.Catalog.Select(a=>new SceneryPlacement(a.File,new Float3(12,18,25),90,2,true)).ToArray());
         Assert.Same(heights,p.GameData.TerrainHeightMap);
         var regen=new ProjectTextRegenerator(); regen.RegenerateGameDataText(p); regen.RegenerateGameDataText(p);
         var doc=XDocument.Parse(p.RawContent.GameDataText!);

@@ -9,7 +9,7 @@ namespace Anno1800IslandTool.Formats.Readers;
 public sealed class MeshPageReader
 {
     private static readonly Regex ClusterRegex = new(
-        @"<None>\s*<Indices>\s*(?<indices>.*?)\s*</Indices>\s*<Vertices>\s*(?<vertices>.*?)\s*</Vertices>\s*<UsedMaterialBits>\s*(?<bits>-?\d+)\s*</UsedMaterialBits>\s*(?<ground><GroundObjects(?:\s*/>|>.*?</GroundObjects>))\s*</None>",
+        @"<None>\s*<Indices>\s*(?<indices>[^<]*)\s*</Indices>\s*<Vertices>\s*(?<vertices>[^<]*)\s*</Vertices>\s*<UsedMaterialBits>\s*(?<bits>-?\d+)\s*</UsedMaterialBits>\s*(?<ground><GroundObjects(?:\s*/>|>.*?</GroundObjects>))\s*</None>",
         RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex GroundObjectRegex = new(
@@ -40,23 +40,11 @@ public sealed class MeshPageReader
                 UsedMaterialBits = ParseSignedMaterialBits(match.Groups["bits"].Value)
             };
 
-            cluster.Indices.AddRange(ParseInts(match.Groups["indices"].Value));
-
-            var vertexValues = ParseInts(match.Groups["vertices"].Value);
-            for (var i = 0; i + 7 < vertexValues.Count; i += 8)
-            {
-                cluster.Vertices.Add(new MeshVertex
-                {
-                    Raw0 = vertexValues[i],
-                    Raw1 = vertexValues[i + 1],
-                    Raw2 = vertexValues[i + 2],
-                    Raw3 = vertexValues[i + 3],
-                    Raw4 = vertexValues[i + 4],
-                    Raw5 = vertexValues[i + 5],
-                    Raw6 = vertexValues[i + 6],
-                    Raw7 = vertexValues[i + 7]
-                });
-            }
+            var indices = match.Groups["indices"].ValueSpan;
+            cluster.Indices.EnsureCapacity(indices.Length / 4);
+            int offset = 0;
+            while (TryReadInt(indices, ref offset, out int index)) cluster.Indices.Add(index);
+            ReadVertices(match.Groups["vertices"].ValueSpan, cluster.Vertices);
 
             foreach (Match objectMatch in GroundObjectRegex.Matches(match.Groups["ground"].Value))
             {
@@ -190,11 +178,26 @@ public sealed class MeshPageReader
         return 0;
     }
 
-    private static List<int> ParseInts(string value)
+    private static void ReadVertices(ReadOnlySpan<char> text, List<MeshVertex> vertices)
     {
-        var result = new List<int>(Math.Max(4, value.Length / 6));
-        var span = value.AsSpan();
-        var index = 0;
+        vertices.EnsureCapacity(text.Length / 32);
+        Span<int> fields = stackalloc int[8];
+        int offset = 0, count = 0;
+        while (TryReadInt(text, ref offset, out int value))
+        {
+            fields[count++] = value;
+            if (count != fields.Length) continue;
+            vertices.Add(new MeshVertex
+            {
+                Raw0 = fields[0], Raw1 = fields[1], Raw2 = fields[2], Raw3 = fields[3], Raw4 = fields[4],
+                Raw5 = fields[5], Raw6 = fields[6], Raw7 = fields[7]
+            });
+            count = 0;
+        }
+    }
+
+    private static bool TryReadInt(ReadOnlySpan<char> span, ref int index, out int value)
+    {
         while (index < span.Length)
         {
             while (index < span.Length && span[index] != '-' && !char.IsAsciiDigit(span[index]))
@@ -222,10 +225,11 @@ public sealed class MeshPageReader
                 parsed = unchecked((parsed * 10) + (span[index] - '0'));
                 index++;
             }
-            result.Add(negative ? -parsed : parsed);
+            value = negative ? -parsed : parsed;
+            return true;
         }
-
-        return result;
+        value = 0;
+        return false;
     }
 
     private static List<float> ParseFloats(string value)

@@ -32,6 +32,16 @@ public static class GameDataTextureResolver
         return diffuseDds is not null;
     }
 
+    public static string? ResolveTerrainSpecular(string? dataRoot, MaterialDefinition material)
+    {
+        var root = NormalizeDataRoot(dataRoot);
+        if (root is null) return null;
+        var path = ResolveGamePath(root, material.FileName);
+        if (path is null || !File.Exists(path)) return null;
+        try { return ResolveTextureReference(root, ReadTag(File.ReadAllText(path), "SpecFileName")); }
+        catch (IOException) { return null; }
+    }
+
     public static string? ResolveGamePath(string dataRoot, string? gamePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath)) return null;

@@ -1,0 +1,722 @@
+[
+  {
+    "path": "data/dlc01/sessions/maps/sunken_treasures/moderate_continental_01/moderate_c_01.a7tinfo",
+    "size": "1920 1920",
+    "active": "190 190 1720 1720"
+  },
+  {
+    "path": "data/dlc03/sessions/maps/colony_03_sp/colony_03_sp.a7tinfo",
+    "size": "1920 1920",
+    "active": "330 400 1830 1900"
+  },
+  {
+    "path": "data/dlc06/sessions/maps/land_of_lions/colony02_01/colony02_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "313 313 1743 1743"
+  },
+  {
+    "path": "data/dlc06/sessions/maps/land_of_lions/colony02_01_mp/colony02_01_mp.a7tinfo",
+    "size": "2048 2048",
+    "active": "313 313 1743 1743"
+  },
+  {
+    "path": "data/dlc10/scenario02/sessions/maps/scenario_02_colony_01/scenario_02_colony_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "256 256 1280 1280"
+  },
+  {
+    "path": "data/dlc11/scenario03/sessions/maps/scenario_03_colony_01/scenario_03_colony_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "192 192 1856 1856"
+  },
+  {
+    "path": "data/dlc12/scenario04/sessions/maps/scenario_04_colony_01/scenario_04_colony_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "192 192 1856 1856"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/campaign/colony01/campaign_chapter03_colony01/campaign_chapter03_colony01_dlc12enlarged.a7tinfo",
+    "size": "2240 2240",
+    "active": "80 80 2000 2000"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_lm_01/colony01_lm_01_dlc12enlarged.a7tinfo",
+    "size": "2304 2304",
+    "active": "424 424 2074 2074"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_l_01/colony01_l_01_dlc12enlarged.a7tinfo",
+    "size": "2368 2368",
+    "active": "200 200 2150 2150"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_l_02/colony01_l_02_dlc12enlarged.a7tinfo",
+    "size": "2368 2368",
+    "active": "200 200 2150 2150"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_l_03/colony01_l_03_dlc12enlarged.a7tinfo",
+    "size": "2368 2368",
+    "active": "200 200 2150 2150"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_mm_01/colony01_mm_01_dlc12enlarged.a7tinfo",
+    "size": "2304 2304",
+    "active": "424 424 2074 2074"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_m_01/colony01_m_01_dlc12enlarged.a7tinfo",
+    "size": "2176 2176",
+    "active": "200 200 1964 1964"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_m_02/colony01_m_02_dlc12enlarged.a7tinfo",
+    "size": "2176 2176",
+    "active": "200 200 1964 1964"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_m_03/colony01_m_03_dlc12enlarged.a7tinfo",
+    "size": "2176 2176",
+    "active": "200 200 1964 1964"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_sm_01/colony01_sm_01_dlc12enlarged.a7tinfo",
+    "size": "2304 2304",
+    "active": "424 424 2074 2074"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_s_01/colony01_s_01_dlc12enlarged.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1836 1836"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_s_02/colony01_s_02_dlc12enlarged.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1836 1836"
+  },
+  {
+    "path": "data/dlc12/sessions/maps/pool/colony01/colony01_s_03/colony01_s_03_dlc12enlarged.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1836 1836"
+  },
+  {
+    "path": "data/eoy21/sessions/maps/green_game_jam/ggj_colony01_01/ggj_colony01_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "435 460 1175 1200"
+  },
+  {
+    "path": "data/sessions/maps/campaign/colony01/campaign_chapter03_colony01/campaign_chapter03_colony01.a7tinfo",
+    "size": "1600 1600",
+    "active": "80 80 1520 1520"
+  },
+  {
+    "path": "data/sessions/maps/campaign/colony01/campaign_prologue_colony01/campaign_prologue_colony01.a7tinfo",
+    "size": "1600 1600",
+    "active": "840 505 950 615"
+  },
+  {
+    "path": "data/sessions/maps/campaign/moderate/campaign_chapter01_moderate_01/campaign_chapter01_moderate_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "192 192 1856 1856"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_lm_01/colony01_lm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "424 424 1624 1624"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_l_01/colony01_l_01.a7tinfo",
+    "size": "1856 1856",
+    "active": "200 200 1656 1656"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_l_02/colony01_l_02.a7tinfo",
+    "size": "1856 1856",
+    "active": "200 200 1656 1656"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_l_03/colony01_l_03.a7tinfo",
+    "size": "1856 1856",
+    "active": "200 200 1656 1656"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_mm_01/colony01_mm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "424 424 1624 1624"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_m_01/colony01_m_01.a7tinfo",
+    "size": "1664 1664",
+    "active": "200 200 1464 1464"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_m_02/colony01_m_02.a7tinfo",
+    "size": "1664 1664",
+    "active": "200 200 1464 1464"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_m_03/colony01_m_03.a7tinfo",
+    "size": "1664 1664",
+    "active": "200 200 1464 1464"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_sm_01/colony01_sm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "424 424 1624 1624"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_s_01/colony01_s_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "200 200 1336 1336"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_s_02/colony01_s_02.a7tinfo",
+    "size": "1536 1536",
+    "active": "200 200 1336 1336"
+  },
+  {
+    "path": "data/sessions/maps/pool/colony01/colony01_s_03/colony01_s_03.a7tinfo",
+    "size": "1536 1536",
+    "active": "200 200 1336 1336"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_ll_01/moderate_archipel_ll_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_lm_01/moderate_archipel_lm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_ls_01/moderate_archipel_ls_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_ml_01/moderate_archipel_ml_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "328 328 1720 1720"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_mm_01/moderate_archipel_mm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "368 368 1680 1680"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_ms_01/moderate_archipel_ms_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "368 368 1680 1680"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_sl_01/moderate_archipel_sl_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "434 434 1634 1634"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_sm_01/moderate_archipel_sm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "424 424 1644 1644"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_archipel_ss_01/moderate_archipel_ss_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "434 434 1634 1634"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_ll_01/moderate_atoll_ll_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_lm_01/moderate_atoll_lm_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_ls_01/moderate_atoll_ls_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_ml_01/moderate_atoll_ml_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1848 1848"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_mm_01/moderate_atoll_mm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1848 1848"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_ms_01/moderate_atoll_ms_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1848 1848"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_sl_01/moderate_atoll_sl_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_sm_01/moderate_atoll_sm_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_atoll_ss_01/moderate_atoll_ss_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_ll_01/moderate_corners_ll_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_ll_02/moderate_corners_ll_02.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_lm_01/moderate_corners_lm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_ls_01/moderate_corners_ls_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_ml_01/moderate_corners_ml_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "50 50 1486 1486"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_mm_01/moderate_corners_mm_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_ms_01/moderate_corners_ms_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_sl_01/moderate_corners_sl_01.a7tinfo",
+    "size": "1408 1408",
+    "active": "25 25 1383 1383"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_sm_01/moderate_corners_sm_01.a7tinfo",
+    "size": "1408 1408",
+    "active": "35 35 1373 1373"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_corners_ss_01/moderate_corners_ss_01.a7tinfo",
+    "size": "1408 1408",
+    "active": "100 100 1308 1308"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_ll_01/moderate_islandarc_ll_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_lm_01/moderate_islandarc_lm_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_ls_01/moderate_islandarc_ls_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_ml_01/moderate_islandarc_ml_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1848 1848"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_mm_01/moderate_islandarc_mm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1848 1848"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_ms_01/moderate_islandarc_ms_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "200 200 1848 1848"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_sl_01/moderate_islandarc_sl_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_sm_01/moderate_islandarc_sm_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_islandarc_ss_01/moderate_islandarc_ss_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_ll_01/moderate_ll_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_lm_01/moderate_lm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_ls_01/moderate_ls_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_ml_01/moderate_ml_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "368 368 1680 1680"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_mm_01/moderate_mm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "368 368 1680 1680"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_ms_01/moderate_ms_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "368 368 1680 1680"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_sl_01/moderate_sl_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "434 434 1634 1634"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_sm_01/moderate_sm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "434 434 1634 1634"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_ll_01/moderate_snowflake_ll_01.a7tinfo",
+    "size": "2560 2560",
+    "active": "200 200 2360 2360"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_ll_02/moderate_snowflake_ll_02.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_lm_01/moderate_snowflake_lm_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_ls_01/moderate_snowflake_ls_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "203 203 1853 1853"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_ml_01/moderate_snowflake_ml_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "90 90 1446 1446"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_mm_01/moderate_snowflake_mm_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "85 85 1451 1451"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_ms_01/moderate_snowflake_ms_01.a7tinfo",
+    "size": "1536 1536",
+    "active": "100 100 1436 1436"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_sl_01/moderate_snowflake_sl_01.a7tinfo",
+    "size": "1408 1408",
+    "active": "40 40 1368 1368"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_sm_01/moderate_snowflake_sm_01.a7tinfo",
+    "size": "1408 1408",
+    "active": "30 30 1378 1378"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_snowflake_ss_01/moderate_snowflake_ss_01.a7tinfo",
+    "size": "1408 1408",
+    "active": "100 100 1308 1308"
+  },
+  {
+    "path": "data/sessions/maps/pool/moderate/moderate_ss_01/moderate_ss_01.a7tinfo",
+    "size": "2048 2048",
+    "active": "434 434 1634 1634"
+  },
+  {
+    "path": "data/sessions/_benchmark/template/benchmark_session.a7tinfo",
+    "size": "2048 2048",
+    "active": "192 192 1856 1856"
+  },
+  {
+    "path": "data/dlc06/sessions/islands/pool/colony02_l_01/colony02_l_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/dlc06/sessions/islands/pool/colony02_l_03/colony02_l_03.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/dlc06/sessions/islands/pool/colony02_l_05/colony02_l_05.a7minfo",
+    "size": "384 384",
+    "active": "16 8 376 360"
+  },
+  {
+    "path": "data/dlc06/sessions/islands/pool/colony02_l_06/colony02_l_06.a7minfo",
+    "size": "384 384",
+    "active": "16 24 376 384"
+  },
+  {
+    "path": "data/dlc10/scenario02/sessions/islands/pool/scenario02_l_01/scenario02_l_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/dlc11/scenario03/sessions/islands/pool/scenario03_l_04/scenario03_l_04.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/dlc12/sessions/islands/pool/colony01/colony01_l_06/colony01_l_06.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/dlc12/sessions/islands/pool/colony01/colony01_l_06/colony01_l_06_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/dlc12/sessions/islands/pool/colony01/colony01_l_07/colony01_l_07.a7minfo",
+    "size": "320 320",
+    "active": "8 0 320 320"
+  },
+  {
+    "path": "data/dlc12/sessions/islands/pool/colony01/colony01_l_07/colony01_l_07_river_01.a7minfo",
+    "size": "320 320",
+    "active": "8 0 320 320"
+  },
+  {
+    "path": "data/dlc12/sessions/islands/pool/colony01/colony01_l_08/colony01_l_08.a7minfo",
+    "size": "384 384",
+    "active": "16 40 368 360"
+  },
+  {
+    "path": "data/dlc12/sessions/islands/pool/colony01/colony01_l_08/colony01_l_08_river_01.a7minfo",
+    "size": "384 384",
+    "active": "16 40 368 360"
+  },
+  {
+    "path": "data/eoy21/sessions/islands/pool/ggj_l_01/ggj_l_01.a7minfo",
+    "size": "384 384",
+    "active": "24 24 384 360"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_01/colony01_l_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_01/colony01_l_01_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_02/colony01_l_02.a7minfo",
+    "size": "384 384",
+    "active": "24 24 384 360"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_02/colony01_l_02_river_01.a7minfo",
+    "size": "384 384",
+    "active": "24 24 384 360"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_03/colony01_l_03.a7minfo",
+    "size": "384 384",
+    "active": "8 16 376 384"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_03/colony01_l_03_river_01.a7minfo",
+    "size": "384 384",
+    "active": "8 16 376 384"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_04/colony01_l_04.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_04/colony01_l_04_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_05/colony01_l_05.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/colony01/colony01_l_05/colony01_l_05_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_01/moderate_l_01.a7minfo",
+    "size": "384 384",
+    "active": "24 48 360 352"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_01/moderate_l_01_river_01.a7minfo",
+    "size": "384 384",
+    "active": "24 48 360 352"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_02/moderate_l_02.a7minfo",
+    "size": "320 320",
+    "active": "0 8 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_02/moderate_l_02_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 8 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_03/moderate_l_03.a7minfo",
+    "size": "384 384",
+    "active": "32 40 352 360"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_03/moderate_l_03_river_01.a7minfo",
+    "size": "384 384",
+    "active": "32 40 352 360"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_04/moderate_l_04.a7minfo",
+    "size": "384 384",
+    "active": "0 32 360 344"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_04/moderate_l_04_river_01.a7minfo",
+    "size": "384 384",
+    "active": "0 32 360 344"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_05/moderate_l_05.a7minfo",
+    "size": "384 384",
+    "active": "0 16 376 368"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_05/moderate_l_05_river_01.a7minfo",
+    "size": "384 384",
+    "active": "0 16 376 368"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_06/moderate_l_06.a7minfo",
+    "size": "384 384",
+    "active": "0 40 360 376"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_06/moderate_l_06_river_01.a7minfo",
+    "size": "384 384",
+    "active": "0 40 360 376"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_07/moderate_l_07.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_07/moderate_l_07_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_08/moderate_l_08.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_08/moderate_l_08_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_09/moderate_l_09.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_09/moderate_l_09_river_01.a7minfo",
+    "size": "320 320",
+    "active": "0 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_10/moderate_l_10.a7minfo",
+    "size": "384 384",
+    "active": "0 32 368 368"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_10/moderate_l_10_river_01.a7minfo",
+    "size": "384 384",
+    "active": "0 32 368 368"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_11/moderate_l_11.a7minfo",
+    "size": "384 384",
+    "active": "0 16 360 368"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_11/moderate_l_11_river_01.a7minfo",
+    "size": "384 384",
+    "active": "0 16 360 368"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_12/moderate_l_12.a7minfo",
+    "size": "384 384",
+    "active": "16 8 376 384"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_12/moderate_l_12_river_01.a7minfo",
+    "size": "384 384",
+    "active": "16 8 376 384"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_13/moderate_l_13.a7minfo",
+    "size": "320 320",
+    "active": "8 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_13/moderate_l_13_river_01.a7minfo",
+    "size": "320 320",
+    "active": "8 0 320 320"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_14/moderate_l_14.a7minfo",
+    "size": "384 384",
+    "active": "0 32 384 384"
+  },
+  {
+    "path": "data/sessions/islands/pool/moderate/moderate_l_14/moderate_l_14_river_01.a7minfo",
+    "size": "384 384",
+    "active": "0 32 384 384"
+  }
+]

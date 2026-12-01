@@ -26,10 +26,10 @@ public partial class Terrain3DGpuWindow
     private void HidePlacementCursor()
     {
         _cursorHit=null;
+        if (WorkAreaCursorGroup?.IsRendering != true && PlacementCursorGroup?.IsRendering != true &&
+            PlacementCursorLine?.IsRendering != true) return;
         if (WorkAreaCursorGroup is not null) WorkAreaCursorGroup.IsRendering=false;
-        RequestViewportRefresh();
         if (PlacementCursorGroup is not null) PlacementCursorGroup.IsRendering=false;
-        RequestViewportRefresh();
         if (PlacementCursorLine is not null) PlacementCursorLine.IsRendering=false;
         RequestViewportRefresh();
     }
@@ -72,12 +72,7 @@ public partial class Terrain3DGpuWindow
     {
         if (_terrainRayIndex is null || _geometry?.Positions is null || _geometry.Indices is null)
             return MineSlotService.TerrainPoint(_project,point.X,point.Z);
-        var origin=new Vector3(point.X/_project.Root.MapSize*_project.Rd3d.GridWidth,1_000_000,
-            point.Z/_project.Root.MapSize*_project.Rd3d.GridHeight);
-        var ray=new HelixToolkit.Maths.Ray(origin,-Vector3.UnitY);
-        if (!_terrainRayIndex.TryFindNearest(ray,_geometry.Positions,_geometry.Indices,out var distance))
-            throw new InvalidOperationException(TextCatalog.T("Aucun terrain sous la zone de travail. Déplacez ou tournez la mine."));
-        return point with { Y=TerrainHeightEncoding.LegacyFineHeightToWorldHeight(SceneYToDecodedHeight(origin.Y-distance)) };
+        return TryVisibleTerrainPoint(point) ?? throw new InvalidOperationException(TextCatalog.T("Aucun terrain sous la zone de travail. Déplacez ou tournez la mine."));
     }
 
     private static float WorkAreaAngle(MineSlotPlacement placement)
@@ -92,22 +87,19 @@ public partial class Terrain3DGpuWindow
             .Select(i=>Vector3.Transform(b.Mesh.Positions[i],t)))).ToArray();
         if(points.Length==0)return Array.Empty<Vector3>();
         var min=points.Aggregate(Vector3.Min);var max=points.Aggregate(Vector3.Max);
-        // Sample the model's lower bounding footprint, including its centre and edges.
-        return Enumerable.Range(0,9).Select(i=>new Vector3(min.X+(max.X-min.X)*(i%3)/2,min.Y,min.Z+(max.Z-min.Z)*(i/3)/2)).ToArray();
+        // Keep actual lower vertices in a 5x5 footprint, not empty corners of
+        // the bounding box. Each sample follows the model's real lower envelope.
+        int Cell(float v,float lo,float hi)=>Math.Clamp((int)((v-lo)/Math.Max(.0001f,hi-lo)*5),0,4);
+        return points.GroupBy(p=>(Cell(p.X,min.X,max.X),Cell(p.Z,min.Z,max.Z)))
+            .Select(g=>g.MinBy(p=>p.Y)).ToArray();
     }
 
     private Float3 SupportedWorkArea(MineSlotPlacement placement)
     {
-        var anchor=OnVisibleTerrain(placement.Mountain);
         var rotation=Matrix4x4.CreateRotationY(WorkAreaAngle(placement));
-        float height=anchor.Y;
-        foreach(var local in _workSupportPoints)
-        {
-            var offset=Vector3.Transform(local,rotation);
-            var ground=OnVisibleTerrain(new(anchor.X+offset.X,0,anchor.Z+offset.Z));
-            height=Math.Max(height,ground.Y-offset.Y);
-        }
-        return anchor with { Y=height };
+        var offsets=_workSupportPoints.Select(p=>Vector3.Transform(p,rotation)).Select(p=>new Float3(p.X,p.Y,p.Z));
+        return MineSlotService.AttachMountain(placement.Mountain,offsets,
+            (x,z)=>OnVisibleTerrain(new Float3((float)x,0,(float)z)));
     }
 
     private bool HandlePlacementWheel(MouseWheelEventArgs e)
@@ -116,9 +108,9 @@ public partial class Terrain3DGpuWindow
         if (mode is not (GpuBrushMode.Scenery or GpuBrushMode.Mine)) return false;
         if (mode == GpuBrushMode.Mine)
         {
-            // Only the left modifier keys control mine placement. Plain wheel keeps pointer zoom.
-            bool rotate = Keyboard.IsKeyDown(Key.LeftCtrl);
-            bool spacing = Keyboard.IsKeyDown(Key.LeftShift);
+            // Modifier flags include both left and right keys. Plain wheel keeps pointer zoom.
+            bool rotate = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+            bool spacing = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
             if (!rotate && !spacing) return false;
             if (rotate) AdjustPlacementWheel(e.Delta, false);
             else
@@ -132,6 +124,13 @@ public partial class Terrain3DGpuWindow
         else
         {
             var modifiers = Keyboard.Modifiers;
+            if ((modifiers & ModifierKeys.Alt) != 0 && _selectedScenery is not null && AnimatedSceneryPlacement.Supports(_selectedScenery))
+            {
+                float tilt = PreviewSceneReader.Number(SceneryTilt.Text, 0);
+                SceneryTilt.Text = Math.Clamp(tilt + e.Delta / 120f * 5, -180, 180).ToString("0.###", CultureInfo.InvariantCulture);
+                e.Handled = true;
+                return true;
+            }
             if ((modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == 0) return false;
             AdjustPlacementWheel(e.Delta, (modifiers & ModifierKeys.Shift) != 0 && (modifiers & ModifierKeys.Control) == 0);
         }
@@ -246,6 +245,7 @@ public partial class Terrain3DGpuWindow
             }
             else
             {
+                if (_selectedScenery is not null && SeededIslandScenery.Aquatic(_selectedScenery) && !SceneryIsSubmerged(position)) { PlacementCursorGroup.IsRendering=false; return; }
                 if (_selectedScenery is not null && (AnimatedSceneryPlacement.Supports(_selectedScenery) || IsIceScenery(_selectedScenery)))
                 {
                     float offset=PreviewSceneReader.Number(SceneryHeightOffset.Text,0);
@@ -256,7 +256,9 @@ public partial class Terrain3DGpuWindow
                 scale=PreviewSceneReader.Number(SceneryScale.Text,float.NaN);
                 if (!float.IsFinite(angle)||!float.IsFinite(scale)||scale<.05f||scale>20) { PlacementCursorGroup.IsRendering=false;return; }
             }
-            var placementMatrix=Matrix4x4.CreateScale(scale)*Matrix4x4.CreateRotationY(angle)*Matrix4x4.CreateTranslation(position.X,position.Y,position.Z);
+            float pitch = GetBrushMode() == GpuBrushMode.Scenery && _selectedScenery is not null && AnimatedSceneryPlacement.Supports(_selectedScenery)
+                ? PreviewSceneReader.Number(SceneryTilt.Text, 0) * MathF.PI / 180 : 0;
+            var placementMatrix=Matrix4x4.CreateScale(scale)*Matrix4x4.CreateFromQuaternion(Quaternion.CreateFromYawPitchRoll(angle, pitch, 0))*Matrix4x4.CreateTranslation(position.X,position.Y,position.Z);
             float sy=WorldHeightToSceneY(1)-WorldHeightToSceneY(0);
             var toScene=Matrix4x4.CreateScale(_project.Rd3d.GridWidth/(float)_project.Root.MapSize,sy,_project.Rd3d.GridHeight/(float)_project.Root.MapSize)*Matrix4x4.CreateTranslation(0,WorldHeightToSceneY(0),0);
             for (int i=0;i<_cursorBatches.Length;i++)

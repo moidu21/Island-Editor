@@ -46,6 +46,32 @@ public class LocalizationTests
         finally { TextCatalog.Language = "fr"; }
     }
 
+    [Theory]
+    [InlineData("terra_01.xml", "Tempéré / Cap Trelawney — références vanilla")]
+    [InlineData("south_america_01.xml", "Nouveau Monde — références vanilla")]
+    [InlineData("colony02_01.xml", "Enbesa — références vanilla")]
+    [InlineData("arctic_01.xml", "Arctique — référence colony03_a01_05")]
+    [InlineData("colony_02_dlc10_scenario02.xml", "Scénario Enbesa — scenario02_l_01")]
+    [InlineData("colony02_01_storyisland_03.xml", "Enbesa histoire — colony02_storyisland_03")]
+    public void TopologyPanelUsesTranslatedBiomeName(string file, string source)
+    {
+        var library = new Anno1800IslandTool.Pipeline.Services.EmbeddedMaterialSetLibrary();
+        Assert.True(library.TryReadBundled(file, out var xml));
+        var set = new MaterialSetReader().Read(file, xml);
+        var originalLanguage = TextCatalog.Language;
+        try
+        {
+            foreach (var language in new[] { "fr", "en", "de" })
+            {
+                TextCatalog.Language = language;
+                var label = Anno1800IslandTool.Core.Terrain.TerrainTopologyProfile.Create(set).Label;
+                Assert.Equal(TextCatalog.Translate(source, language), label);
+                if (language != "fr") Assert.NotEqual(source, label);
+            }
+        }
+        finally { TextCatalog.Language = originalLanguage; }
+    }
+
     [Fact]
     public void EveryCatalogueFormatRendersInAllThreeLanguages()
     {

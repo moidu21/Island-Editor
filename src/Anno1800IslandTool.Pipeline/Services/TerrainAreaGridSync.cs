@@ -13,6 +13,10 @@ public static class TerrainAreaGridSync
         var result=new bool[width*height];
         if(before.Width!=after.Width||before.Height!=after.Height||before.SampleEncoding!=after.SampleEncoding||before.Samples.Length!=after.Samples.Length||before.Width<2)
         {Array.Fill(result,true);return result;}
+        // A second synchronization of the same grid has no edits to expand.
+        // NaN samples retain the original per-cell comparison semantics.
+        if (before.Samples.AsSpan().SequenceEqual(after.Samples) && !before.Samples.AsSpan().Contains(float.NaN))
+            return result;
         int sw=after.Width,sh=after.Height,pw=sw+1;
         var sums=new int[pw*(sh+1)];
         for(int y=0;y<sh;y++)for(int x=0;x<sw;x++)

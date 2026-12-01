@@ -53,7 +53,8 @@
     <Convert Path ="//Selection/Detected" Type="Int16" Structure="List"/>
     <Convert Path ="//SequenceStartTime" Type="Int64"/>
     <Convert Path ="//CurrentSequence" Type="Int32"/>
-    <Convert Path ="//ConfigFilename" Type="String" Encoding="UTF-8"/>
+    <Convert Path ="//ConfigFilename[not(parent::DynamicVariation)]" Type="String" Encoding="UTF-8" />
+    <Convert Path ="//DynamicVariation/ConfigFilename" Type="String" Encoding="UTF-16"/>
     <Convert Path ="//RectSize" Type="Int32" Structure="List"/>
     <Convert Path ="//LastWaystepPos" Type="Int32" Structure="List"/>
     <Convert Path ="//LastPos" Type="Int32" Structure="List"/>
@@ -104,7 +105,7 @@
     <Convert Path ="//OptimalDistanceWS" Type="Single"/>
 
     <Convert Path ="//GameObjectLabelMap/None[position() mod 2 = 1]" Type="String" Encoding="UTF-8"/>
-    <Convert Path ="//GameObjectLabelMap/None[position() mod 2 = 0]" Type="String" Encoding="UTF-8"/>
+    <Convert Path ="//GameObjectLabelMap/None[position() mod 2 = 0]" Type="Int64"/>
 
 
     <Convert Path ="//ManualTangentMode" Type="Boolean"/>
@@ -113,11 +114,11 @@
 
     <Convert Path ="//AllKeyframes/None/None/TangentIn" Type="Single" Structure ="List"/>
     <Convert Path ="//AllKeyframes/None/None/TangentOut" Type="Single" Structure ="List"/>
-    <Convert Path ="//Cam/KeyframeTypeVisibility/None" Type="Boolean"/>
+    <Convert Path ="//KeyframeTypeVisibility/None[not(*)]" Type="Boolean"/>
 
-    <Convert Path ="//Prop/objects/None/Prop/Rotation" Type ="Single" Structure="List" />
-    <Convert Path ="//Prop/objects/None/Prop/Color" Type ="Single" Structure="List" />
-    <Convert Path ="//Prop/objects/None/Prop/Scale" Type ="Single" Structure="List" />
+    <Convert Path ="//objects/None/Prop/Rotation" Type ="Single" Structure="List" />
+    <Convert Path ="//objects/None/Prop/Color" Type ="Single" Structure="List" />
+    <Convert Path ="//objects/None/Prop/Scale" Type ="Single" Structure="List" />
     <Convert Path ="//DisablePropGridHandling" Type="Boolean"/>
 
     <Convert Path ="//HasAirGrid" Type="Boolean"/>
@@ -126,9 +127,59 @@
     <Convert Path ="//KamikazeDecal" Type="Int64"/>
 
     <Convert Path ="//lastReducedAttractivenessTimestamp" Type="Int64"/>
-    <Convert Path ="//FeedbackTextIcon" Type="String" />
-    <Convert Path ="//FeedbackTextGUID" Type="String" />
-    <Convert Path ="//FeedbackTextPosition" Type="String" />
+    <Convert Path ="//FeedbackTextIcon[not(parent::Monument)]" Type="String" />
+    <Convert Path ="//Monument/FeedbackTextIcon" Type="Byte" Structure="List" />
+    <Convert Path ="//FeedbackTextGUID[not(parent::Monument)]" Type="String" />
+    <Convert Path ="//Monument/FeedbackTextGUID" Type="Byte" Structure="List" />
+    <Convert Path ="//FeedbackTextPosition[not(parent::Monument)]" Type="String" />
+    <Convert Path ="//Monument/FeedbackTextPosition" Type="Byte" Structure="List" />
 
+    <!-- Native placed buildings, ships and camera sequences. Some fields have variable-length payloads. -->
+    <Convert Path="//SessionTranferInfo/EscortMetaID" Type="Int64" />
+    <Convert Path="//StateParams/EscortedObjectMetaID" Type="Int64" />
+    <Convert Path="//RepairCrane/currentRepairTarget" Type="Int64" />
+    <Convert Path="//MetaPersistent/MetaID" Type="Int64" />
+    <Convert Path="//TransporterQueue/NextSpawnTime" Type="Int64" />
+    <Convert Path="//TransporterQueue/SendQueueInterval" Type="Int64" />
+    <Convert Path="//Residence7/PopulationMoveTimeout" Type="Int64" />
+    <Convert Path="//BuildingModule/ParentFactoryID" Type="Int64" />
+    <Convert Path="//Projectile/LaunchTime" Type="Int64" />
+    <Convert Path="//Projectile/HitTimeout" Type="Int64" />
+    <Convert Path="//ProjectileDesc/TargetID" Type="Int64" />
+    <Convert Path="//ProjectileDesc/OwnerID" Type="Int64" />
+    <Convert Path="//Electric/ElectricityPlantID" Type="Int64" />
+    <Convert Path="//Monument/VisitorShipID" Type="Int64" />
+    <Convert Path="//TrainStation/LastTrainSend" Type="Int64" />
+    <Convert Path="//Draggable/Dragger" Type="Int64" />
+    <Convert Path="//PropertyTradeRouteVehicle/TargetBuildingID" Type="Int64" />
+    <Convert Path="//PropertyTradeRouteVehicle/TargetLoadingHarbour" Type="Int64" />
+    <Convert Path="//Sequence/Asset/objectlink" Type="Int64" />
+    <Convert Path="//CSlotManager/SnapPartner/None[not(*)]" Type="Int64" />
+    <Convert Path="//FeedbackController/IsFeedbackEnabled" Type="Byte" />
+    <Convert Path="//BuildingModule/Working" Type="Byte" />
+    <Convert Path="//Projectile/ProjectileState" Type="Byte" />
+    <Convert Path="//Action/ExecuteOnScriptCancel" Type="Byte" />
+    <Convert Path="//Storage/None/CanBeNegative" Type="Byte" />
+    <Convert Path="//Mesh/Damage" Type="Byte" />
+    <Convert Path="//AppliedEffect/targetArea" Type="Int16" />
+    <Convert Path="//AppliedBaseEffect/targetArea" Type="Int16" />
+    <Convert Path="//AppliedBaseEffect/scope/id" Type="Int16" />
+    <Convert Path="//AppliedBaseEffect/targetParticipant/id" Type="Int16" />
+    <Convert Path="//SessionBuffs/None/value/id" Type="Int16" />
+    <Convert Path="//ItemSessionManager/AreaBuffs/None[not(*)]" Type="Int16" />
+    <Convert Path="//ItemGenerator/GeneratedItem/None[not(*)]" Type="Byte" Structure="List" />
+    <Convert Path="//ModuleOwner/BinArray" Type="Byte" Structure="List" />
+    <Convert Path="//ModuleOwner/BuildingModules" Type="Byte" Structure="List" />
+    <Convert Path="//Pausable/PausedReasons" Type="Byte" Structure="List" />
+    <Convert Path="//Sellable/allowedBuyers" Type="Byte" Structure="List" />
+    <Convert Path="//Shipyard/RallyPoint" Type="Single" Structure="List" />
+    <Convert Path="//Walking/DriftingForce" Type="Single" Structure="List" />
+    <Convert Path="//Walking/DriftingOffset" Type="Single" Structure="List" />
+    <Convert Path="//FogBank/FogBankDesc/Color" Type="Single" Structure="List" />
+    <Convert Path="//FogBank/Area" Type="Single" Structure="List" />
+    <Convert Path="//Projectile/LaunchRotationWS" Type="Single" Structure="List" />
+    <Convert Path="//SequenceAction/Action/SequenceActionName" Type="String" Encoding="UTF-8" />
+    <Convert Path="//Sequence/PreviewAudio/FilePath" Type="String" Encoding="UTF-8" />
+    <Convert Path="//SequenceAction/Action/ScriptPath" Type="String" Encoding="UTF-16" />
   </Converts>
 </Converts>

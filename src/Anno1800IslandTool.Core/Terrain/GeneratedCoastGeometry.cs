@@ -12,6 +12,11 @@ public static class GeneratedCoastGeometry
         XDocument doc;
         try { doc = XDocument.Parse(text, LoadOptions.PreserveWhitespace); }
         catch (System.Xml.XmlException) { return text; }
+        return RepairBounds(doc) ? doc.ToString(SaveOptions.DisableFormatting) : text;
+    }
+
+    public static bool RepairBounds(XDocument doc)
+    {
         var changed = false;
         // Older object-list insertion placed generated coasts after <objects />.
         // Move only recognized generated coasts into the native list, preserving all payloads.
@@ -40,7 +45,7 @@ public static class GeneratedCoastGeometry
                 if (path.Element(name)?.Value != value) { path.SetElementValue(name, value); changed = true; }
             }
         }
-        return changed ? doc.ToString(SaveOptions.DisableFormatting) : text;
+        return changed;
     }
 
     private static Vector3? Parse(string text)

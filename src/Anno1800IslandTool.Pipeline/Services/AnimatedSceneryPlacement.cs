@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Xml.Linq;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Formats.Readers;
@@ -27,6 +27,7 @@ public static class AnimatedSceneryPlacement
         var doc = XDocument.Parse(project.RawContent.GameDataText ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("GameData absent.")));
         var container = doc.Descendants("GameObject").Elements("objects").FirstOrDefault()
             ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Conteneur GameObject absent."));
+        var protectedObjects = new Dictionary<long, string>();
         var used = doc.Descendants("ID").Select(e => long.TryParse(e.Value, out var id) ? id : 0).ToHashSet();
         long next = long.MinValue + 9_500_000;
         string F(float value) => value.ToString("R", CultureInfo.InvariantCulture).Replace('.', ',');
@@ -41,18 +42,21 @@ public static class AnimatedSceneryPlacement
                 ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Modèle de cascade absent."));
             var node = XElement.Load(stream);
             while (used.Contains(next)) next++;
+            if (!item.Destructible) protectedObjects[next] = asset.File;
             node.SetElementValue("ID", next); used.Add(next++);
             node.SetElementValue("Variation", asset.Variation);
             node.SetElementValue("Position", $"{F(item.Position.X)} {F(item.Position.Y)} {F(item.Position.Z)}");
             float angle = item.RotationDegrees * MathF.PI / 180;
             node.SetElementValue("Direction", F(angle));
             node.Element("Mesh")!.SetElementValue("Scale", F(item.Scale));
-            node.Element("Mesh")!.SetElementValue("Orientation", $"0 {F(-MathF.Sin(angle/2))} 0 {F(MathF.Cos(angle/2))}");
+            var rotation = System.Numerics.Quaternion.CreateFromYawPitchRoll(-angle, item.TiltDegrees * MathF.PI / 180, 0);
+            node.Element("Mesh")!.SetElementValue("Orientation", $"{F(rotation.X)} {F(rotation.Y)} {F(rotation.Z)} {F(rotation.W)}");
             node.Element("Mesh")!.Element("SequenceData")!.SetElementValue("CurrentSequenceStartTime", "0");
             container.Add(node);
         }
         var text = doc.ToString(SaveOptions.DisableFormatting);
         var parsed = new GameDataReader().Read(text);
+        foreach (var pair in protectedObjects) project.SceneryBlocking.Animated[pair.Key] = pair.Value;
         project.RawContent.GameDataText = text;
         project.GameData.RawManagers = parsed.RawManagers;
         project.GameData.GameplayBlocks = parsed.GameplayBlocks;

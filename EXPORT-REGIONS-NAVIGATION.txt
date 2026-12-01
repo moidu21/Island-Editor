@@ -1,0 +1,22 @@
+Version 46.271 — Sélection aléatoire des îles
+
+Les îles Small, Medium et Large participent au tirage des emplacements compatibles de leur biome dans les cartes du jeu. Les îles de 768 participent au pool partagé de leur biome pour les régions personnalisées équipées d’un emplacement de 768. Dans la vue 2D d’une région personnalisée, vous pouvez également choisir une île fixe.
+La taille native dépend de la plus grande dimension du rectangle actif. Les limites Small, Medium et Large sont respectivement de 192, 272 et 384 cases. Un terrain de 768 utilise toujours le pool partagé des îles de 768 créées avec l’éditeur.
+Dans le Passage, les petites îles utilisent les emplacements Small ordinaires et les moyennes les emplacements Medium de départ. L’export d’une grande île arctique vers la région du jeu crée une carte carrée de 2 560 × 2 560 cases, dont 2 392 × 2 392 jouables. Le continent et ses objets de scénario gardent leur orientation vanilla dans le coin supérieur gauche. Les deux bandes de mer accueillent les îles supplémentaires et un emplacement Large commun. À la création de la partie, le jeu y tire une île parmi les grandes îles arctiques des mods actifs exportés par l’éditeur. L’emprise réservée est de 512 cases par côté, avec au moins 48 cases pour naviguer. Enbesa utilise des emplacements de départ pour les grandes îles.
+Dans une région personnalisée, « Ajouter en fixe » remplace le tirage à cet emplacement. Une fusion conserve les cartes déjà présentes dans le mod cible.
+
+Export et regions - 16 novembre 2026
+Nouveaux mods avec region : dossier [Islands-Session] utilisateur ; categorie Islands/Session dans modinfo.json. Le slash est interdit dans les noms de dossiers Windows.
+Les exports generes ne contiennent que les fichiers runtime ; les reglages de reexport sont conserves dans modinfo.json. Les anciens fichiers connus de travail sont retires lors de la fusion ; les fichiers sans rapport appartenant au mod sont conserves.
+Vue 2D : point bateau automatique ou manuel, sorties automatiques ou direction par destination detectee.
+Limite du format : les sorties utilisent quatre directions natives, pas des coordonnees exactes. Le point bateau de template (type 2) ne cree pas de navires et ne garantit pas le point d arrivee des transferts entre sessions.
+Validation : 122 tests cibles reussis, compilation Release, export natif avec marchands et surcharge de direction. Validation en jeu encore necessaire.
+
+Mise a jour du 16 novembre :
+- Exporter pour le jeu ouvre directement le choix de destination et de mod. Les erreurs sont controlees avant la compilation ; les avertissements ne demandent plus de confirmation.
+- Selection verte des boutons de region et de destination du mod.
+- Journal masque pendant l export et apres succes ; visible uniquement en cas d erreur bloquante.
+
+Iles fixes du mod dans la vue 2D : choisir une ile dans la liste Iles du mod (fixes), cliquer Ajouter, puis la deplacer. Plusieurs iles differentes peuvent etre ajoutees. La liste contient l ile actuelle et celles du meme biome du dossier/ZIP de mod selectionne. Les positions et selections sont sauvegardees dans les reglages de region.
+Le modele et la position sont fixes ; RandomizeFertilities=1 et MineSlotMapping vide laissent au moteur le tirage des fertilites et des ressources aleatoires. Les gisements deja imposes dans le fichier de l ile ne sont pas convertis en ressources aleatoires.
+Verification : 122 tests passes et aller-retour natif A7TINFO avec deux iles fixes. Resultat de generation final a verifier en jeu.

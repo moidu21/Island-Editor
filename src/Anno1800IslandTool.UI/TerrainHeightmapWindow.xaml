@@ -1,6 +1,7 @@
 <Window x:Class="Anno1800IslandTool.UI.TerrainHeightmapWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:Anno1800IslandTool.UI"
         xmlns:rendering="clr-namespace:Anno1800IslandTool.UI.Rendering"
         Title="Terrain / Heightmap / Pages réelles v22"
         Height="980"
@@ -56,9 +57,9 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <TextBlock Text="Famille" VerticalAlignment="Center"/>
                             <ComboBox x:Name="FamilyComboBox" Width="130" Margin="8,0,0,0" SelectionChanged="PageFilter_Changed">
-                                <ComboBoxItem Content="Maillage"/>
-                                <ComboBoxItem Content="Carte des normales"/>
-                                <ComboBoxItem Content="Carte de teinte"/>
+                                <ComboBoxItem Content="Maillage" Tag="Mesh"/>
+                                <ComboBoxItem Content="Hauteurs détaillées (CTT)" Tag="NormalMap"/>
+                                <ComboBoxItem Content="Carte de teinte" Tag="TintMap"/>
                             </ComboBox>
                             <TextBlock Text="LOD" VerticalAlignment="Center" Margin="12,0,0,0"/>
                             <ComboBox x:Name="LodComboBox" Width="80" Margin="8,0,0,0" SelectionChanged="PageFilter_Changed"/>
@@ -66,7 +67,7 @@
                         </StackPanel>
                         <DataGrid x:Name="PagesDataGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionChanged="PagesDataGrid_SelectionChanged">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Famille" Binding="{Binding Family}" Width="90"/>
+                                <DataGridTextColumn Header="Famille" Binding="{Binding Family, Converter={x:Static app:TerrainPageFamilyConverter.Instance}}" Width="145"/>
                                 <DataGridTextColumn Header="LOD" Binding="{Binding Lod}" Width="60"/>
                                 <DataGridTextColumn Header="X" Binding="{Binding X}" Width="60"/>
                                 <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="60"/>
@@ -116,7 +117,7 @@
                                 <ComboBoxItem Content="3"/>
                             </ComboBox>
                             <Button Width="210" Height="28" Margin="12,0,0,0" Click="RegenerateLocalButton_Click">Régénérer dérivés locaux</Button>
-                            <Button Width="250" Height="28" Margin="8,0,0,0" Click="WriteInterpretedNormalMapsButton_Click">Écrire NormalMaps interprétés</Button>
+                            <Button Width="250" Height="28" Margin="8,0,0,0" Click="WriteInterpretedNormalMapsButton_Click">Écrire les hauteurs détaillées (CTT)</Button>
                             <CheckBox x:Name="UseDirtyBoundsCheckBox" Content="Utiliser dirty bounds si disponibles" IsChecked="True" Margin="12,4,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8" HorizontalAlignment="Left">
@@ -147,7 +148,7 @@
                         </GroupBox>
                         <DataGrid x:Name="RegeneratedPagesDataGrid" Grid.Row="5" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Famille" Binding="{Binding Family}" Width="90"/>
+                                <DataGridTextColumn Header="Famille" Binding="{Binding Family, Converter={x:Static app:TerrainPageFamilyConverter.Instance}}" Width="145"/>
                                 <DataGridTextColumn Header="LOD" Binding="{Binding Key.Lod}" Width="60"/>
                                 <DataGridTextColumn Header="X" Binding="{Binding Key.X}" Width="60"/>
                                 <DataGridTextColumn Header="Y" Binding="{Binding Key.Y}" Width="60"/>

@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using System.Windows;
 using Anno1800IslandTool.Core.Terrain;
 using HelixToolkit;
@@ -174,7 +174,10 @@ public partial class Terrain3DGpuWindow
             RebaseTransactionAfterDirectCommit();
             ResetBeachButton_Click(sender, e);
             _selectedCoast = null;
-            await ReloadGpuGeometryAsync();
+            // Coast registration changes only placement metadata, never the mesh.
+            RefreshRegisteredCoasts();
+            RefreshActiveToolUi();
+            RequestViewportRefresh();
             StatusTextBlock.Text = summary;
             });
         }

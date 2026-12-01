@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using Anno1800IslandTool.Core.Common;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
@@ -25,8 +26,8 @@ public sealed class GameDataReader
     {
         var result = new GameDataDefinition();
 
-        result.TerrainHeightMap = ReadHeightMap(text);
         var terrainManagerBlock = ReadBalancedBlock(text, "TerrainManager") ?? string.Empty;
+        result.TerrainHeightMap = ParseTerrainHeightMap(terrainManagerBlock);
 
         var playableAreaMatch = Regex.Match(text, @"<PlayableArea>\s*(-?\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)", RegexOptions.IgnoreCase);
         if (playableAreaMatch.Success)
@@ -43,7 +44,7 @@ public sealed class GameDataReader
 
         foreach (var tag in KnownGameplayTags)
         {
-            var block = ReadBalancedBlock(text, tag);
+            var block = tag == "TerrainManager" ? terrainManagerBlock : ReadBalancedBlock(text, tag);
             var info = AnalyzeBlock(tag, block);
             // Empty managers (including <AreaManager />) are present in vanilla
             // islands. Presence and populated content are different properties.
@@ -69,15 +70,20 @@ public sealed class GameDataReader
 
     // Height synchronization needs only this grid, not manager diagnostics or objects.
     public CoarseHeightMap ReadHeightMap(string text)
+        => ParseTerrainHeightMap(ReadBalancedBlock(text, "TerrainManager") ?? string.Empty);
+
+    private static CoarseHeightMap ParseTerrainHeightMap(string terrainManagerBlock)
     {
-        var terrainManagerBlock = ReadBalancedBlock(text, "TerrainManager") ?? string.Empty;
         var outerHeightMapBlock = ReadBalancedBlock(terrainManagerBlock, "HeightMap") ?? string.Empty;
         var samplesBlock = ReadBalancedBlock(outerHeightMapBlock, "HeightMap") ?? string.Empty;
+        int width = ReadInt(outerHeightMapBlock, "Width") ?? 0;
+        int height = ReadInt(outerHeightMapBlock, "Height") ?? 0;
         return new CoarseHeightMap
         {
-            Width = ReadInt(outerHeightMapBlock, "Width") ?? 0,
-            Height = ReadInt(outerHeightMapBlock, "Height") ?? 0,
-            Samples = ParseSamples(samplesBlock),
+            Width = width,
+            Height = height,
+            Samples = IntegerGridText.TryReadUnsigned(samplesBlock, (long)width * height, out float[] samples)
+                ? samples : ParseSamples(samplesBlock),
             SampleEncoding = TerrainHeightSampleEncoding.GameDataRawUInt16
         };
     }
@@ -96,7 +102,7 @@ public sealed class GameDataReader
             RawBody = body,
             NoneCount = Regex.Count(body, @"<None>(?!\s*</None>)", RegexOptions.IgnoreCase),
             PositionCount = Regex.Count(body, @"<Position>\s*[^<\r\n]+\s*</Position>", RegexOptions.IgnoreCase),
-            RectCount = Regex.Count(body, @"-?\d+\s+-?\d+\s+-?\d+\s+-?\d+"),
+            RectCount = Regex.Count(body, @"-?\d+\s+-?\d+\s+-?\d+\s+-?\d+", RegexOptions.Compiled),
             Width = ReadInt(body, "x") ?? 0,
             Height = ReadInt(body, "y") ?? 0
         };
@@ -106,7 +112,7 @@ public sealed class GameDataReader
             var bitsMatch = Regex.Match(body, @"<bits>\s*(?<bits>[^<]*)", RegexOptions.IgnoreCase);
             if (bitsMatch.Success)
             {
-                info.BitCount = Regex.Count(bitsMatch.Groups["bits"].Value, @"-?\d+");
+                info.BitCount = Regex.Count(bitsMatch.Groups["bits"].ValueSpan, @"-?\d+", RegexOptions.Compiled);
             }
         }
 
@@ -115,7 +121,7 @@ public sealed class GameDataReader
             var valMatch = Regex.Match(body, @"<val>\s*(?<values>[^<]*)", RegexOptions.IgnoreCase);
             if (valMatch.Success)
             {
-                info.ValueCount = Regex.Count(valMatch.Groups["values"].Value, @"-?\d+");
+                info.ValueCount = Regex.Count(valMatch.Groups["values"].ValueSpan, @"-?\d+", RegexOptions.Compiled);
             }
         }
         else if (tag.Equals("SpawnAreaPoints", StringComparison.OrdinalIgnoreCase))
@@ -124,7 +130,7 @@ public sealed class GameDataReader
         }
         else
         {
-            info.ValueCount = Regex.Count(body, @"-?\d+");
+            info.ValueCount = Regex.Count(body, @"-?\d+", RegexOptions.Compiled);
         }
 
         return info;
@@ -143,17 +149,13 @@ public sealed class GameDataReader
         var valMatch = Regex.Match(text, @"<val>\s*(?<values>[^<]*)", RegexOptions.IgnoreCase);
         if (valMatch.Success)
         {
-            foreach (Match match in Regex.Matches(valMatch.Groups["values"].Value, @"-?\d+"))
+            var values = valMatch.Groups["values"].ValueSpan;
+            foreach (var match in Regex.EnumerateMatches(values, @"-?\d+"))
             {
-                if (match.Value == "0")
-                {
-                    continue;
-                }
-
-                if (uniqueIds.Add(match.Value))
-                {
-                    result.Add(new AreaDefinition { Id = match.Value });
-                }
+                var digits = values.Slice(match.Index, match.Length);
+                if (digits.SequenceEqual("0")) continue;
+                var id = digits.ToString();
+                if (uniqueIds.Add(id)) result.Add(new AreaDefinition { Id = id });
             }
 
             return result.OrderBy(a => ParseSortableInt(a.Id)).ToList();
@@ -285,14 +287,15 @@ public sealed class GameDataReader
         var depth = 1;
         while (searchIndex < text.Length)
         {
-            var nextOpen = text.IndexOf(openTag, searchIndex, StringComparison.OrdinalIgnoreCase);
             var nextClose = text.IndexOf(closeTag, searchIndex, StringComparison.OrdinalIgnoreCase);
             if (nextClose < 0)
             {
                 return null;
             }
 
-            if (nextOpen >= 0 && nextOpen < nextClose)
+            // Only an opening tag before this closing tag can increase the nesting depth.
+            var nextOpen = text.IndexOf(openTag, searchIndex, nextClose - searchIndex, StringComparison.OrdinalIgnoreCase);
+            if (nextOpen >= 0)
             {
                 depth++;
                 searchIndex = nextOpen + openTag.Length;

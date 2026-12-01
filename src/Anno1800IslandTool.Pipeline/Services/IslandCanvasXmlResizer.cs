@@ -49,7 +49,7 @@ internal static class IslandCanvasXmlResizer
                 {
                     var stride = ((width + 7) / 8 + 3) & ~3;
                     if (tokens.Length != stride * height)
-                        throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Masque align� invalide avant redimensionnement."));
+                        throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Masque aligné invalide avant redimensionnement."));
                     var old = tokens.Select(v => (byte)(int.Parse(v, CultureInfo.InvariantCulture) & 255)).ToArray();
                     var nextStride = ((newWidth + 7) / 8 + 3) & ~3;
                     var next = new byte[checked(nextStride * newHeight)];
@@ -77,8 +77,7 @@ internal static class IslandCanvasXmlResizer
                     if (tokens.Length == 0 || tokens.Length % cellCount != 0) continue;
                     var stride = tokens.Length / cellCount;
                     if (stride > 16) continue;
-                    data.Value = string.Join(" ", IslandCanvasResizer.CopyRows(tokens, width * stride, height,
-                        newWidth * stride, newHeight, "0"));
+                    data.Value = ResizeDenseRows(tokens, width * stride, height, checked(newWidth * stride), newHeight);
                 }
             }
             w.Value = newWidth.ToString(CultureInfo.InvariantCulture);
@@ -102,5 +101,19 @@ internal static class IslandCanvasXmlResizer
         IslandGridSynchronization.SynchronizeSpawnPoints(document, size);
         GlobalTintPaddingRepair.Apply(document);
         return document.ToString(SaveOptions.DisableFormatting);
+    }
+
+    private static string ResizeDenseRows(string[] source, int oldWidth, int oldHeight, int width, int height)
+    {
+        int copiedWidth = Math.Min(oldWidth, width);
+        int copiedHeight = Math.Min(oldHeight, height);
+        var rows = new string[height];
+        // Keep original token spelling and reuse identical padding across rows.
+        string padding = copiedWidth == width ? string.Empty : " " + string.Join(" ", Enumerable.Repeat("0", width - copiedWidth));
+        for (int y = 0; y < copiedHeight; y++)
+            rows[y] = string.Join(" ", source, y * oldWidth, copiedWidth) + padding;
+        if (copiedHeight < height)
+            Array.Fill(rows, string.Join(" ", Enumerable.Repeat("0", width)), copiedHeight, height - copiedHeight);
+        return string.Join(" ", rows);
     }
 }

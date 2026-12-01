@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Core.Terrain;
+using Anno1800IslandTool.Core.Terrain;
 namespace Anno1800IslandTool.Pipeline.Services;
 
 /// <summary>Native-depth vertical closures at cluster borders, without moving the surface.</summary>
@@ -36,7 +36,7 @@ public static class ImportedTerrainSkirts
         int Lower(int i)
         {
             if(lowered.TryGetValue(i,out var value)) return value;
-            if(cluster.Vertices.Count>=ushort.MaxValue) throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Trop de sommets dans un cluster apr�s raccordement."));
+            if(cluster.Vertices.Count>=ushort.MaxValue) throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Trop de sommets dans un cluster après raccordement."));
             var source=cluster.Vertices[i];
             var v=new MeshVertex { RawValues=source.RawValues };
             v.Raw1=Math.Max(0,unchecked((ushort)source.Raw1)-depth);

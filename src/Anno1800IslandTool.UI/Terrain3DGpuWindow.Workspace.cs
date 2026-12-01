@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -33,6 +33,8 @@ public partial class Terrain3DGpuWindow
             _workStateTimer.Start();
             RefreshWorkspaceState();
             RefreshDirectTools();
+            if (Anno1800IslandTool.Pipeline.Services.RdaGameResources.ActiveDataRoot is not null && !_previewOnly)
+                _ = RefreshSceneryCatalogAsync();
         };
     }
 
@@ -52,7 +54,28 @@ public partial class Terrain3DGpuWindow
         prefs.Save();
     }
 
-    private void QuickLayersChanged(object sender, RoutedEventArgs e) => ApplyQuickLayers();
+    private bool _showEditingGuides = true;
+    private bool _usingPreviewGuides;
+
+    private void SyncGuideControls(bool preview)
+    {
+        if (preview && !_usingPreviewGuides) _showEditingGuides = LayerGuides.IsChecked == true;
+        if (preview || _usingPreviewGuides)
+        {
+            _usingPreviewGuides = preview;
+            LayerGuides.IsChecked = preview ? PreviewGuidesCheck.IsChecked : _showEditingGuides;
+        }
+    }
+
+    private void QuickLayersChanged(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(sender, LayerGuides) && _usingPreviewGuides && PreviewGuidesCheck.IsChecked != LayerGuides.IsChecked)
+        {
+            PreviewGuidesCheck.IsChecked = LayerGuides.IsChecked;
+            return;
+        }
+        ApplyQuickLayers();
+    }
     private void ApplyQuickLayers()
     {
         RequestViewportRefresh();
@@ -62,8 +85,10 @@ public partial class Terrain3DGpuWindow
         PendingSceneryGroup.Visibility = LayerDecor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         TreePreviewModel.Visibility = LayerTrees.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         MinePreviewModel.Visibility = LayerResources.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ExistingMinePreviewModel.Visibility = LayerResources.IsChecked == true && LayerGuides.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        MaximumAreaModel.Visibility = FootprintPreviewModel.Visibility = LayerGuides.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        var guides = LayerGuides.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ExistingMinePreviewModel.Visibility = LayerResources.IsChecked == true ? guides : Visibility.Collapsed;
+        MaximumAreaModel.Visibility = FootprintPreviewModel.Visibility = guides;
+        RegisteredCoastsModel.Visibility = AnimatedSceneryMarkers.Visibility = guides;
     }
 
     private bool _expandedView;

@@ -1,11 +1,12 @@
-﻿using System.Security.Cryptography;
+using Anno1800IslandTool.Core.Localization;
+using Anno1800IslandTool.Core;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Anno1800IslandTool.Pipeline.Services;
 
-/// <summary>Overlay cache: each batch visits every archive, oldest first. A batch is never
-/// considered complete until the last archive succeeded, including absent references.</summary>
+/// <summary>Resolves each requested game resource against the installed updates before extraction.</summary>
 public sealed class RdaGameResources(IslandToolProcess process)
 {
     // Version 3 includes DLC engine material sets (including the native Arctic set).
@@ -13,30 +14,34 @@ public sealed class RdaGameResources(IslandToolProcess process)
     public const string MetadataFilter = @"(?i)^data/(?:(?:dlc[0-9]+/)?config/engine/.*\.xml|config/export/main/asset/assets\.xml|(?:dlc[0-9]+/)?graphics/.*\.(?:prp|cfg)|(?:dlc[0-9]+/)?graphics/landscape/terrain/.*\.xml)$";
     private static readonly SemaphoreSlim Gate = new(1, 1);
     public static string WorkspaceFolder => Path.Combine(AppContext.BaseDirectory, "workspace");
-    public static string SettingsFile => Path.Combine(WorkspaceFolder, "game-folder.txt");
+    public static string SettingsFile => PortablePreferences.Default.FilePath;
     public static string CacheFolder => Path.Combine(WorkspaceFolder, "rda-resources");
     public static string? ActiveDataRoot { get; private set; }
     public static string? SavedGameFolder()
     {
         try
         {
-            if (File.Exists(SettingsFile)) return File.ReadAllText(SettingsFile).Trim();
-            var previous = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Anno1800IslandTool", "native-islands", "game-folder.txt");
-            if (!File.Exists(previous)) return null;
-            var folder = File.ReadAllText(previous).Trim();
-            if (!Directory.Exists(folder)) return null;
-            SaveGameFolder(folder);
-            return folder;
+            var folder = PortablePreferences.Default.Get("GameFolder", "");
+            return string.IsNullOrWhiteSpace(folder) ? null : folder;
         }
+        catch (System.Text.Json.JsonException) { return null; }
         catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
     }
     public static void SaveGameFolder(string folder)
     {
-        _ = GameIslandCatalog.Archives(folder);
-        Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
-        File.WriteAllText(SettingsFile, Path.GetFullPath(folder));
-        ActiveDataRoot = null;
+        folder = NormalizeGameFolder(folder);
+        var previous = PortablePreferences.Default.Get("GameFolder", "");
+        PortablePreferences.Default.Set("GameFolder", folder);
+        if (!string.Equals(previous, folder, StringComparison.OrdinalIgnoreCase)) ActiveDataRoot = null;
     }
+    public static string NormalizeGameFolder(string folder)
+    {
+        var archiveDirectory = Path.GetDirectoryName(GameIslandCatalog.Archives(folder)[0])!;
+        return string.Equals(Path.GetFileName(archiveDirectory), "maindata", StringComparison.OrdinalIgnoreCase)
+            ? Path.GetDirectoryName(archiveDirectory)! : archiveDirectory;
+    }
+    public static void RestoreActiveDataRoot(string? root) => ActiveDataRoot = root;
     public static string Signature(IEnumerable<string> archives) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", archives.Select(p => Path.GetFullPath(p) + "|" + new FileInfo(p).Length + "|" + File.GetLastWriteTimeUtc(p).Ticks)))));
     public async Task<string> PrepareAsync(string gameFolder, string cache, IProgress<string>? progress, CancellationToken token)
     {
@@ -50,7 +55,7 @@ public sealed class RdaGameResources(IslandToolProcess process)
             if (!File.Exists(marker) || File.ReadAllText(marker).Trim() != MetadataVersion)
             {
                 // Definitions only. Large DDS/RDM resources are fetched on demand below.
-                await ExtractAsync(archives, target, MetadataFilter, progress, token, Anno1800IslandTool.Core.Localization.TextCatalog.T("Définitions RDA"));
+                await process.ExtractGameFilesAsync(archives, target, MetadataFilter, Report(progress, "Définitions RDA"), token);
                 token.ThrowIfCancellationRequested();
                 File.WriteAllText(marker, MetadataVersion);
             }
@@ -87,7 +92,7 @@ public sealed class RdaGameResources(IslandToolProcess process)
         var archives=GameIslandCatalog.Archives(gameFolder);
         var target=Path.Combine(Path.GetFullPath(cache),Signature(archives));
         var names=materials.SelectMany(ReferenceCandidates).Where(p=>p.EndsWith(".xml",StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if(names.Length==0)throw new InvalidDataException("No material XML references");
+        if(names.Length==0)throw new InvalidDataException(TextCatalog.T("No material XML references"));
         await Gate.WaitAsync(token);
         try {
             Directory.CreateDirectory(target);
@@ -97,12 +102,11 @@ public sealed class RdaGameResources(IslandToolProcess process)
                 var missing=paths.Where(p=>(!completed.Contains(p)&&!completed.Contains("missing:"+p)) || (completed.Contains(p)&&!File.Exists(GameIslandCatalog.SafePath(target,p)))).ToArray();
                 // Record negative alternatives separately from successfully extracted files.
                 // Deleted cached files are repaired without rescanning absent alternatives.
-                foreach(var batch in BuildBatches(missing)) {
-                    await ExtractAsync(archives,target,batch.Filter,progress,token,phase);
-                    token.ThrowIfCancellationRequested();
-                    foreach(var name in batch.Names){completed.Remove(name);completed.Remove("missing:"+name);completed.Add(File.Exists(GameIslandCatalog.SafePath(target,name))?name:"missing:"+name);}
-                    File.WriteAllLines(manifest+".tmp",completed.Order(StringComparer.OrdinalIgnoreCase));File.Move(manifest+".tmp",manifest,true);
-                }
+                if (missing.Length == 0) return;
+                await process.ExtractGameFilesAsync(archives, target, missing, Report(progress, phase), token);
+                token.ThrowIfCancellationRequested();
+                foreach(var name in missing){completed.Remove(name);completed.Remove("missing:"+name);completed.Add(File.Exists(GameIslandCatalog.SafePath(target,name))?name:"missing:"+name);}
+                File.WriteAllLines(manifest+".tmp",completed.Order(StringComparer.OrdinalIgnoreCase));File.Move(manifest+".tmp",manifest,true);
             }
             await ExtractMissing(names,Anno1800IslandTool.Core.Localization.TextCatalog.T("Matériaux nécessaires"));
             var normals=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -162,13 +166,11 @@ public sealed class RdaGameResources(IslandToolProcess process)
             var manifest = Path.Combine(target, "requested.txt");
             var completed = File.Exists(manifest) ? File.ReadAllLines(manifest).ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var missing = binaries.Except(completed, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
-            // Factor shared prefixes instead of rescanning the archives for every 60 files.
-            var batches = BuildBatches(missing);
-            for (int batch = 0; batch < batches.Count; batch++)
+            if (missing.Length > 0)
             {
-                var (names, filter) = batches[batch];
-                await ExtractAsync(archives, target, filter, progress, token, Anno1800IslandTool.Core.Localization.TextCatalog.T("Textures et modèles RDA"), batch * archives.Length, batches.Count * archives.Length);
-                completed.UnionWith(names);
+                await process.ExtractGameFilesAsync(archives, target, missing, Report(progress, "Textures et modèles RDA"), token);
+                token.ThrowIfCancellationRequested();
+                completed.UnionWith(missing);
                 File.WriteAllLines(manifest + ".tmp", completed.Order(StringComparer.OrdinalIgnoreCase));
                 File.Move(manifest + ".tmp", manifest, true);
             }
@@ -216,13 +218,6 @@ public sealed class RdaGameResources(IslandToolProcess process)
             return alternatives.Count switch { 0 => "(?!)", 1 => alternatives[0], _ => "(?:" + string.Join("|", alternatives) + ")" };
         }
     }
-    private async Task ExtractAsync(string[] archives, string target, string filter, IProgress<string>? progress, CancellationToken token, string phase, int offset = 0, int total = 0)
-    {
-        for (int i = 0; i < archives.Length; i++)
-        {
-            token.ThrowIfCancellationRequested();
-            progress?.Report($"{phase} : {offset + i + 1}/{(total > 0 ? total : archives.Length)} — {Path.GetFileName(archives[i])}");
-            await process.RdaAsync(target, ["extract", "-f", archives[i], "-o", target, "--filter", filter, "-y", "-n"], token);
-        }
-    }
+    private static Action<int, int, string> Report(IProgress<string>? progress, string phase)
+        => (current, total, file) => progress?.Report($"{Anno1800IslandTool.Core.Localization.TextCatalog.T(phase)} : {current}/{total} — {file}");
 }

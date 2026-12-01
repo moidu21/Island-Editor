@@ -30,7 +30,7 @@ public class TopologyBiomeTests
     {
         var materialSet=Set(name);var profile=TerrainTopologyProfile.Create(materialSet);Assert.True(profile.HasNativeReference);
         var o=profile.Options;Assert.Equal(grass,o.FlatMaterialId);Assert.Equal(rock,o.SteepSlopeMaterialId);
-        o.WorldWidth=o.WorldHeight=16;
+        o.WorldWidth=o.WorldHeight=16;o.NaturalGroundEnabled=false; // Verify the original biome recipe independently of procedural patches.
         var m=Map();TerrainTopologyMaterialPainter.Apply(m,Heights(33),o,out var stats);
         Assert.Equal(1024,stats.FlatCells);
         for(int y=0;y<32;y++)for(int x=0;x<32;x++)
@@ -74,7 +74,7 @@ public class TopologyBiomeTests
         var o=TerrainTopologyProfile.Create(Set(name)).Options;o.WorldWidth=o.WorldHeight=16;
         var m=Map();
         for(int y=0;y<32;y++)for(int x=0;x<32;x++)m.SetCell(x,y,new[]{20,21,22,23,24,25},new[]{31,31,31,31,31,31});
-        var h=Heights(33);for(int y=0;y<33;y++)for(int x=0;x<33;x++)h.Samples[y*33+x]+=10*MathF.Sin(x*.3f)*MathF.Cos(y*.25f);
+        var h=Heights(33);for(int y=0;y<33;y++)for(int x=0;x<33;x++)h.Samples[y*33+x]+=20+10*MathF.Sin(x*.3f)*MathF.Cos(y*.25f); // Inland fixture: shores are deliberately protected.
         TerrainTopologyMaterialPainter.Apply(m,h,o,out _);
         for(int y=0;y<32;y++)for(int x=0;x<32;x++)Assert.Equal(31,Weight(m,x,y,o.OpaqueBaseMaterialId!.Value));
     }
@@ -159,5 +159,37 @@ public class TopologyBiomeTests
         Assert.Equal(12,o.FlatMaterialId);Assert.Null(o.OpaqueBaseMaterialId);
         Assert.DoesNotContain(set.Materials,m=>(m.FileName??"").Contains("test_data"));
         Assert.NotEqual(o.FlatMaterialId,TerrainTopologyProfile.Create(Set("arctic_01_test.xml")).Options.FlatMaterialId);
+    }
+
+    [Theory]
+    [InlineData("terra_01.xml",.718f)]
+    [InlineData("south_america_01.xml",.603f)]
+    [InlineData("arctic_01.xml",.346f)]
+    [InlineData("colony02_01.xml",.609f)]
+    public void SeededHillsRetainRegionalRockCoverageAndRedistributeVisibleTexture(string name,float nativeRock)
+    {
+        var set=Set(name);
+        var o=TerrainTopologyProfile.Create(set).Options;
+        o.WorldWidth=o.WorldHeight=128;
+        var h=Heights(33,.535f*8,10); // Heights() describes a 16-unit reference extent.
+        var a=Map(); var b=Map();
+        o.SurfaceSeed=125;TerrainTopologyMaterialPainter.Apply(a,h,o,out _);
+        o.SurfaceSeed=126;TerrainTopologyMaterialPainter.Apply(b,h,o,out _);
+        var materials=set.Materials.Where(m=>m.Type=="0").DistinctBy(m=>m.Id).Reverse().ToArray();
+        double rock=0;int different=0,visited=0;
+        for(int y=1;y<31;y++)for(int x=1;x<31;x++)
+        {
+            double before=1,after=1,delta=0;
+            foreach(var m in materials)
+            {
+                double wa=before*Weight(a,x,y,m.Id)/31,wb=after*Weight(b,x,y,m.Id)/31;
+                before-=wa;after-=wb;delta+=Math.Abs(wa-wb);
+                if(new[]{"mountain","rock","hill","stone"}.Any(k=>m.FileName.Contains(k)))rock+=wa;
+            }
+            if(delta>.12)different++;
+            visited++;
+        }
+        Assert.InRange(rock/visited,nativeRock-.11,nativeRock+.11);
+        Assert.True(different>visited/5,$"{name}: {different} cells varied visibly");
     }
 }

@@ -7,15 +7,15 @@ public static class TerrainTintPreviewDecoder
     {
         width = height = 0;
         pixelsBgra32 = Array.Empty<byte>();
-        if (dds.Length < 128 || dds[0] != 'D' || dds[1] != 'D' || dds[2] != 'S' || dds[3] != ' ')
+        if (dds is not { Length: >= 128 } || dds[0] != 'D' || dds[1] != 'D' || dds[2] != 'S' || dds[3] != ' ')
             return false;
         height = BitConverter.ToInt32(dds, 12);
         width = BitConverter.ToInt32(dds, 16);
         var isDxt1 = (BitConverter.ToInt32(dds, 80) & 4) != 0 && dds[84] == 'D' && dds[85] == 'X' && dds[86] == 'T' && dds[87] == '1';
-        if (!isDxt1 || width <= 0 || height <= 0) return false;
-        var blocksWide = Math.Max(1, (width + 3) / 4);
-        var blocksHigh = Math.Max(1, (height + 3) / 4);
-        if (dds.Length < 128 + blocksWide * blocksHigh * 8) return false;
+        if (!isDxt1 || width <= 0 || height <= 0 || (long)width * height > Array.MaxLength / 4) return false;
+        var blocksWide = (width + 3) / 4;
+        var blocksHigh = (height + 3) / 4;
+        if (dds.Length < 128L + (long)blocksWide * blocksHigh * 8) return false;
         pixelsBgra32 = new byte[width * height * 4];
         var palette = new byte[16];
         for (var by = 0; by < blocksHigh; by++)

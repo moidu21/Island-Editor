@@ -1,3 +1,4 @@
+using Anno1800IslandTool.Core.Localization;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -68,7 +69,7 @@ public partial class TerrainHeightmapWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Terrain / Heightmap", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, TextCatalog.T("Terrain et carte des hauteurs"), MessageBoxButton.OK, MessageBoxImage.Error);
             LoadProjectFallback(ex);
         }
     }
@@ -995,7 +996,7 @@ public partial class TerrainHeightmapWindow : Window
         var bounds = GetSelectedPageSampleBounds();
         if (bounds is null)
         {
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Sélectionne d'abord une page terrain réelle."), "Terrain / Heightmap", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Sélectionne d'abord une page terrain réelle."), TextCatalog.T("Terrain et carte des hauteurs"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -1049,7 +1050,7 @@ public partial class TerrainHeightmapWindow : Window
         }
 
         MergeDirtyBounds(new RectI(bounds.Value.MinX, bounds.Value.MinY, bounds.Value.MaxX, bounds.Value.MaxY));
-        MarkDirtyOperation($"Page {operation} {(_selectedPage is null ? "?" : $"{_selectedPage.Family} LOD{_selectedPage.Lod} {_selectedPage.X}x{_selectedPage.Y}")}");
+        MarkDirtyOperation($"Page {operation} {(_selectedPage is null ? "?" : $"{TerrainDisplayNames.PageFamily(_selectedPage.Family)} LOD{_selectedPage.Lod} {_selectedPage.X}x{_selectedPage.Y}")}");
         RefreshHeightBitmap();
         RefreshStats();
     }
@@ -1084,18 +1085,18 @@ public partial class TerrainHeightmapWindow : Window
 
         var localState = _project.LocalRegeneration;
         statsTextBox.Text =
-            $"HeightMap coarse: {_workingMap.Width} x {_workingMap.Height}{Environment.NewLine}" +
-            $"Samples: {_workingMap.Samples.Length}{Environment.NewLine}" +
-            $"Min / Max / Avg: {min:0.###} / {max:0.###} / {avg:0.###}{Environment.NewLine}" +
-            $"PlayableArea: {_project.GameData.PlayableArea}{Environment.NewLine}" +
+            TextCatalog.F($"Carte des hauteurs à basse résolution : {_workingMap.Width} × {_workingMap.Height}") + Environment.NewLine +
+            TextCatalog.F($"Échantillons : {_workingMap.Samples.Length}") + Environment.NewLine +
+            TextCatalog.F($"Minimum / maximum / moyenne : {min:0.###} / {max:0.###} / {avg:0.###}") + Environment.NewLine +
+            TextCatalog.F($"Zone jouable : {_project.GameData.PlayableArea}") + Environment.NewLine +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Famille/LOD affichés: {GetSelectedFamily()} / {(LodComboBox?.SelectedItem?.ToString() ?? "?")}{Environment.NewLine}") +
-            Anno1800IslandTool.Core.Localization.TextCatalog.F($"Page sélectionnée: {(_selectedPage is null ? Anno1800IslandTool.Core.Localization.TextCatalog.T("aucune") : $"{_selectedPage.Family} LOD{_selectedPage.Lod} {_selectedPage.X}x{_selectedPage.Y}")}{Environment.NewLine}") +
-            $"Dirty bounds: {(_dirtySampleBounds is null ? Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun") : _dirtySampleBounds.Value.ToString())}{Environment.NewLine}" +
-            $"Dirty mask exact: {_heightEditState.DirtyGameDataSamples.Count} sample(s){Environment.NewLine}" +
+            Anno1800IslandTool.Core.Localization.TextCatalog.F($"Page sélectionnée: {(_selectedPage is null ? Anno1800IslandTool.Core.Localization.TextCatalog.T("aucune") : $"{TerrainDisplayNames.PageFamily(_selectedPage.Family)} LOD{_selectedPage.Lod} {_selectedPage.X}x{_selectedPage.Y}")}{Environment.NewLine}") +
+            Anno1800IslandTool.Core.Localization.TextCatalog.F($"Dirty bounds: {(_dirtySampleBounds is null ? Anno1800IslandTool.Core.Localization.TextCatalog.T("aucun") : _dirtySampleBounds.Value.ToString())}{Environment.NewLine}") +
+            Anno1800IslandTool.Core.Localization.TextCatalog.F($"Dirty mask exact: {_heightEditState.DirtyGameDataSamples.Count} sample(s){Environment.NewLine}") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Pinceau limité à la page: {(LimitBrushToSelectedPageCheckBox?.IsChecked == true ? Anno1800IslandTool.Core.Localization.TextCatalog.T("oui") : Anno1800IslandTool.Core.Localization.TextCatalog.T("non"))}{Environment.NewLine}") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Mode pinceau: {GetBrushMode()} | Rayon: {(BrushRadiusSlider?.Value ?? 0):0} | Force: {(BrushStrengthSlider?.Value ?? 0):0.##}{Environment.NewLine}") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Local regeneration: {(localState?.HasData == true ? Anno1800IslandTool.Core.Localization.TextCatalog.F($"{localState.AffectedPages.Count} page(s)") : Anno1800IslandTool.Core.Localization.TextCatalog.T("aucune"))}{Environment.NewLine}") +
-            Anno1800IslandTool.Core.Localization.TextCatalog.F($"NormalMaps interprétés écrites: {(localState?.GeneratedNormalMapWrites?.Count ?? 0)}{Environment.NewLine}") +
+            Anno1800IslandTool.Core.Localization.TextCatalog.F($"Pages de hauteurs détaillées (CTT) écrites · {(localState?.GeneratedNormalMapWrites?.Count ?? 0)}{Environment.NewLine}") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Mesh pages locales écrites: {(localState?.GeneratedMeshPageWrites?.Count ?? 0)}{Environment.NewLine}") +
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Mesh éditables affectées: {(localState?.EditableMeshPagesAffected ?? 0)} | ignorées: {(localState?.SkippedNonEditableMeshPages ?? 0)}");
     }
@@ -1177,11 +1178,11 @@ public partial class TerrainHeightmapWindow : Window
             }
             });
             ProjectApplied?.Invoke(this, EventArgs.Empty);
-            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Coarse heightmap appliquée au projet. Les dérivés locaux et les éventuelles normalmaps interprétées générées restent disponibles dans l'onglet de régénération."), "Terrain / Heightmap", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Anno1800IslandTool.Core.Localization.TextCatalog.T("Coarse heightmap appliquée au projet. Les dérivés locaux et les éventuelles normalmaps interprétées générées restent disponibles dans l'onglet de régénération."), TextCatalog.T("Terrain et carte des hauteurs"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Terrain / Heightmap", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, TextCatalog.T("Terrain et carte des hauteurs"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1551,7 +1552,7 @@ private void RefreshMeshComparisonView()
         RefreshMeshComparisonView();
     }
 
-    private string GetSelectedFamily() => (FamilyComboBox?.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Mesh";
+    private string GetSelectedFamily() => (FamilyComboBox?.SelectedItem as ComboBoxItem)?.Tag as string ?? "Mesh";
 
     private BrushMode GetBrushMode() => ((BrushModeComboBox?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Raise") switch
     {
@@ -1602,7 +1603,7 @@ private void RefreshMeshComparisonView()
     {
         var details = new List<string>
         {
-            Anno1800IslandTool.Core.Localization.TextCatalog.F($"Famille : {row.Family}"),
+            Anno1800IslandTool.Core.Localization.TextCatalog.F($"Famille : {TerrainDisplayNames.PageFamily(row.Family)}"),
             $"LOD : {row.Lod}",
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Coordonnées : {row.X} x {row.Y}"),
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"Chemin : {row.Path}"),

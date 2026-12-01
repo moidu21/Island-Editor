@@ -1,4 +1,4 @@
-﻿namespace Anno1800IslandTool.Core.Terrain;
+namespace Anno1800IslandTool.Core.Terrain;
 
 public sealed class RegeneratedMeshPageWrite
 {
@@ -35,6 +35,16 @@ public sealed class RegeneratedMeshPageWrite
         }
         return total;
     }
+    public RegeneratedMeshPageWrite() { }
+
+    // Full-page model writers emit exactly eight packed words per vertex.
+    public RegeneratedMeshPageWrite(MeshPage page, string fullPageXml)
+    {
+        Key = page.Key;
+        GeneratedVertexCount = page.Clusters.Sum(cluster => cluster.Vertices.Count);
+        _text = new CompactGeneratedText(fullPageXml);
+    }
+
     public string Summary { get; set; } = string.Empty;
     public MeshPageComparison? Comparison { get; set; }
 

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
 using Anno1800IslandTool.Core.Validation;
@@ -103,14 +103,16 @@ public sealed class TerrainMaterialMapValidator : IValidator<IslandProject>
         }
     }
 
-    private static void ValidateHighBits(ValidationReport report, string label, IReadOnlyList<uint> values, string relatedFile)
+    private static void ValidateHighBits(ValidationReport report, string label, uint[] values, string relatedFile)
     {
-        if (values.Count == 0)
+        if (values.Length == 0)
         {
             return;
         }
 
-        var bad = values.Select((value, index) => new { value, index }).Where(x => !TerrainMaterialPackEncoding.IsValidPackedSix5Bit(x.value)).Take(8).ToList();
+        var bad = new List<(int index, uint value)>();
+        for (int i = 0; i < values.Length && bad.Count < 8; i++)
+            if (!TerrainMaterialPackEncoding.IsValidPackedSix5Bit(values[i])) bad.Add((i, values[i]));
         if (bad.Count == 0)
         {
             report.Add(ValidationSeverity.Info, ValidationCode.MaterialMapEncoding, Anno1800IslandTool.Core.Localization.TextCatalog.F($"[OK] {label} : bits inutilisés 30..31 à zéro sur les valeurs lues."), relatedFile);
@@ -141,9 +143,14 @@ public sealed class TerrainMaterialMapValidator : IValidator<IslandProject>
 
         for (var i = 0; i < map.PackedMaterialAlphas.Length; i++)
         {
-            var alphas = TerrainMaterialPackEncoding.DecodeMaterialAlphas(map.PackedMaterialAlphas[i]);
-            var sum = alphas.Sum();
-            var activeSlots = alphas.Count(a => a > 0);
+            var packed = map.PackedMaterialAlphas[i];
+            int sum = 0, activeSlots = 0;
+            for (int slot = 0; slot < TerrainMaterialPackEncoding.SlotCount; slot++)
+            {
+                int value = TerrainMaterialPackEncoding.GetSlotValue(packed, slot);
+                sum += value;
+                if (value > 0) activeSlots++;
+            }
             minSum = Math.Min(minSum, sum);
             maxSum = Math.Max(maxSum, sum);
             totalSum += sum;
@@ -159,7 +166,7 @@ public sealed class TerrainMaterialMapValidator : IValidator<IslandProject>
                 over31Texels++;
                 if (examples.Count < 6)
                 {
-                    examples.Add($"#{i}=sum{sum}[{string.Join("/", alphas)}]");
+                    examples.Add($"#{i}=sum{sum}[{string.Join("/", TerrainMaterialPackEncoding.DecodeMaterialAlphas(packed))}]");
                 }
             }
         }
@@ -218,16 +225,17 @@ public sealed class TerrainMaterialMapValidator : IValidator<IslandProject>
         }
 
         var known = project.MaterialSet.Materials.Select(m => m.Id).ToHashSet();
-        var usedSlots = CountMaterialIdSlotOccurrences(map);
+        var usedSlots = UsedMaterialIds(map);
         var coveredUsage = CountCoveredMaterialUsage(map);
 
-        var unknownCovered = coveredUsage.Keys
+        var unknownCovered = usedSlots
+            .Where(id => coveredUsage[id] > 0)
             .Where(id => id != 0 && id != TerrainMaterialPackEncoding.MaxPackedSlotValue && !known.Contains(id))
             .OrderBy(id => id)
             .ToList();
 
-        var unknownDormant = usedSlots.Keys
-            .Where(id => id != 0 && id != TerrainMaterialPackEncoding.MaxPackedSlotValue && !known.Contains(id) && !coveredUsage.ContainsKey(id))
+        var unknownDormant = usedSlots
+            .Where(id => id != 0 && id != TerrainMaterialPackEncoding.MaxPackedSlotValue && !known.Contains(id) && coveredUsage[id] == 0)
             .OrderBy(id => id)
             .ToList();
 
@@ -258,23 +266,21 @@ public sealed class TerrainMaterialMapValidator : IValidator<IslandProject>
         }
     }
 
-    private static Dictionary<int, int> CountMaterialIdSlotOccurrences(TerrainMaterialMap map)
+    private static List<int> UsedMaterialIds(TerrainMaterialMap map)
     {
-        var usage = new Dictionary<int, int>();
+        uint mask = 0;
         foreach (var packed in map.PackedMaterialIds)
         {
-            foreach (var id in TerrainMaterialPackEncoding.DecodeMaterialIds(packed))
-            {
-                usage[id] = usage.TryGetValue(id, out var current) ? current + 1 : 1;
-            }
+            for (int slot = 0; slot < TerrainMaterialPackEncoding.SlotCount; slot++)
+                mask |= 1u << TerrainMaterialPackEncoding.GetSlotValue(packed, slot);
         }
-
-        return usage;
+        return Enumerable.Range(0, TerrainMaterialPackEncoding.MaxPackedSlotValue + 1)
+            .Where(id => (mask & (1u << id)) != 0).ToList();
     }
 
-    private static Dictionary<int, long> CountCoveredMaterialUsage(TerrainMaterialMap map)
+    private static long[] CountCoveredMaterialUsage(TerrainMaterialMap map)
     {
-        var usage = new Dictionary<int, long>();
+        var usage = new long[TerrainMaterialPackEncoding.MaxPackedSlotValue + 1];
         if (map.Width <= 0 || map.Height <= 0 || map.MaterialIdBlockSize <= 0 ||
             map.PackedMaterialIds.Length != map.ExpectedPackedMaterialIdCount ||
             map.PackedMaterialAlphas.Length != map.ExpectedPackedAlphaCount)
@@ -282,24 +288,26 @@ public sealed class TerrainMaterialMapValidator : IValidator<IslandProject>
             return usage;
         }
 
+        int blockWidth = map.BlockWidth;
         for (var y = 0; y < map.Height; y++)
         {
+            int blockRow = y / map.MaterialIdBlockSize * blockWidth;
             for (var x = 0; x < map.Width; x++)
             {
-                var blockIndex = ((y / map.MaterialIdBlockSize) * map.BlockWidth) + (x / map.MaterialIdBlockSize);
+                var blockIndex = blockRow + x / map.MaterialIdBlockSize;
                 var alphaIndex = (y * map.Width) + x;
-                var ids = TerrainMaterialPackEncoding.DecodeMaterialIds(map.PackedMaterialIds[blockIndex]);
-                var alphas = TerrainMaterialPackEncoding.DecodeMaterialAlphas(map.PackedMaterialAlphas[alphaIndex]);
+                var ids = map.PackedMaterialIds[blockIndex];
+                var alphas = map.PackedMaterialAlphas[alphaIndex];
                 for (var slot = 0; slot < TerrainMaterialPackEncoding.SlotCount; slot++)
                 {
-                    var alpha = alphas[slot];
+                    var alpha = TerrainMaterialPackEncoding.GetSlotValue(alphas, slot);
                     if (alpha <= 0)
                     {
                         continue;
                     }
 
-                    var id = ids[slot];
-                    usage[id] = usage.TryGetValue(id, out var current) ? current + alpha : alpha;
+                    var id = TerrainMaterialPackEncoding.GetSlotValue(ids, slot);
+                    usage[id] += alpha;
                 }
             }
         }
@@ -307,7 +315,7 @@ public sealed class TerrainMaterialMapValidator : IValidator<IslandProject>
         return usage;
     }
 
-    private static string FormatIdUsage(IReadOnlyList<int> ids, IReadOnlyDictionary<int, long> usage)
+    private static string FormatIdUsage(IReadOnlyList<int> ids, long[] usage)
         => string.Join(", ", ids.Take(16).Select(id => $"{id}(alphaSum={usage[id]})")) + (ids.Count > 16 ? "..." : string.Empty);
 
     private static void AddDominantMaterialSummary(ValidationReport report, TerrainMaterialMap map, string relatedFile)

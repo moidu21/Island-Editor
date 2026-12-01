@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Anno1800IslandTool.Core.Localization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
@@ -25,7 +26,7 @@ public static class MaterialFineNormalAssets
         var files=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         for(int i=0;i<levels.Count;i++)files[prefix+"normal_"+i+".dds"]=levels[i];
         var regex=new Regex(@"(<NormalFileName>)[^<]*",RegexOptions.IgnoreCase);
-        if(!regex.IsMatch(xml))throw new InvalidDataException("NormalFileName missing: "+material.FileName);
+        if(!regex.IsMatch(xml))throw new InvalidDataException(TextCatalog.T("NormalFileName missing: ")+material.FileName);
         files[prefix+"material.xml"]=Encoding.UTF8.GetBytes(regex.Replace(xml,m=>m.Groups[1].Value+prefix+"normal.psd"));return files;
     }
 }

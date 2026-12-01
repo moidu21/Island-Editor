@@ -71,7 +71,7 @@ internal static class BusyWork
             var previousContext=OperationContext.Value;
             try
             {
-                main.SetWorkspaceBusy(true);
+                main.SetWorkspaceBusy(true, caller == "SaveRecovery");
                 foreach(var w in windows) { w.Closing+=prevent; w.IsEnabled=false; }
                 main.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
                 OperationContext.Value=_operationToken;

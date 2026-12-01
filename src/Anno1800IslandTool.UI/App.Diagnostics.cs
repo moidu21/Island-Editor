@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -40,7 +40,7 @@ public partial class App
         var path=CrashSession.Current?.WriteReport(ex,source,true);
         if(!helperMode)
             MessageBox.Show(Anno1800IslandTool.Core.Localization.TextCatalog.T("Le programme doit se fermer après une erreur.\nLes modifications non enregistrées peuvent être perdues.\n\n")+
-                (path is null?Anno1800IslandTool.Core.Localization.TextCatalog.T("Le rapport n’a pas pu être enregistré."):Anno1800IslandTool.Core.Localization.TextCatalog.T("Rapport enregistré ici :\n")+path+Anno1800IslandTool.Core.Localization.TextCatalog.T("\n\nTu peux joindre ce fichier pour demander un diagnostic.")),"Rapport de crash",MessageBoxButton.OK,MessageBoxImage.Error);
+                (path is null?Anno1800IslandTool.Core.Localization.TextCatalog.T("Le rapport n’a pas pu être enregistré."):Anno1800IslandTool.Core.Localization.TextCatalog.T("Rapport enregistré ici :\n")+path+Anno1800IslandTool.Core.Localization.TextCatalog.T("\n\nTu peux joindre ce fichier pour demander un diagnostic.")),Anno1800IslandTool.Core.Localization.TextCatalog.T("Rapport de crash"),MessageBoxButton.OK,MessageBoxImage.Error);
         Shutdown(1);
     }
     protected override void OnExit(ExitEventArgs e)

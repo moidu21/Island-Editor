@@ -5,8 +5,7 @@ using System.Runtime.Loader;
 namespace Anno1800IslandTool.UI;
 internal static class FileDbHost
 {
-    // Runs the official managed tool with our bundled .NET runtime, in a separate
-    // process. Users do not need to install the obsolete .NET 6 runtime.
+    // Run FileDBReader in a separate process using the editor's shared .NET 8 runtime.
     public static int Run(string[] args)
     {
         try

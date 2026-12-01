@@ -17,6 +17,7 @@ public class ProtectedSceneryTests
             var original="<Prop><Indestructible>1</></>";
             File.WriteAllText(Path.Combine(root,"graphics/rock.prp"),original);
             var project=new IslandProject{RootFilePath="island.xml"};
+            project.SceneryBlocking.Bounds["data/graphics/rock.prp"]=[-1,0,-1,1,2,1];
             project.RawContent.RootText="<Root><SourceMap>data/islands/test/test.a7me</SourceMap></Root>";
             project.RawContent.Rd3dText="<Root><PropGrid><FileNames/><Instances/></PropGrid></Root>";
             ProtectedScenery.Add(project,[new("data/graphics/rock.prp",new(1,2,3),45,2,false),new("data/graphics/rock.prp",new(4,5,6),90,.5f,true)],root);
@@ -54,6 +55,7 @@ public class ProtectedSceneryTests
         {
             File.WriteAllText(Path.Combine(root,"graphics/rock.prp"),"<Prop><Indestructible>0</></>");
             var project = new IslandProject { RootFilePath = "island.xml" };
+            project.SceneryBlocking.Bounds["data/graphics/rock.prp"]=[-1,0,-1,1,2,1];
             project.RawContent.RootText = "<Root><SourceMap>data/sessions/islands/island/island.a7me</SourceMap></Root>";
             project.RawContent.Rd3dText = "<Root><PropGrid><FileNames/><Instances/></PropGrid></Root>";
             ProtectedScenery.Add(project, [new("data/graphics/rock.prp", new(1,2,3),0,1)], root);

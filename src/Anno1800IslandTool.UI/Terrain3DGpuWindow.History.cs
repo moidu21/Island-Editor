@@ -1,4 +1,6 @@
-﻿using System.Numerics;
+﻿using Anno1800IslandTool.Core.Localization;
+using Anno1800IslandTool.Pipeline.Services;
+using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -42,6 +44,7 @@ public partial class Terrain3DGpuWindow
 
     private void Terrain3DGpuWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if(e.Key==Key.Escape && _moveOnClick is not null){_moveOnClick=null;_elementInfo!.Text=TextCatalog.T("Déplacement annulé.");e.Handled=true;return;}
         if (_previewOnly || Keyboard.FocusedElement is TextBox)
         {
             return;
@@ -147,34 +150,28 @@ public partial class Terrain3DGpuWindow
     private Dictionary<MeshVertex, int> CaptureLoadedRawHeights()
     {
         var heights = new Dictionary<MeshVertex, int>(ReferenceEqualityComparer.Instance);
-        // Other LODs are edited in the same stroke. Once a vertex has entered the
-        // transaction, include it in later snapshots so undo/redo remains multi-LOD.
-        foreach (var vertex in _originalRaw1.Keys)
-        {
-            heights[vertex] = vertex.Raw1;
-        }
-        foreach (var vertex in _positionByVertex.Keys)
-        {
-            heights[vertex] = vertex.Raw1;
-        }
+        foreach (var (vertex, original) in _originalRaw1)
+            if (vertex.Raw1 != original) heights.Add(vertex, vertex.Raw1);
         return heights;
     }
 
     private void RestoreToolSnapshot(GpuToolSnapshot snapshot)
     {
-        foreach (var pair in _originalRaw1)
+        var changedPositions = new HashSet<int>();
+        foreach (var (vertex, original) in _originalRaw1)
         {
-            if (!snapshot.RawHeights.ContainsKey(pair.Key))
-            {
-                pair.Key.Raw1 = pair.Value;
-            }
+            int target = snapshot.RawHeights.GetValueOrDefault(vertex, original);
+            if (vertex.Raw1 == target) continue;
+            vertex.Raw1 = target;
+            if (_editBindings.Positions.TryGetValue(vertex, out int index)) changedPositions.Add(index);
         }
-        foreach (var pair in snapshot.RawHeights)
-        {
-            pair.Key.Raw1 = pair.Value;
-        }
-
-        _workingFootprintMask = snapshot.Footprint.ToArray();
+        bool footprintChanged = !_workingFootprintMask.AsSpan().SequenceEqual(snapshot.Footprint);
+        bool sceneryChanged = !_pendingScenery.SequenceEqual(snapshot.Scenery);
+        bool markersChanged = sceneryChanged || !_pendingMines.SequenceEqual(snapshot.Mines) || !_pendingDeposits.SequenceEqual(snapshot.Deposits) ||
+            !Equals(_mineEntrance, snapshot.MineEntrance) || !Equals(_mineAsset, snapshot.MineAsset);
+        bool treesChanged = !_pendingTreeInstances.SequenceEqual(snapshot.TreeInstances);
+        bool riverChanged = !_pendingRiverPoints.SequenceEqual(snapshot.RiverPoints) || !_pendingRiverSlotClicks.SequenceEqual(snapshot.RiverSlotClicks);
+        if (footprintChanged) _workingFootprintMask = snapshot.Footprint.ToArray();
         _pendingFineTerrainStamps.Clear();
         _pendingFineTerrainStamps.AddRange(snapshot.FineTerrainStamps);
         _pendingTreeInstances.Clear();
@@ -183,14 +180,21 @@ public partial class Terrain3DGpuWindow
         _pendingRiverPoints.AddRange(snapshot.RiverPoints);
         _pendingRiverSlotClicks.Clear();
         _pendingRiverSlotClicks.AddRange(snapshot.RiverSlotClicks);
-        _pendingScenery.Clear();_pendingScenery.AddRange(snapshot.Scenery);_ = RefreshPendingSceneryAsync();
+        if (sceneryChanged)
+        {
+            bool showPrevious = _pendingScenery.Any(p=>p.Seeded) != snapshot.Scenery.Any(p=>p.Seeded);
+            _pendingScenery.Clear();
+            _pendingScenery.AddRange(snapshot.Scenery);
+            _ = RefreshPendingSceneryAsync();
+            if (showPrevious && _project.Rd3d.PropGrid.FileNames.Any(ProtectedScenery.IsSeeded)) _ = BuildGamePreviewAsync();
+        }
         _pendingDeposits.Clear();
         _pendingDeposits.AddRange(snapshot.Deposits);
         _pendingMines.Clear();
         _pendingMines.AddRange(snapshot.Mines);
         _mineEntrance = snapshot.MineEntrance;
         _mineAsset = snapshot.MineAsset;
-        RefreshMinePreview();
+        if (markersChanged) RefreshMinePreview();
         _footprintDirty = snapshot.FootprintDirty;
         _selectedCoast = snapshot.SelectedCoast;
         _coastStart = snapshot.CoastStart;
@@ -221,49 +225,19 @@ public partial class Terrain3DGpuWindow
         }
         _project.IsModified = snapshot.ProjectIsModified;
 
-        RefreshGpuHeightsAfterHistoryRestore();
-        UpdateFootprintPreview();
+        RefreshEditedGpuPositions(changedPositions);
+        if (changedPositions.Count > 0) RefreshRegisteredCoasts();
+        if (changedPositions.Count > 0 || footprintChanged) UpdateFootprintPreview();
+        ScheduleBrushRingRefresh();
         UpdateFootprintStatus();
-        RefreshTreePreview();
-        RefreshRiverPreview();
+        if (treesChanged) RefreshTreePreview();
+        if (riverChanged) RefreshRiverPreview();
         TreeStatusTextBlock.Text = _pendingTreeInstances.Count == 0
             ? Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucun arbre en attente.")
             : Anno1800IslandTool.Core.Localization.TextCatalog.F($"{_pendingTreeInstances.Count:N0} arbres en attente.");
         UpdatePickedHeightDisplay();
         UpdateBeachPreview();
         RefreshActiveToolUi();
-    }
-
-    private void RefreshGpuHeightsAfterHistoryRestore()
-    {
-        if (_geometry?.Positions is null)
-        {
-            return;
-        }
-
-        foreach (var pair in _bindingsByPosition)
-        {
-            if (pair.Value.Count == 0 || pair.Key < 0 || pair.Key >= _geometry.Positions.Count)
-            {
-                continue;
-            }
-            var vertex = pair.Value[0].Vertex;
-            _geometry.Positions[pair.Key] = new Vector3(vertex.X, DecodedHeightToSceneY(vertex.DecodedHeight), vertex.Z);
-            if (_geometry.Colors is not null && pair.Key < _geometry.Colors.Count)
-            {
-                _geometry.Colors[pair.Key] = HeightColor(vertex.DecodedHeight);
-            }
-        }
-
-        _geometry.UpdateVertices();
-        RequestViewportRefresh();
-        _geometry.UpdateColors();
-        RequestViewportRefresh();
-        if (_geometry.Indices is not null)
-        {
-            _terrainRayIndex = TerrainRayIndex.Build(_geometry.Positions.ToArray(), _geometry.Indices.ToArray());
-        }
-        ScheduleBrushRingRefresh();
     }
 
     private void UpdateUndoHistoryUi(string? message = null)

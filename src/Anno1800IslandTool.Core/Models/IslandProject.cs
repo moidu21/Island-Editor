@@ -6,10 +6,13 @@ namespace Anno1800IslandTool.Core.Models;
 
 public sealed class IslandProject
 {
+    public RandomIslandSettings RandomIsland { get; set; } = new();
+    public string AuthorName { get; set; } = "";
     public WorldMachineImportState? WorldMachineImport { get; set; }
     public SurfaceDetailState? SurfaceDetails { get; set; }
     // Canvas extent before an enlargement whose new land has not yet been initialized.
     public int? PendingNewLandOriginalSize { get; set; }
+    public SceneryBlockingState SceneryBlocking { get; set; } = new();
     public Dictionary<long, float> GeneratedRiverBedDepths { get; set; } = new();
     public Anno1800IslandTool.Core.Common.RectI? EmergedMaterialBounds { get; set; }
     public HashSet<TerrainPageKey> EmergedTintPages { get; } = new();

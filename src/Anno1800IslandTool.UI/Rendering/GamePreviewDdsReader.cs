@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Runtime.InteropServices;
 using SharpDX;
 using SharpDX.D3DCompiler;
@@ -28,7 +28,15 @@ internal sealed class GamePreviewDdsReader : IDisposable
     }
     public PreviewTexture Read(string path, float repetition, int maxSize=256)
     {
-        using var file=File.OpenRead(path);using var reader=new BinaryReader(file);
+        using var file=File.OpenRead(path);return ReadStream(file,repetition,maxSize,path);
+    }
+    public PreviewTexture ReadBytes(byte[] bytes,float repetition,int maxSize=256)
+    {
+        using var stream=new MemoryStream(bytes,false);return ReadStream(stream,repetition,maxSize);
+    }
+    private PreviewTexture ReadStream(Stream file,float repetition,int maxSize,string path="DDS")
+    {
+        using var reader=new BinaryReader(file,System.Text.Encoding.UTF8,true);
         var header=reader.ReadBytes(128);
         if(header.Length!=128 || BitConverter.ToUInt32(header,0)!=0x20534444)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Invalid DDS: ")+path);
         int h=BitConverter.ToInt32(header,12),w=BitConverter.ToInt32(header,16),mips=Math.Max(1,BitConverter.ToInt32(header,28));
@@ -74,4 +82,5 @@ internal sealed class GamePreviewDdsReader : IDisposable
     }
     public void Dispose(){shader.Dispose();device.ImmediateContext.ClearState();device.ImmediateContext.Dispose();device.Dispose();}
 }
+
 

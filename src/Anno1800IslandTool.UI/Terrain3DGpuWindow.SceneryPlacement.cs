@@ -1,3 +1,4 @@
+﻿using Anno1800IslandTool.Core.Localization;
 using System.IO;
 using System.Numerics;
 using System.Windows;
@@ -27,10 +28,10 @@ public partial class Terrain3DGpuWindow
             var prepared = await GameResourcesUi.PrepareAsync(this, new Progress<string>(p => { if (!_previewClosed) SceneryPlacementStatus.Text = p; }), _resourceLifetime.Token);
             var root = _previewDataRoot = prepared.Root;
             var directory=root;
-            _sceneryCatalog=await Task.Run(()=>Directory.EnumerateFiles(directory,"*.prp",SearchOption.AllDirectories)
+            _sceneryCatalog=await Task.Run(()=>GameResourcesUi.SceneryFiles(root)
                 .Select(path=>{
                     string relative=Path.GetRelativePath(root,path).Replace('\\','/');
-                    bool water = System.Text.RegularExpressions.Regex.IsMatch(relative, @"(?i)(/water/|waterfall|water_canal|water_reed|aquatic|seaweed|coral|water_lily|lotus|kelp|grass_reed)");
+                    bool water = SeededIslandScenery.Aquatic(relative) || relative.Contains("waterfall") || relative.Contains("water_canal");
                     int category=IsIceScenery(relative)?4:water?3:relative.Contains("/rocks/",StringComparison.OrdinalIgnoreCase)?0:relative.Contains("/vegetation/",StringComparison.OrdinalIgnoreCase)?1:2;
                     return new SceneryChoice("data/"+relative,IsIceScenery(relative)?IceSceneryLabel(relative):relative.Replace("graphics/props/", ""),category);
                 }).OrderBy(p=>p.Label,StringComparer.OrdinalIgnoreCase).ToList());
@@ -47,6 +48,8 @@ public partial class Terrain3DGpuWindow
         if (_bindingScenery || _initializing) return;
         _selectedScenery=(SceneryModel.SelectedItem as SceneryChoice)?.File;
         if (_selectedScenery is not null) BrushToolListBox.SelectedIndex=14;
+        UpdateWaterfallTiltControls();
+        if (IsLoaded) ApplyGamePreviewLighting();
         _ = LoadPlacementCursorAsync();
     }
     private void BindSceneryCatalog()
@@ -58,11 +61,20 @@ public partial class Terrain3DGpuWindow
             SceneryModel.ItemsSource=choices;
             SceneryModel.SelectedItem=choices.FirstOrDefault(c=>c.File==_selectedScenery)??choices.FirstOrDefault();
             _selectedScenery=(SceneryModel.SelectedItem as SceneryChoice)?.File;
-            if (SceneryCategory.SelectedIndex == 4) SceneryPlacementStatus.Text = "Glace : plaques, icebergs et rochers. La hauteur suit le terrain sous le pointeur ; ajustez le décalage pour la surface de l’eau. Validez le terrain pour enregistrer.";
-            else if (SceneryCategory.SelectedIndex == 3) SceneryPlacementStatus.Text = "Cascades : aperçu statique indicatif (chute texturée, surface pour les embruns) ; effets complets en jeu. Ajustez la hauteur si nécessaire ; validez le terrain pour enregistrer.";
+            if (SceneryCategory.SelectedIndex == 4) SceneryPlacementStatus.Text = TextCatalog.T("Glace : plaques, icebergs et rochers. La hauteur suit le terrain sous le pointeur ; ajustez le décalage pour la surface de l’eau. Validez le terrain pour enregistrer.");
+            else if (SceneryCategory.SelectedIndex == 3) SceneryPlacementStatus.Text = TextCatalog.T("Plantes aquatiques : cliquez sur un fond immergé. Pour les cascades, réglez la hauteur et l’inclinaison.");
         }
         finally{_bindingScenery=false;}
+        if(IsLoaded)ApplyGamePreviewLighting();
+        UpdateWaterfallTiltControls();
         _ = LoadPlacementCursorAsync();
+    }
+    private void UpdateWaterfallTiltControls()
+    {
+        if (SceneryTilt is null) return;
+        bool cascade = _selectedScenery is not null && AnimatedSceneryPlacement.Supports(_selectedScenery);
+        SceneryTilt.IsEnabled = cascade;
+        SceneryTiltLabel.IsEnabled = cascade;
     }
     private static bool IsIceScenery(string file)
     {
@@ -73,15 +85,61 @@ public partial class Terrain3DGpuWindow
     private static string IceSceneryLabel(string file)
     {
         string name = Path.GetFileNameWithoutExtension(file);
-        string label = name.StartsWith("iceberg_", StringComparison.OrdinalIgnoreCase) ? "Iceberg"
+        string label = name.StartsWith("iceberg_", StringComparison.OrdinalIgnoreCase) ? TextCatalog.T("Iceberg")
             : name.StartsWith("rock_ice_", StringComparison.OrdinalIgnoreCase) ? UiLocalizationManager.T("Rocher de glace")
             : name.Contains("small", StringComparison.OrdinalIgnoreCase) ? UiLocalizationManager.T("Plaque de glace — petite")
             : name.Contains("medium", StringComparison.OrdinalIgnoreCase) ? UiLocalizationManager.T("Plaque de glace — moyenne")
             : name.Contains("large", StringComparison.OrdinalIgnoreCase) ? UiLocalizationManager.T("Plaque de glace — grande")
             : name.Contains("giant", StringComparison.OrdinalIgnoreCase) ? Anno1800IslandTool.Core.Localization.TextCatalog.T("Glace — élément géant")
             : Anno1800IslandTool.Core.Localization.TextCatalog.T("Objet pris dans la glace");
-        return $"{label} · {name} ({(file.Contains("dlc03/", StringComparison.OrdinalIgnoreCase) ? "Arctique" : Anno1800IslandTool.Core.Localization.TextCatalog.T("jeu de base"))})";
+        return $"{label} · {name} ({(file.Contains("dlc03/", StringComparison.OrdinalIgnoreCase) ? TextCatalog.T("Arctique") : Anno1800IslandTool.Core.Localization.TextCatalog.T("jeu de base"))})";
     }
+    private void GenerateScenery_Click(object sender,RoutedEventArgs e)
+    {
+        if (_previewOnly || BusyWork.IsBusy) return;
+        try
+        {
+            if (!int.TryParse(ScenerySeed.Text,out int seed)) throw new ArgumentException(TextCatalog.T("Saisissez une graine entière."));
+            if (_sceneryCatalog.Count==0) throw new InvalidOperationException(TextCatalog.T("Actualisez la liste des décors pour charger les modèles du biome."));
+            var files=_sceneryCatalog.Select(p=>p.File).ToArray();
+            var manual=_pendingScenery.Where(p=>!p.Seeded).ToArray();
+            var placements=BusyWork.Run(this,()=>SeededIslandScenery.Generate(_project,seed,files,manual,TryVisibleTerrainPoint,_resourceLifetime.Token));
+            if (placements.Count==0) { SceneryPlacementStatus.Text=TextCatalog.T("La densité de référence est déjà atteinte ou le terrain ne présente aucun habitat disponible."); return; }
+            BeginToolHistoryAction();
+            _pendingScenery.RemoveAll(p=>p.Seeded);
+            _pendingScenery.AddRange(placements);
+            CompleteToolHistoryAction();
+            _ = RefreshPendingSceneryAsync();
+            if (_project.Rd3d.PropGrid.FileNames.Any(ProtectedScenery.IsSeeded)) _ = BuildGamePreviewAsync();
+            RefreshWorkspaceState();
+        }
+        catch(Exception ex){SceneryPlacementStatus.Text=ex.Message;}
+    }
+
+    private Float3? TryVisibleTerrainPoint(Float3 point)
+    {
+        if (_terrainRayIndex is null || _geometry?.Positions is null) return null;
+        var rayTop=Math.Max(_sceneBounds.Max.Y,WorldHeightToSceneY(128))+32f;
+        var origin=new Vector3(point.X/_project.Root.MapSize*_project.Rd3d.GridWidth,rayTop,
+            point.Z/_project.Root.MapSize*_project.Rd3d.GridHeight);
+        if (!_terrainRayIndex.TryFindNearest(new HelixToolkit.Maths.Ray(origin,-Vector3.UnitY),_geometry.Positions,_geometry.Indices,out var distance)) return null;
+        return point with {Y=TerrainHeightEncoding.LegacyFineHeightToWorldHeight(SceneYToDecodedHeight(origin.Y-distance))};
+    }
+
+    private string? _sceneryRiverSource;
+    private PreviewRiverVertex[] _sceneryRiverWater=[];
+    private bool SceneryIsSubmerged(Float3 p)
+    {
+        if (p.Y<0) return true;
+        string? source=_project.RawContent.GameDataText;
+        if (!ReferenceEquals(source,_sceneryRiverSource))
+        {
+            _sceneryRiverWater=PreviewSceneReader.Rivers(source);
+            _sceneryRiverSource=source;
+        }
+        return SeededIslandScenery.BelowRiver(p,_sceneryRiverWater);
+    }
+
     private void AddSceneryPoint(Vector3 hit)
     {
         try
@@ -92,13 +150,16 @@ public partial class Terrain3DGpuWindow
             float size=Math.Max(1,_project.Root.MapSize);
             var position=new Float3(hit.X/Math.Max(1,_project.Rd3d.GridWidth)*size,
                 TerrainHeightEncoding.LegacyFineHeightToWorldHeight(SceneYToDecodedHeight(hit.Y)),hit.Z/Math.Max(1,_project.Rd3d.GridHeight)*size);
+            if (SeededIslandScenery.Aquatic(choice.File) && !SceneryIsSubmerged(position)) throw new InvalidOperationException(TextCatalog.T("Placez ce décor sur le fond immergé de la mer ou d’une rivière."));
             if (AnimatedSceneryPlacement.Supports(choice.File) || IsIceScenery(choice.File))
             {
                 float offset=PreviewSceneReader.Number(SceneryHeightOffset.Text,float.NaN);
-                if (!float.IsFinite(offset)) throw new ArgumentException("Hauteur invalide.");
+                if (!float.IsFinite(offset)) throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Hauteur invalide."));
                 position=position with { Y=position.Y+offset };
             }
-            _pendingScenery.Add(new(choice.File,position,angle,scale,SceneryDestructible.IsChecked==true));
+            float tilt = AnimatedSceneryPlacement.Supports(choice.File) ? PreviewSceneReader.Number(SceneryTilt.Text,float.NaN) : 0;
+            if (!float.IsFinite(tilt)) throw new ArgumentException(UserProfile.L("Inclinaison invalide.", "Invalid tilt.", "Ungültige Neigung."));
+            _pendingScenery.Add(new(choice.File,position,angle,scale,SceneryDestructible.IsChecked==true,tilt));
             RefreshAnimatedSceneryMarkers();
             _ = RefreshPendingSceneryAsync();
         }
@@ -118,7 +179,7 @@ public partial class Terrain3DGpuWindow
             if(revision!=_pendingSceneryRevision||_previewClosed)return;
             var prepared = await GameResourcesUi.PrepareAsync(this, null, _resourceLifetime.Token);
             root = _previewDataRoot = prepared.Root;
-            await prepared.Cache.EnsureAsync(prepared.Folder, root, pending.Select(p => p.File), null, _resourceLifetime.Token);
+            await prepared.Cache.EnsureAsync(prepared.Folder, root, pending.Select(p => p.File).Distinct(StringComparer.OrdinalIgnoreCase), null, _resourceLifetime.Token);
             bool enhanceColors=PreviewColor.ShouldEnhance(_project);
             var scene=await Task.Run(()=>{
                 var names=pending.Select(p=>p.File).Distinct().ToArray();
@@ -136,11 +197,17 @@ public partial class Terrain3DGpuWindow
     private void CommitPendingScenery()
     {
         if(_pendingScenery.Count==0)return;
-        var animated=_pendingScenery.Where(p=>AnimatedSceneryPlacement.Supports(p.File)).ToArray();
-        var ordinary = _pendingScenery.Where(p=>!AnimatedSceneryPlacement.Supports(p.File)).Select(p=>IsIceScenery(p.File)?p:p with{Position=MineSlotService.TerrainPoint(_project,p.Position.X,p.Position.Z)}).ToArray();
-        if (ordinary.Length > 0)
-            ProtectedScenery.Add(_project, ordinary, _previewDataRoot ?? throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Ressources des decors absentes.")));
-        AnimatedSceneryPlacement.Add(_project,animated);
+        var placements=_pendingScenery.ToArray();
+        for(int i=0;i<placements.Length;i++)
+        {
+            var item=placements[i];
+            if(!SeededIslandScenery.Aquatic(item.File))continue;
+            var floor=TryVisibleTerrainPoint(item.Position);
+            if(floor is not Float3 p || !SceneryIsSubmerged(p))
+                throw new InvalidOperationException(TextCatalog.F($"Décor aquatique hors de l’eau en ({item.Position.X:0.#}, {item.Position.Z:0.#}). Déplacez-le avant de valider."));
+            placements[i]=item with {Position=p};
+        }
+        SceneryPlacementService.Commit(_project,placements,_previewDataRoot ?? throw new InvalidOperationException(TextCatalog.T("Chargez les ressources du jeu.")));
         _pendingScenery.Clear(); RefreshAnimatedSceneryMarkers(); ++_pendingSceneryRevision;PendingSceneryGroup.Children.Clear();
         SceneryPlacementStatus.Text=UiLocalizationManager.T("Décors enregistrés dans l’île.");
     }

@@ -1,0 +1,13 @@
+using System.Xml.Linq;
+using Anno1800IslandTool.Core.Models;
+using Anno1800IslandTool.Pipeline.Services;
+using Xunit;
+namespace Anno1800IslandTool.Tests;
+public class RegionalMapEditTests
+{
+ static RegionalMapEdit Create(){var xml=XDocument.Parse("<Root><MapTemplate><Size>2048 2048</Size><PlayableArea>0 0 2048 2048</PlayableArea><TemplateElement><ElementType>1</ElementType><Element><Position>48 48</Position><Size>Small</Size><FertilityGuids/><RandomizeFertilities>1</RandomizeFertilities><MineSlotMapping/></Element></TemplateElement><TemplateElement><Element><Position>1024 1024</Position><MapFilePath>data/story.a7m</MapFilePath></Element></TemplateElement></MapTemplate></Root>");return new("data/test.a7tinfo",xml,new Dictionary<string,int>{{"data/story.a7m",384},{"data/mod.a7m",768}},new Dictionary<string,int>(),[new RegionFixedIsland(100,"Mod island","data/mod.a7m",768)]);}
+ [Fact]public void MoveDeleteAndAddPreserveRandomnessAndCount(){var edit=Create();var random=edit.Elements.First();edit.Move(random,320,48);Assert.Equal("320 48",random.Element("Element")!.Element("Position")!.Value);edit.Remove(random);edit.Add(edit.Islands[0]);var added=edit.Elements.Last();Assert.Equal("data/mod.a7m",added.Element("Element")!.Element("MapFilePath")!.Value);Assert.Equal("1",added.Element("Element")!.Element("RandomizeFertilities")!.Value);Assert.False(added.Element("Element")!.Element("MineSlotMapping")!.HasElements);Assert.Equal("2",edit.Map.Element("ElementCount")!.Value);edit.Validate();}
+ [Fact]public void CollisionsEdgesAndProtectedIslandsAreRejected(){var edit=Create();var random=edit.Elements.First();var story=edit.Elements.Last();Assert.False(edit.CanMove(random,1024,1024));Assert.False(edit.CanMove(random,0,0));Assert.False(edit.CanMove(random,49,48));Assert.Throws<InvalidDataException>(()=>edit.Remove(story));Assert.Throws<InvalidDataException>(()=>edit.Move(story,512,512));}
+ [Fact]public void ModIslandCannotBeAddedTwiceAndCanBeRemoved(){var edit=Create();edit.Remove(edit.Elements.First());edit.Add(edit.Islands[0]);Assert.Throws<InvalidDataException>(()=>edit.Add(edit.Islands[0]));edit.Remove(edit.Elements.Last());Assert.Single(edit.Elements);}
+ [Fact]public void EditedDocumentIsIndependentAndCanBeReopened(){var edit=Create();edit.Remove(edit.Elements.First());edit.Add(edit.Islands[0]);var saved=XDocument.Parse(edit.Document.ToString());var reopened=new RegionalMapEdit(edit.Path,saved,new Dictionary<string,int>{{"data/story.a7m",384},{"data/mod.a7m",768}},new Dictionary<string,int>(),edit.Islands);reopened.Remove(reopened.Elements.Last());Assert.Equal(2,edit.Elements.Count());Assert.Single(reopened.Elements);Assert.Equal(2,saved.Descendants("TemplateElement").Count());}
+}

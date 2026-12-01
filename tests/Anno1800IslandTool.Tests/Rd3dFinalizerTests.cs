@@ -5,6 +5,24 @@ using Xunit;
 namespace Anno1800IslandTool.Tests;
 public class Rd3dFinalizerTests
 {
+    [Fact]
+    public void LargeNumericFieldsPreserveDocumentSerialization()
+    {
+        var project = new IslandProject();
+        project.GameData.TerrainHeightMap = new CoarseHeightMap {
+            Width = 2, Height = 2, SampleEncoding = TerrainHeightSampleEncoding.GameDataRawUInt16,
+            Samples = Enumerable.Repeat((float)TerrainHeightEncoding.WorldHeightToGameDataRaw(-2), 4).ToArray()
+        };
+        string values = string.Join(" ", Enumerable.Repeat("-31728 31727 0 0", 3000));
+        string xml = "<?xml version=\"1.0\"?>\n<?anno keep?><Content xmlns:n=\"urn:extra\"><!--before-->" +
+            "<n:Numbers id=\"a\">" + values + "</n:Numbers><WaterInfos><width>1</width><height>1</height><map>0 0</map></WaterInfos>" +
+            "<Other><![CDATA[" + values + "]]></Other><Mixed>" + values + "<!--keep--> 1</Mixed>" +
+            "<Escaped>" + values + "&amp;&lt;\r\n</Escaped><Last>" + values + "</Last><Empty /></Content>\n";
+        string expected = TerrainWaterMapSynchronizer.Synchronize(xml, project.GameData.TerrainHeightMap);
+        Assert.NotEqual(xml, expected);
+        Assert.Equal(expected, TerrainRd3dFinalizer.Apply(xml, project));
+    }
+
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void SharedDocumentMatchesSequentialPipeline(bool river)

@@ -1,3 +1,4 @@
+using Anno1800IslandTool.Core.Localization;
 using System.Collections.Concurrent;
 using System.Text;
 using Anno1800IslandTool.Core.Common;
@@ -67,28 +68,44 @@ public static class TerrainTintMapExportSynchronizer
         }
 
         TintDetailAtlas? detailAtlas=null;
-        if(project.SurfaceDetails?.TintDetails is {Enabled:true} detailOptions)
+        if(project.WorldMachineImport is null && project.SurfaceDetails?.TintDetails is {Enabled:true} detailOptions)
         {
             var hm=project.GameData.TerrainHeightMap;
             double world=Math.Max(1,project.Root.MapSize);
             detailAtlas=new TintDetailAtlas(world,(x,z)=>TerrainHeightEncoding.SampleCoarseHeightMapWorld(hm,
                 Math.Clamp(x/world*(hm.Width-1),0,hm.Width-1),Math.Clamp(z/world*(hm.Height-1),0,hm.Height-1)),detailOptions);
         }
+        var reliefTint = WorldMachineReliefTint.From(project);
+        var neutralPages = project.WorldMachineImport is null ? null : targets
+            .Select(target => (target.Width, target.Height)).Distinct()
+            .ToDictionary(size => size, size => BuildDxt1Dds(size.Width, size.Height, Array.Empty<byte>(), nativeNeutral: true));
         var rebuiltByLod = new ConcurrentDictionary<int, int>();
-        Parallel.ForEach(targets, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 2) },
+        // Each worker owns its pixel buffers. Bound concurrency by both page size and CPU.
+        long workerBytes = Math.Max(1L, targets.Max(t => (long)t.Width * t.Height) * 16);
+        int workers = (int)Math.Clamp((128L << 20) / workerBytes, 1, Math.Min(8, Environment.ProcessorCount));
+        Parallel.ForEach(targets, new ParallelOptions { MaxDegreeOfParallelism = workers },
             () => new TintBuffers(), (target, loop, buffers) =>
         {
-            var pixels = BuildTintPixelsForPage(project, target.SampleBounds, target.Width, target.Height, buffers.Pixels, target.Key, detailAtlas);
-            buffers.Pixels = pixels;
-            var repaired = project.EmergedTintPages.Contains(target.Key);
-            if (project.WorldMachineImport is null && project.SurfaceDetails?.TintDetails is null && !repaired && TryDecodeDxt1DdsToBgra32(target.ReferenceDdsBytes, out var refWidth, out var refHeight, out var referencePixels, buffers.Reference))
+            byte[] dds;
+            if (neutralPages is not null)
             {
-                buffers.Reference = referencePixels;
-                var syntheticWeight = target.AlreadyExists ? 0.72f : 0.64f;
-                BlendTintPixelsWithReference(pixels, target.Width, target.Height, referencePixels, refWidth, refHeight, syntheticWeight);
+                // A subsequent paint operation can change one page's bytes independently.
+                dds = (byte[])neutralPages[(target.Width, target.Height)].Clone();
+                reliefTint?.WritePage(dds, target.Key, target.Width, target.Height);
             }
-
-            var dds = BuildDxt1Dds(target.Width, target.Height, pixels, project.WorldMachineImport is not null);
+            else
+            {
+                var pixels = BuildTintPixelsForPage(project, target.SampleBounds, target.Width, target.Height, buffers.Pixels, target.Key, detailAtlas);
+                buffers.Pixels = pixels;
+                if (project.SurfaceDetails?.TintDetails is null && !project.EmergedTintPages.Contains(target.Key) &&
+                    TryDecodeDxt1DdsToBgra32(target.ReferenceDdsBytes, out var refWidth, out var refHeight, out var referencePixels, buffers.Reference))
+                {
+                    buffers.Reference = referencePixels;
+                    var syntheticWeight = target.AlreadyExists ? 0.72f : 0.64f;
+                    BlendTintPixelsWithReference(pixels, target.Width, target.Height, referencePixels, refWidth, refHeight, syntheticWeight);
+                }
+                dds = BuildDxt1Dds(target.Width, target.Height, pixels);
+            }
             replacements[target.RelativePath.Replace('\\', '/')] = dds;
             rebuiltByLod.AddOrUpdate(target.Key.Lod, 1, (_, current) => current + 1);
             return buffers;
@@ -316,24 +333,24 @@ public static class TerrainTintMapExportSynchronizer
     public static byte[] BuildOverview(IslandProject project, TintDetailOptions options, TerrainMaterialMap map, int size=1024)
     {
         var hm=project.GameData.TerrainHeightMap;
-        if(hm.Width<2 || hm.Height<2 || !map.HasAnyData)throw new InvalidOperationException("Terrain / MaterialMap unavailable");
+        if(hm.Width<2 || hm.Height<2 || !map.HasAnyData)throw new InvalidOperationException(TextCatalog.T("Terrain / MaterialMap unavailable"));
         double world=Math.Max(1,project.Root.MapSize);
         var atlas=options.Enabled ? new TintDetailAtlas(world,(x,z)=>TerrainHeightEncoding.SampleCoarseHeightMapWorld(hm,
             Math.Clamp(x/world*(hm.Width-1),0,hm.Width-1),Math.Clamp(z/world*(hm.Height-1),0,hm.Height-1)),options) : null;
         var encoded=BuildTintPixelsForPage(project,new RectI(0,0,hm.Width-1,hm.Height-1),size,size,Array.Empty<byte>(),new TerrainPageKey(0,0,0),atlas,true,options,map);
         var dds=BuildDxt1Dds(size,size,encoded, project.WorldMachineImport is not null);
-        if(!TerrainTintPreviewDecoder.TryDecode(dds,out _,out _,out var decoded))throw new InvalidDataException("Tint overview decode failed");
+        if(!TerrainTintPreviewDecoder.TryDecode(dds,out _,out _,out var decoded))throw new InvalidDataException(TextCatalog.T("Tint overview decode failed"));
         return decoded;
     }
 
-    public static int ApplyToProject(IslandProject project)
+    public static int ApplyToProject(IslandProject project, bool refreshWorldMachineTint = false)
     {
-        if(project.SurfaceDetails?.TintDetails is null)return 0;
+        if(project.SurfaceDetails?.TintDetails is null && !refreshWorldMachineTint)return 0;
         var files=BuildAllTintMapReplacements(project,out _);
         foreach(var pair in files)
         {
             var match=System.Text.RegularExpressions.Regex.Match(pair.Key,@"/tintmaps/(\d+)/(\d+)x(\d+)\.dds$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if(!match.Success)throw new InvalidDataException("Tintmap path: "+pair.Key);
+            if(!match.Success)throw new InvalidDataException(TextCatalog.T("Tintmap path: ")+pair.Key);
             var key=new TerrainPageKey(int.Parse(match.Groups[1].Value),int.Parse(match.Groups[2].Value),int.Parse(match.Groups[3].Value));
             project.TintMapPages[key]=new TintMapPage{Key=key,OriginalRelativePath=pair.Key,RawDdsBytes=pair.Value,
                 Width=BitConverter.ToInt32(pair.Value,16),Height=BitConverter.ToInt32(pair.Value,12),DdsFormat="DXT1",MipMapCount=1};
@@ -345,61 +362,35 @@ public static class TerrainTintMapExportSynchronizer
     {
         if (project.WorldMachineImport is null || project.PreserveManualGlobalTintBaseTextureData) return false;
         var terrain = document.Root?.Element("Terrain");
-        var hm = project.GameData.TerrainHeightMap;
         var cache = new Dictionary<(int Width, int Height), string>();
         bool changed = false;
-        // Both the legacy map and the streamed fallback must describe the same island.
-        // Their dimensions count BC1 blocks, not pixels. Reuse the page tint encoder
-        // so UV orientation and YCC/pow2 colour space are identical at all distances.
+        var reliefTint = WorldMachineReliefTint.From(project);
         foreach (var grid in new[] { terrain?.Element("TintsMap"), terrain?.Element("TintMapLevels")?.Element("BaseTextureData") })
         {
             if (grid is null) continue;
             int bw = (int?)grid.Element("width") ?? 0, bh = (int?)grid.Element("height") ?? 0;
-            if (bw <= 0 || bh <= 0 || grid.Element("map") is null)
-                throw new InvalidDataException("Invalid global tint dimensions.");
+            if (bw <= 0 || bh <= 0 || grid.Element("map") is not { } map)
+                throw new InvalidDataException(TextCatalog.T("Invalid global tint dimensions."));
+            int count = checked(bw * bh);
+            if (reliefTint is null && IntegerGridText.IsRepeated(map.Value, GlobalTintPaddingRepair.NeutralBlock, count)) continue;
             if (!cache.TryGetValue((bw, bh), out var text))
-            {
-                int width = checked(bw * 4), height = checked(bh * 4);
-                var pixels = BuildTintPixelsForPage(project, new RectI(0, 0, hm.Width - 1, hm.Height - 1),
-                    width, height, Array.Empty<byte>(), new TerrainPageKey(0, 0, 0), null, overview: true);
-                var dds = BuildDxt1Dds(width, height, pixels, project.WorldMachineImport is not null);
-                if (dds.Length != checked(128 + bw * bh * 8)) throw new InvalidDataException("Invalid global tint BC1 payload.");
-                var builder = new StringBuilder(bw * bh * 20);
-                for (int offset = 128; offset < dds.Length; offset += 2)
-                {
-                    if (offset > 128) builder.Append(' ');
-                    builder.Append(System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(dds.AsSpan(offset, 2)).ToString(System.Globalization.CultureInfo.InvariantCulture));
-                }
-                text = builder.ToString(); cache.Add((bw, bh), text);
-            }
-            if (grid.Element("map")!.Value == text) continue;
-            grid.Element("map")!.Value = text; changed = true;
+                cache[(bw, bh)] = text = reliefTint?.GlobalBlocks(bw,bh) ?? IntegerGridText.Repeat(GlobalTintPaddingRepair.NeutralBlock, count);
+            if (map.Value == text) continue;
+            map.Value = text;
+            changed = true;
         }
         return changed;
     }
 
     private static byte[] BuildTintPixelsForPage(IslandProject project, RectI sampleBounds, int width, int height, byte[] reusable, TerrainPageKey key, TintDetailAtlas? detailAtlas, bool overview=false, TintDetailOptions? overrideOptions=null, TerrainMaterialMap? overrideMap=null)
     {
+        // The native DDS encoder writes constant blocks for the overview and global maps.
+        if (project.WorldMachineImport is not null) return Array.Empty<byte>();
+
         var materialMap = overrideMap ?? project.Rd3d.MaterialMap;
         var heightMap = project.GameData.TerrainHeightMap;
         var length = Math.Max(1, width) * Math.Max(1, height) * 4;
         var pixels = reusable.Length == length ? reusable : new byte[length];
-
-        if (project.WorldMachineImport is not null)
-        {
-            // Neutral YCC/pow2 BC1 colour validated in game. World Machine's
-            // base colour is a finished albedo, not a tint multiplier for Anno's
-            // already-coloured materials. Keep it in the source archive only.
-            // The same path serves streamed pages, overview and both global maps.
-            for (int i = 0; i < pixels.Length; i += 4)
-            {
-                pixels[i] = 132;
-                pixels[i + 1] = 130;
-                pixels[i + 2] = 132;
-                pixels[i + 3] = 255;
-            }
-            return pixels;
-        }
 
         var spanX = Math.Max(1e-5, sampleBounds.Right - sampleBounds.Left + 1.0);
         var spanY = Math.Max(1e-5, sampleBounds.Bottom - sampleBounds.Top + 1.0);
@@ -813,7 +804,7 @@ public static class TerrainTintMapExportSynchronizer
         width = Math.Max(1, width);
         height = Math.Max(1, height);
         var expectedLength = width * height * 4;
-        if (pixelsBgra32.Length != expectedLength)
+        if (!nativeNeutral && pixelsBgra32.Length != expectedLength)
         {
             Array.Resize(ref pixelsBgra32, expectedLength);
         }

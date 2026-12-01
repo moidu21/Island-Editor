@@ -11,30 +11,35 @@ public partial class Terrain3DWindow
     /// </summary>
     public static bool ShowGpuEditor(Window owner, IslandProject project)
     {
-        var controller = new Terrain3DWindow(project, gpuControllerOnly: true);
-        try
+        bool changed = false;
+        BusyWork.RunOperation(owner, async () =>
         {
-            var gpu = new Terrain3DGpuWindow(
-                project, controller.GetSelectedLod(),
-                controller.ApplyMaximumExpansionFromGpu,
-                controller.ApplyBeachFromGpu,
-                controller.ApplyFootprintFromGpu,
-                controller.ApplyTreesFromGpu,
-                controller.ApplyRiverFromGpu,
-                controller.ValidateEntireTerrainFromGpu,
-                controller.ApplyObjTerrainFromGpu)
+            var controller = new Terrain3DWindow(project, gpuControllerOnly: true);
+            try
             {
-                Owner = owner
-            };
-            gpu.Closed += (_, _) => controller.Close();
-            gpu.Show();
-            // Closing via X can follow an explicit validation already committed.
-            return gpu.ProjectWasChanged;
-        }
-        catch
-        {
-            controller.Close();
-            throw;
-        }
+                var gpu = new Terrain3DGpuWindow(
+                    project, controller.GetSelectedLod(),
+                    controller.ApplyMaximumExpansionFromGpu,
+                    controller.ApplyBeachFromGpu,
+                    controller.ApplyFootprintFromGpu,
+                    controller.ApplyTreesFromGpu,
+                    controller.ApplyRiverFromGpu,
+                    controller.ValidateEntireTerrainFromGpu,
+                    controller.ApplyObjTerrainFromGpu)
+                {
+                    Owner = owner
+                };
+                gpu.Closed += (_, _) => controller.Close();
+                await gpu.ShowAndLoadAsync();
+                // Closing via X can follow an explicit validation already committed.
+                changed = gpu.ProjectWasChanged;
+            }
+            catch
+            {
+                controller.Close();
+                throw;
+            }
+        });
+        return changed;
     }
 }

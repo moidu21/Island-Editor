@@ -46,7 +46,7 @@ public partial class Terrain3DWindow
                 : "Rivière créée (ID {0}) : profondeur locale fixe, eau raccordée aux berges, tous les LOD, RiverGrid et WaterFlow synchronisés."), id);
     }
 
-    private bool CommitDirectTerrainMeshWrites(string summary, bool includeEmptyPages = false, bool rebuildNormals = true)
+    private bool CommitDirectTerrainMeshWrites(string summary, bool includeEmptyPages = false, bool rebuildNormals = true, bool validate = true)
     {
         var touchedKeys = _project.HeightEditState.MeshVerticesTouched.Keys
             .Where(_project.MeshPages.ContainsKey)
@@ -75,7 +75,7 @@ public partial class Terrain3DWindow
             .ToDictionary(group => group.Key, group => group.Count());
         state.IncludesHigherLods = state.GeneratedMeshPagesByLod.Keys.Distinct().Count() > 1;
         state.Summary = summary;
-        _editor.ApplyGeneratedMeshPageWrites(_project, state);
+        _editor.ApplyGeneratedMeshPageWrites(_project, state, validate);
         return true;
     }
 }

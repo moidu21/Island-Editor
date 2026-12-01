@@ -17,6 +17,10 @@
     <Convert Path ="//MaterialIDs2" Type ="Int32" Structure="List" />
     <Convert Path ="//MaterialAlphas2" Type ="Int32" Structure="List" />
     <Convert Path ="//UnitScale" Type ="Single" />
+    <!-- Legacy per-node bounds used by the benchmark terrain. -->
+    <Convert Path="//Terrain/Levels/None/Nodes/None/MinY" Type="Int16" />
+    <Convert Path="//Terrain/Levels/None/Nodes/None/MaxY" Type="Int16" />
+    <Convert Path="//Terrain/Levels/None/Nodes/None/HasMesh" Type="Byte" />
     <Convert Path ="//UsingSplitImageHeightMaps" Type ="Boolean" />
     <Convert Path ="//AllNormalMapLevels/Levels/None/Flags/map" Type ="Byte" Structure ="List"/>
     <Convert Path ="//TintMapLevels/Levels/None/Flags/map" Type ="Byte" Structure ="List"/>

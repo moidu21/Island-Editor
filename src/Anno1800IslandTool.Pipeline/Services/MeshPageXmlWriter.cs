@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Terrain;
@@ -51,11 +51,31 @@ public sealed class MeshPageXmlWriter
         sb.AppendLine($"    <height>{Math.Max(1, page.DeclaredHeight > 0 ? page.DeclaredHeight : 32)}</height>");
         sb.AppendLine("    <map>");
 
+        // Blank clusters have identical XML apart from their material mask.
+        int? lastMask = null;
+        string emptyCluster = string.Empty;
         foreach (var cluster in page.Clusters)
         {
+            if (cluster.Indices.Count == 0 && cluster.Vertices.Count == 0 && cluster.GroundObjects.Count == 0)
+            {
+                if (cluster.UsedMaterialBits != lastMask)
+                {
+                    lastMask = cluster.UsedMaterialBits;
+                    emptyCluster = string.Join(Environment.NewLine, "      <None>",
+                        "        <Indices></Indices>", "        <Vertices></Vertices>",
+                        $"        <UsedMaterialBits>{cluster.UsedMaterialBits}</UsedMaterialBits>",
+                        "        <GroundObjects />", "      </None>");
+                }
+                sb.AppendLine(emptyCluster);
+                continue;
+            }
             sb.AppendLine("      <None>");
-            sb.AppendLine($"        <Indices>{string.Join(" ", cluster.Indices)}</Indices>");
-            sb.AppendLine($"        <Vertices>{string.Join(" ", cluster.Vertices.SelectMany(v => v.RawValues).Select((value, index) => MeshInt16Text.Format(value)))}</Vertices>");
+            sb.Append("        <Indices>");
+            MeshInt16Text.AppendIndices(sb, cluster.Indices);
+            sb.AppendLine("</Indices>");
+            sb.Append("        <Vertices>");
+            MeshInt16Text.AppendVertices(sb, cluster.Vertices);
+            sb.AppendLine("</Vertices>");
             sb.AppendLine($"        <UsedMaterialBits>{cluster.UsedMaterialBits}</UsedMaterialBits>");
             sb.AppendLine(BuildGroundObjectsBlock(cluster.GroundObjects, "        "));
             sb.AppendLine("      </None>");
@@ -65,7 +85,7 @@ public sealed class MeshPageXmlWriter
         sb.AppendLine("  </Meshes>");
         sb.Append("</Content>");
         var xml = sb.ToString();
-        return PseudoXmlSafety.EnsureSingleRootOrFallback(xml, xml);
+        return PseudoXmlSafety.NormalizeLineEndings(xml);
     }
 
     private static string BuildGroundObjectsBlock(IReadOnlyList<GroundObjectInstance> objects, string indent)

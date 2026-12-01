@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using Anno1800IslandTool.Core.Localization;
+using System.Globalization;
 using System.Numerics;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
@@ -44,24 +45,44 @@ public static class ObjTerrainImporter
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             throw new FileNotFoundException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Le fichier OBJ est introuvable."), path);
 
-        var parsed = options.WorldMachine is { } wm
-            ? new ParsedObj(wm.Positions,wm.Triangles.Select(t=>new ObjSourceTriangle(t.A,t.B,t.C,"WorldMachine")).ToList(),false,wm.SeaLevel)
-            : Path.GetExtension(path).ToLowerInvariant() is ".gltf" or ".glb"
-            ? ParseGltf(path) : ParseDetailed(File.ReadLines(path));
-        var sourceSeaLevel = options.SourceSeaLevel ?? parsed.SourceSeaLevel;
+        List<Vector3> vertices;
+        List<(int A, int B, int C)> selectedTriangles;
+        int triangleCount;
+        string[] usedNames, ignoredNames;
+        bool convertedAxes = false;
+        float? sourceSeaLevel;
+        if (options.WorldMachine is { } wm)
+        {
+            vertices = wm.Positions;
+            selectedTriangles = wm.Triangles;
+            triangleCount = selectedTriangles.Count;
+            sourceSeaLevel = options.SourceSeaLevel ?? wm.SeaLevel;
+            usedNames = new[] { "WorldMachine" };
+            ignoredNames = Array.Empty<string>();
+        }
+        else
+        {
+            var parsed = Path.GetExtension(path).ToLowerInvariant() is ".gltf" or ".glb"
+                ? ParseGltf(path) : ParseDetailed(File.ReadLines(path));
+            vertices = parsed.Vertices;
+            convertedAxes = parsed.WorldMachineZUp;
+            triangleCount = parsed.Triangles.Count;
+            sourceSeaLevel = options.SourceSeaLevel ?? parsed.SourceSeaLevel;
+            var selected = SelectUsableTerrainTriangles(parsed.Triangles);
+            if (selected.Count == 0)
+                throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucun élément de l'OBJ ne peut être converti automatiquement en terrain."));
+            selectedTriangles = selected.Select(triangle => (triangle.A, triangle.B, triangle.C)).ToList();
+            usedNames = selected.Select(triangle => triangle.ObjectName).Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+            ignoredNames = parsed.Triangles.Select(triangle => triangle.ObjectName).Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Except(usedNames, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
         if (sourceSeaLevel.HasValue && !float.IsFinite(sourceSeaLevel.Value))
             throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Le niveau marin source doit être un nombre fini."));
-        if (parsed.Vertices.Count < 3 || parsed.Triangles.Count == 0)
+        if (vertices.Count < 3 || triangleCount == 0)
             throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Le fichier OBJ ne contient aucun triangle exploitable."));
-        var selected = SelectUsableTerrainTriangles(parsed.Triangles);
-        if (selected.Count == 0)
-            throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Aucun élément de l'OBJ ne peut être converti automatiquement en terrain."));
-        var selectedTriangles = selected.Select(triangle => (triangle.A, triangle.B, triangle.C)).ToList();
-        var usedNames = selected.Select(triangle => triangle.ObjectName).Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
-        var ignoredNames = parsed.Triangles.Select(triangle => triangle.ObjectName).Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase).Except(usedNames, StringComparer.OrdinalIgnoreCase)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+        var (sourceMin, sourceMax) = MeasureSurface(vertices, selectedTriangles, options.PreserveSourceMesh);
 
         var pages = project.MeshPages.Values
             .Where(page => page.Key.Lod == options.Lod && MeshPageClassifier.IsGeometryCandidateLod(page.Key) && page.HasEditablePayload)
@@ -74,16 +95,6 @@ public static class ObjTerrainImporter
         var target = ResolveTargetBounds(project, options.FitToActiveFootprint, worldWidth, worldHeight, options.PreserveSourceMesh ? 0 : 32);
         // Les exports SketchUp contiennent souvent des murs, dessous et objets verticaux.
         // Ils ne doivent pas élargir la plage de hauteur ni déplacer le cadrage du terrain.
-        var surfaceVertexIndices = selectedTriangles
-            .Where(triangle => options.PreserveSourceMesh || Math.Abs(ProjectedCross(parsed.Vertices[triangle.A], parsed.Vertices[triangle.B], parsed.Vertices[triangle.C])) > 0.000001f)
-            .SelectMany(triangle => new[] { triangle.A, triangle.B, triangle.C })
-            .Distinct()
-            .ToArray();
-        if (surfaceVertexIndices.Length < 3)
-            throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("L'OBJ ne contient aucune surface projetable comme terrain."));
-        var surfaceSource = surfaceVertexIndices.Select(index => parsed.Vertices[index]).ToArray();
-        var sourceMin = new Vector3(surfaceSource.Min(v => v.X), surfaceSource.Min(v => v.Y), surfaceSource.Min(v => v.Z));
-        var sourceMax = new Vector3(surfaceSource.Max(v => v.X), surfaceSource.Max(v => v.Y), surfaceSource.Max(v => v.Z));
         var sourceX = Math.Max(0.000001f, sourceMax.X - sourceMin.X);
         var sourceZ = Math.Max(0.000001f, sourceMax.Z - sourceMin.Z);
         var fitScale = options.WorldMachine is not null ? 32d : Math.Min((target.MaxX - target.MinX) / sourceX, (target.MaxZ - target.MinZ) / sourceZ);
@@ -91,26 +102,40 @@ public static class ObjTerrainImporter
         var usedHeight = sourceZ * fitScale;
         var offsetX = target.MinX + ((target.MaxX - target.MinX - usedWidth) * .5);
         var offsetZ = target.MinZ + ((target.MaxZ - target.MinZ - usedHeight) * .5);
-        var (sourceLow, sourceHigh, minHeight, maxHeight) = ResolveAutomaticHeightRange(surfaceSource, fitScale,
-            Math.Max(usedWidth, usedHeight), sourceSeaLevel);
-        if(options.WorldMachine is { } strict)
+        float sourceLow, sourceHigh, minHeight, maxHeight;
+        if (options.WorldMachine is { } strict)
         {
-            sourceLow=sourceMin.Y;sourceHigh=sourceMax.Y;
-            minHeight=sourceLow-strict.SeaLevel;maxHeight=sourceHigh-strict.SeaLevel;
-            offsetX=offsetZ=0;
-            if(project.Root.MapSize!=strict.Size)throw new InvalidDataException("World Machine canvas size mismatch");
+            sourceLow = sourceMin.Y;
+            sourceHigh = sourceMax.Y;
+            minHeight = sourceLow - strict.SeaLevel;
+            maxHeight = sourceHigh - strict.SeaLevel;
+            offsetX = offsetZ = 0;
+            if (project.Root.MapSize != strict.Size) throw new InvalidDataException(TextCatalog.T("World Machine canvas size mismatch"));
+        }
+        else
+        {
+            (sourceLow, sourceHigh, minHeight, maxHeight) = ResolveAutomaticHeightRange(sourceMin.Y, sourceMax.Y, fitScale, sourceSeaLevel);
         }
         var sourceY = sourceHigh - sourceLow;
 
-        var transformed = parsed.Vertices.Select(v => new Vector3(
-            (float)(offsetX + ((v.X - sourceMin.X) * fitScale)),
-            Math.Abs(sourceY) < 0.000001f ? minHeight : minHeight + ((v.Y - sourceLow) / sourceY * (maxHeight - minHeight)),
-            (float)(offsetZ + ((v.Z - sourceMin.Z) * fitScale)))).ToArray();
-        var gridStep = Math.Clamp(options.GridStepRaw, 16, 128);
-        var heightField = options.PreserveSourceMesh
-            ? new HeightFieldMesh(transformed, selectedTriangles, 0)
-            : BuildHeightField(transformed, selectedTriangles, target, minHeight,
-                gridStep, Math.Clamp(options.SmoothingPasses, 0, 8));
+        HeightFieldMesh heightField;
+        if (options.WorldMachine?.Relief is { } relief)
+        {
+            var mesh = relief.Mesh(options.WorldMachine.Size, options.Lod);
+            heightField = new HeightFieldMesh(mesh.Positions, mesh.Triangles, 0);
+        }
+        else
+        {
+            var transformed = vertices.Select(v => new Vector3(
+                (float)(offsetX + ((v.X - sourceMin.X) * fitScale)),
+                Math.Abs(sourceY) < 0.000001f ? minHeight : minHeight + ((v.Y - sourceLow) / sourceY * (maxHeight - minHeight)),
+                (float)(offsetZ + ((v.Z - sourceMin.Z) * fitScale)))).ToArray();
+            var gridStep = Math.Clamp(options.GridStepRaw, 16, 128);
+            heightField = options.PreserveSourceMesh
+                ? new HeightFieldMesh(transformed, selectedTriangles, 0)
+                : BuildHeightField(transformed, selectedTriangles, target, minHeight,
+                    gridStep, Math.Clamp(options.SmoothingPasses, 0, 8));
+        }
         var terrainPositions = heightField.Positions;
         IReadOnlyList<(int A, int B, int C)> terrainTriangles = heightField.Triangles;
         if (!options.PreserveSourceMesh && options.FitToActiveFootprint && project.Root.ActiveMapGrid is { X: > 0, Y: > 0 } activeGrid)
@@ -132,50 +157,91 @@ public static class ObjTerrainImporter
             pageSize / (float)pages.Max(p => p.DeclaredWidth), pageSize / (float)pages.Max(p => p.DeclaredHeight));
         terrainPositions = split.Positions;
         terrainTriangles = split.Triangles;
-        var normals = BuildNormals(terrainPositions, terrainTriangles);
-        if(options.WorldMachine is { } attributes)
+        Vector3[] normals;
+        if (options.WorldMachine?.Relief is { } normalSource)
         {
-            var sampler=new WorldMachineSampler(attributes);
-            for(int i=0;i<terrainPositions.Length;i++)
-                if(sampler.Sample(terrainPositions[i].X/32,terrainPositions[i].Z/32,out _,out var n,out _))normals[i]=n;
+            int size = options.WorldMachine.Size;
+            normals = new Vector3[terrainPositions.Length];
+            Parallel.For(0, normals.Length, i =>
+            {
+                var point = terrainPositions[i];
+                normals[i] = normalSource.Normal(Math.Clamp(point.X / 32 / size, 0, 1),
+                    Math.Clamp(point.Z / 32 / size, 0, 1), size);
+            });
         }
-        var pageByKey = pages.ToDictionary(page => page.Key);
-        var pageStates = pages.ToDictionary(page => page.Key, page => CreatePageState(page));
-
-        // Chaque nouvel import repart de pages vierges et invalide les anciennes
-        // écritures générées. Un second OBJ remplace donc réellement le précédent.
-        project.LocalRegeneration?.GeneratedMeshPageWrites.Clear();
+        else
+        {
+            normals = BuildNormals(terrainPositions, terrainTriangles);
+            if (options.WorldMachine is { } attributes)
+            {
+                var sampler = new WorldMachineSampler(attributes);
+                for (int i = 0; i < terrainPositions.Length; i++)
+                    if (sampler.Sample(terrainPositions[i].X / 32, terrainPositions[i].Z / 32, out _, out var n, out _))
+                        normals[i] = n;
+            }
+        }
+        var pageStates = pages.ToDictionary(page => page.Key, CreatePageState);
         var minPageX = pages.Min(p => p.Key.X); var maxPageX = pages.Max(p => p.Key.X);
         var minPageY = pages.Min(p => p.Key.Y); var maxPageY = pages.Max(p => p.Key.Y);
-        foreach (var triangle in terrainTriangles)
+        for (int face = 0; face < terrainTriangles.Count; face++)
         {
+            var triangle = terrainTriangles[face];
             var centroid = (terrainPositions[triangle.A] + terrainPositions[triangle.B] + terrainPositions[triangle.C]) / 3f;
             var key = new TerrainPageKey(options.Lod,
                 Math.Clamp((int)Math.Floor(centroid.X / pageSize), minPageX, maxPageX),
                 Math.Clamp((int)Math.Floor(centroid.Z / pageSize), minPageY, maxPageY));
-            if (!pageByKey.TryGetValue(key, out var page))
-                page = pages.MinBy(candidate => Math.Abs(candidate.Key.X * pageSize + pageSize * .5 - centroid.X) + Math.Abs(candidate.Key.Y * pageSize + pageSize * .5 - centroid.Z))!;
-            var state = pageStates[page.Key];
-            var clusterIndex = ResolveClusterIndex(page, centroid, pageSize);
-            var bucket = state.Buckets[clusterIndex];
-            AddTriangle(bucket, triangle, terrainPositions, normals, page, clusterIndex, pageSize);
+            if (!pageStates.TryGetValue(key, out var state))
+            {
+                var nearest = pages.MinBy(candidate => Math.Abs(candidate.Key.X * pageSize + pageSize * .5 - centroid.X)
+                    + Math.Abs(candidate.Key.Y * pageSize + pageSize * .5 - centroid.Z))!;
+                state = pageStates[nearest.Key];
+            }
+            var bucket = state.Buckets[ResolveClusterIndex(state.Page, centroid, pageSize)];
+            (bucket.FaceIndices ??= new List<int>()).Add(face);
         }
 
+        // Every cluster owns its vertices and skirts. Each face list retains source order.
+        void BuildPage(PageState state)
+        {
+            var page = state.Page;
+            double stepX = pageSize / (double)page.DeclaredWidth, stepZ = pageSize / (double)page.DeclaredHeight;
+            for (int c = 0; c < state.Buckets.Length; c++)
+            {
+                var bucket = state.Buckets[c];
+                if (bucket.FaceIndices is not { } faces) continue;
+                BuildClusterSurface(bucket.Cluster, faces, terrainTriangles, terrainPositions, normals, page, c, pageSize);
+                double left = page.Key.X * pageSize + (c % page.DeclaredWidth) * stepX;
+                double top = page.Key.Y * pageSize + (c / page.DeclaredWidth) * stepZ;
+                ImportedTerrainSkirts.Add(bucket.Cluster, options.Lod, (int)Math.Round(left), (int)Math.Round(top),
+                    (int)Math.Round(left + stepX), (int)Math.Round(top + stepZ));
+                bucket.FaceIndices = null;
+            }
+        }
+
+        if (pageStates.Count > 1 && terrainTriangles.Count >= 32768)
+        {
+            try
+            {
+                Parallel.ForEach(pageStates.Values, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(8, Environment.ProcessorCount) }, BuildPage);
+            }
+            catch (AggregateException e) when (e.Flatten().InnerExceptions.All(error => error is InvalidDataException))
+            {
+                throw new InvalidDataException(e.Flatten().InnerExceptions[0].Message, e);
+            }
+        }
+        else
+        {
+            foreach (var state in pageStates.Values) BuildPage(state);
+        }
+
+        // Publish complete pages in the same order as the serial importer.
+        project.LocalRegeneration?.GeneratedMeshPageWrites.Clear();
         var importedVertices = 0;
         var importedTriangles = 0;
         var pagesChanged = 0;
         foreach (var page in pages)
         {
             var state = pageStates[page.Key];
-            for (var c=0; c<state.Buckets.Length; c++)
-            {
-                var stepX=pageSize/(double)page.DeclaredWidth;
-                var stepZ=pageSize/(double)page.DeclaredHeight;
-                var left=page.Key.X*pageSize+(c%page.DeclaredWidth)*stepX;
-                var top=page.Key.Y*pageSize+(c/page.DeclaredWidth)*stepZ;
-                ImportedTerrainSkirts.Add(state.Buckets[c].Cluster, options.Lod,
-                    (int)Math.Round(left),(int)Math.Round(top),(int)Math.Round(left+stepX),(int)Math.Round(top+stepZ));
-            }
             var pageTriangles = state.Buckets.Sum(bucket => bucket.Cluster.Indices.Count / 3);
             if (pageTriangles > 0) pagesChanged++;
             page.Clusters = state.Buckets.Select(bucket => bucket.Cluster).ToList();
@@ -196,18 +262,42 @@ public static class ObjTerrainImporter
 
         project.IsModified = true;
         project.ModifiedSections.Add("TerrainMeshObjImport");
-        return new ObjTerrainImportResult(parsed.Vertices.Count, parsed.Triangles.Count, importedVertices, importedTriangles,
+        return new ObjTerrainImportResult(vertices.Count, triangleCount, importedVertices, importedTriangles,
             pagesChanged, heightField.IgnoredVerticalTriangles, selectedTriangles.Count,
             usedNames.Length == 0 ? Anno1800IslandTool.Core.Localization.TextCatalog.T("surface OBJ") : string.Join(", ", usedNames),
             string.Join(", ", ignoredNames), minHeight, maxHeight,
-            terrainPositions.Min(v => v.X), terrainPositions.Min(v => v.Z), terrainPositions.Max(v => v.X), terrainPositions.Max(v => v.Z)) { ConvertedWorldMachineAxes = parsed.WorldMachineZUp };
+            terrainPositions.Min(v => v.X), terrainPositions.Min(v => v.Z), terrainPositions.Max(v => v.X), terrainPositions.Max(v => v.Z)) { ConvertedWorldMachineAxes = convertedAxes };
+    }
+
+    private static (Vector3 Min, Vector3 Max) MeasureSurface(List<Vector3> vertices,
+        List<(int A, int B, int C)> triangles, bool preserveSourceMesh)
+    {
+        var visited = new bool[vertices.Count];
+        int count = 0;
+        Vector3 minimum = new(float.PositiveInfinity), maximum = new(float.NegativeInfinity);
+        void Include(int index)
+        {
+            if (visited[index]) return;
+            visited[index] = true;
+            count++;
+            minimum = Vector3.Min(minimum, vertices[index]);
+            maximum = Vector3.Max(maximum, vertices[index]);
+        }
+        foreach (var (a, b, c) in triangles)
+        {
+            if (!preserveSourceMesh && !(Math.Abs(ProjectedCross(vertices[a], vertices[b], vertices[c])) > 0.000001f)) continue;
+            Include(a);
+            Include(b);
+            Include(c);
+        }
+        if (count < 3)
+            throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("L'OBJ ne contient aucune surface projetable comme terrain."));
+        return (minimum, maximum);
     }
 
     private static (float SourceLow, float SourceHigh, float MinimumHeight, float MaximumHeight) ResolveAutomaticHeightRange(
-        IReadOnlyList<Vector3> surface, double fitScale, double fittedHorizontalSpan, float? sourceSeaLevel)
+        float low, float high, double fitScale, float? sourceSeaLevel)
     {
-        var low = surface.Min(point => point.Y);
-        var high = surface.Max(point => point.Y);
         var sea = sourceSeaLevel ?? 0f;
         var scale = fitScale / 32d;
         // Scale around sea level, never clip peaks or move the coastline by percentiles.
@@ -616,7 +706,7 @@ public static class ObjTerrainImporter
         }
         page.DeclaredWidth = width;
         page.DeclaredHeight = height;
-        return new PageState(buckets);
+        return new PageState(page, buckets);
     }
 
     private static int ResolveClusterIndex(MeshPage page, Vector3 center, int pageSize)
@@ -628,39 +718,47 @@ public static class ObjTerrainImporter
         return Math.Clamp((int)(localZ * height) * width + (int)(localX * width), 0, Math.Max(0, width * height - 1));
     }
 
-    private static void AddTriangle(ClusterBucket bucket, (int A, int B, int C) triangle, Vector3[] positions, Vector3[] normals, MeshPage page, int clusterIndex, int pageSize)
+    private static void BuildClusterSurface(MeshCluster cluster, List<int> faces,
+        IReadOnlyList<(int A, int B, int C)> triangles, Vector3[] positions, Vector3[] normals,
+        MeshPage page, int clusterIndex, int pageSize)
     {
-        foreach (var sourceIndex in new[] { triangle.A, triangle.B, triangle.C })
+        int col = clusterIndex % page.DeclaredWidth, row = clusterIndex / page.DeclaredWidth;
+        double minX = page.Key.X * pageSize + col * pageSize / (double)page.DeclaredWidth;
+        double minZ = page.Key.Y * pageSize + row * pageSize / (double)page.DeclaredHeight;
+        double width = pageSize / (double)page.DeclaredWidth, height = pageSize / (double)page.DeclaredHeight;
+        var indexBySource = new Dictionary<int, int>();
+        var raw = new int[8];
+        foreach (int face in faces)
         {
-            if (bucket.IndexBySource.TryGetValue(sourceIndex, out var existing))
+            var (a, b, c) = triangles[face];
+            AddVertex(a);
+            AddVertex(b);
+            AddVertex(c);
+        }
+
+        void AddVertex(int sourceIndex)
+        {
+            if (!indexBySource.TryGetValue(sourceIndex, out int local))
             {
-                bucket.Cluster.Indices.Add(existing);
-                continue;
+                local = cluster.Vertices.Count;
+                if (local >= ushort.MaxValue)
+                    throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Un cluster OBJ dépasse 65 535 sommets. Simplifiez le maillage avant l'import."));
+                var p = positions[sourceIndex];
+                raw[0] = (int)MathF.Round(p.X);
+                raw[1] = MeshVertex.EncodeWorldHeight(p.Y);
+                raw[2] = (int)MathF.Round(p.Z);
+                TerrainVertexAttributeCodec.InitializeSurface(raw);
+                TerrainVertexAttributeCodec.EncodeTexCoord(raw, (float)((p.X - minX) / width), (float)((p.Z - minZ) / height));
+                var n = normals[sourceIndex];
+                TerrainVertexAttributeCodec.EncodeNormalAndTangentPreserveUv(raw, new Float3(n.X, n.Y, n.Z), new Float3(-1, 0, 0));
+                cluster.Vertices.Add(new MeshVertex { RawValues = raw });
+                indexBySource.Add(sourceIndex, local);
             }
-            if (bucket.Cluster.Vertices.Count >= ushort.MaxValue)
-                throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Un cluster OBJ dépasse 65 535 sommets. Simplifiez le maillage avant l'import."));
-            var p = positions[sourceIndex];
-            var vertex = new MeshVertex { Raw0 = (int)MathF.Round(p.X), Raw1 = MeshVertex.EncodeWorldHeight(p.Y), Raw2 = (int)MathF.Round(p.Z) };
-            var col = clusterIndex % Math.Max(1, page.DeclaredWidth);
-            var row = clusterIndex / Math.Max(1, page.DeclaredWidth);
-            var clusterMinX = page.Key.X * pageSize + col * pageSize / (double)Math.Max(1, page.DeclaredWidth);
-            var clusterMinZ = page.Key.Y * pageSize + row * pageSize / (double)Math.Max(1, page.DeclaredHeight);
-            var clusterWidth = pageSize / (double)Math.Max(1, page.DeclaredWidth);
-            var clusterHeight = pageSize / (double)Math.Max(1, page.DeclaredHeight);
-            var raw = vertex.RawValues;
-            TerrainVertexAttributeCodec.InitializeSurface(raw);
-            TerrainVertexAttributeCodec.EncodeTexCoord(raw, (float)((p.X - clusterMinX) / clusterWidth), (float)((p.Z - clusterMinZ) / clusterHeight));
-            vertex.RawValues = raw;
-            var n = normals[sourceIndex];
-            TerrainVertexAttributeCodec.EncodeNormalAndTangentPreserveUv(vertex, new Float3(n.X, n.Y, n.Z), new Float3(-1, 0, 0));
-            var local = bucket.Cluster.Vertices.Count;
-            bucket.IndexBySource[sourceIndex] = local;
-            bucket.Cluster.Vertices.Add(vertex);
-            bucket.Cluster.Indices.Add(local);
+            cluster.Indices.Add(local);
         }
     }
 
-    private sealed record PageState(ClusterBucket[] Buckets);
+    private sealed record PageState(MeshPage Page, ClusterBucket[] Buckets);
     private sealed record HeightFieldMesh(Vector3[] Positions, List<(int A, int B, int C)> Triangles, int IgnoredVerticalTriangles);
     private sealed record ParsedObj(List<Vector3> Vertices, List<ObjSourceTriangle> Triangles, bool WorldMachineZUp, float? SourceSeaLevel);
     private sealed record ObjSourceTriangle(int A, int B, int C, string ObjectName);
@@ -668,6 +766,6 @@ public static class ObjTerrainImporter
     {
         public ClusterBucket(MeshCluster cluster) => Cluster = cluster;
         public MeshCluster Cluster { get; }
-        public Dictionary<int, int> IndexBySource { get; } = new();
+        public List<int>? FaceIndices { get; set; }
     }
 }

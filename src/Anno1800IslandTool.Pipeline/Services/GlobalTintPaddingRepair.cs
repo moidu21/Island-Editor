@@ -7,6 +7,8 @@ namespace Anno1800IslandTool.Pipeline.Services;
 /// <summary>Zero BC1 blocks are not neutral in the terrain's YCC colour space.</summary>
 public static class GlobalTintPaddingRepair
 {
+    internal const string NeutralBlock = "-31728 31727 0 0";
+
     public static bool Apply(XDocument doc)
     {
         var terrain = doc.Root?.Element("Terrain");
@@ -18,6 +20,7 @@ public static class GlobalTintPaddingRepair
             if (map == null || !int.TryParse(grid!.Element("width")?.Value, out int w)
                 || !int.TryParse(grid.Element("height")?.Value, out int h) || w <= 0 || h <= 0) continue;
             string input = map.Value;
+            if (Anno1800IslandTool.Core.Common.IntegerGridText.IsRepeated(input, NeutralBlock, checked(w * h))) continue;
             int cursor = 0, count = 0, blockStart = 0, copied = 0;
             bool zero = true;
             StringBuilder? output = null;
@@ -37,7 +40,7 @@ public static class GlobalTintPaddingRepair
                     output ??= new StringBuilder(input.Length);
                     output.Append(input, copied, blockStart-copied);
                     // Native moderate neutral BC1 block: endpoint0=0x8410, selector0.
-                    output.Append("-31728 31727 0 0");
+                    output.Append(NeutralBlock);
                     copied = cursor;
                 }
             }

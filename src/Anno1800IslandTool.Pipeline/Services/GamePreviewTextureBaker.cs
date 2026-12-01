@@ -4,11 +4,30 @@ namespace Anno1800IslandTool.Pipeline.Services;
 
 public sealed record PreviewTexture(int Width, int Height, byte[] Rgba, float Repetition);
 public sealed record PreviewLayer(int Id, float AlphaSharpness);
+public sealed record PreviewSurface(byte[] DiffuseBgra, byte[] NormalRgba, byte[] SpecularRgba);
 public static class GamePreviewTextureBaker
 {
     // Immutable snapshot supplied by the UI; no project state is changed by this renderer.
     public static byte[] Bake(TerrainMaterialMap map, IReadOnlyDictionary<int, PreviewTexture> textures,
         int size, float worldWidth, float worldHeight, CancellationToken cancellation, IReadOnlyList<PreviewLayer>? layers = null)
+        => BakeCore(map, textures, size, worldWidth, worldHeight, cancellation, layers, null, null, null, null);
+
+    public static PreviewSurface BakeSurface(TerrainMaterialMap map, IReadOnlyDictionary<int, PreviewTexture> diffuse,
+        IReadOnlyDictionary<int, PreviewTexture> normals, IReadOnlyDictionary<int, PreviewTexture> specular,
+        int size, float worldWidth, float worldHeight, CancellationToken cancellation, IReadOnlyList<PreviewLayer> layers)
+    {
+        if (size is < 64 or > 4096) throw new ArgumentOutOfRangeException(nameof(size));
+        var normalPixels = new byte[checked(size * size * 4)];
+        var specularPixels = new byte[normalPixels.Length];
+        var pixels = BakeCore(map, diffuse, size, worldWidth, worldHeight, cancellation, layers,
+            normals, specular, normalPixels, specularPixels);
+        return new(pixels, normalPixels, specularPixels);
+    }
+
+    private static byte[] BakeCore(TerrainMaterialMap map, IReadOnlyDictionary<int, PreviewTexture> textures,
+        int size, float worldWidth, float worldHeight, CancellationToken cancellation, IReadOnlyList<PreviewLayer>? layers,
+        IReadOnlyDictionary<int, PreviewTexture>? normals, IReadOnlyDictionary<int, PreviewTexture>? specular,
+        byte[]? normalPixels, byte[]? specularPixels)
     {
         if (size is < 64 or > 4096 || map.Width <= 0 || map.Height <= 0 || map.MaterialIdBlockSize <= 0
             || map.PackedMaterialIds.Length != map.ExpectedPackedMaterialIdCount
@@ -34,6 +53,8 @@ public static class GamePreviewTextureBaker
                 float fx = cx - x0, fy = cy - y0;
                 var color = layers is not null ? Vector3.Zero : Cell(x0,y0,u,v)*(1-fx)*(1-fy) + Cell(x1,y0,u,v)*fx*(1-fy)
                     + Cell(x0,y1,u,v)*(1-fx)*fy + Cell(x1,y1,u,v)*fx*fy;
+                var surfaceNormal = Vector3.UnitZ;
+                var surfaceSpecular = new Vector3(.015f);
                 if (layers is not null)
                 {
                     Array.Clear(coverage!);
@@ -50,6 +71,26 @@ public static class GamePreviewTextureBaker
                         float a=BlendSplat(sample.W/255,coverage[layer.Id],layer.AlphaSharpness);
                         var rgb=new Vector3(MathF.Pow(sample.X/255,2.2f),MathF.Pow(sample.Y/255,2.2f),MathF.Pow(sample.Z/255,2.2f));
                         linear=Vector3.Lerp(linear,rgb,a);
+                        if (normalPixels is not null)
+                        {
+                            var n = Vector3.UnitZ;
+                            if (normals!.TryGetValue(layer.Id, out var normalTexture))
+                            {
+                                var ns = SampleRgba(normalTexture,u*worldWidth,v*worldHeight);
+                                // Game terrain normals are RGB tangent-space data, never sRGB colour.
+                                // Ground V is flipped during sampling; flip Y into the atlas UV basis.
+                                n = SafeNormal(new Vector3(ns.X/127.5f-1, -(ns.Y/127.5f-1), ns.Z/127.5f-1));
+                            }
+                            surfaceNormal = Vector3.Lerp(surfaceNormal,n,a);
+                            var reflectance = new Vector3(.015f);
+                            if (specular!.TryGetValue(layer.Id,out var specularTexture))
+                            {
+                                var sp = SampleRgba(specularTexture,u*worldWidth,v*worldHeight);
+                                // Conservative preview reflectance; do not brighten dry coasts globally.
+                                reflectance = new Vector3(sp.X,sp.Y,sp.Z)/255f*.08f;
+                            }
+                            surfaceSpecular = Vector3.Lerp(surfaceSpecular,reflectance,a);
+                        }
                     }
                     color=new Vector3(MathF.Pow(linear.X,1/2.2f),MathF.Pow(linear.Y,1/2.2f),MathF.Pow(linear.Z,1/2.2f))*255;
                 }
@@ -58,6 +99,18 @@ public static class GamePreviewTextureBaker
                 output[dst+1] = (byte)Math.Clamp((int)MathF.Round(color.Y),0,255);
                 output[dst+2] = (byte)Math.Clamp((int)MathF.Round(color.X),0,255);
                 output[dst+3] = 255;
+                if (normalPixels is not null)
+                {
+                    var n = SafeNormal(surfaceNormal);
+                    normalPixels[dst] = Pack(n.X*.5f+.5f);
+                    normalPixels[dst+1] = Pack(n.Y*.5f+.5f);
+                    normalPixels[dst+2] = Pack(n.Z*.5f+.5f);
+                    normalPixels[dst+3] = 255;
+                    specularPixels![dst] = Pack(surfaceSpecular.X);
+                    specularPixels[dst+1] = Pack(surfaceSpecular.Y);
+                    specularPixels[dst+2] = Pack(surfaceSpecular.Z);
+                    specularPixels[dst+3] = 255;
+                }
             }
         });
         return output;
@@ -84,6 +137,8 @@ public static class GamePreviewTextureBaker
             return weight>0 ? sum/weight : new Vector3(128);
         }
     }
+    private static byte Pack(float value) => (byte)Math.Clamp((int)MathF.Round(value*255),0,255);
+    private static Vector3 SafeNormal(Vector3 n) => n.LengthSquared()>1e-8f ? Vector3.Normalize(n) : Vector3.UnitZ;
     public static float BlendSplat(float diffuseAlpha,float coverage,float sharpness)
         => Math.Clamp(Math.Max(0,sharpness)*(Math.Clamp(diffuseAlpha,0,1)-1)+(Math.Max(0,sharpness)+1)*coverage,0,1);
     private static Vector3 Sample(PreviewTexture t,float x,float y)

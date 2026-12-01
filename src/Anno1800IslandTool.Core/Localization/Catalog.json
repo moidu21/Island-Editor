@@ -1,4 +1,112 @@
 {
+  "L’emplacement du continent est incompatible avec cette carte du Passage.": [
+    "The mainland’s position is incompatible with this Passage map.",
+    "Die Lage des Festlands ist mit dieser Karte der Passage nicht kompatibel."
+  ],
+  "La bordure à déplacer contient des données de terrain.": [
+    "The border to be shifted contains terrain data.",
+    "Der zu verschiebende Rand enthält Geländedaten."
+  ],
+  "L’emplacement Large du Passage est incompatible avec cette carte.": [
+    "The Passage’s Large island slot is incompatible with this map.",
+    "Der Platz für große Inseln in der Passage ist mit dieser Karte nicht kompatibel."
+  ],
+  "Aucun espace navigable pour une grande île dans le Passage.": [
+    "There is no room for a large island with navigable waters in The Passage.",
+    "In der Passage ist kein Platz für eine große Insel mit schiffbarem Gewässer."
+  ],
+  "Les dimensions du monde et de la carte du Passage diffèrent.": [
+    "The Passage’s world and map dimensions do not match.",
+    "Die Welt- und Kartengrößen der Passage stimmen nicht überein."
+  ],
+  "Le terrain dépasse l’emprise réservée aux grandes îles du Passage.": [
+    "The terrain exceeds the space reserved for large islands in The Passage.",
+    "Das Gelände ist größer als der für große Inseln in der Passage reservierte Platz."
+  ],
+  "Choisissez le dossier du jeu pour ajouter une grande île au Passage.": [
+    "Select the game folder to add a large island to The Passage.",
+    "Wähle den Spielordner aus, um der Passage eine große Insel hinzuzufügen."
+  ],
+  "Préparation de l’emplacement Large dans le Passage…": [
+    "Preparing the Large island slot in The Passage…",
+    "Platz für große Inseln in der Passage wird vorbereitet…"
+  ],
+  "Le Passage utilise une carte carrée avec le continent en haut à gauche. Un emplacement tire une grande île arctique parmi les mods actifs.": [
+    "The Passage uses a square map with the mainland in the upper left. One slot draws a large Arctic island from active mods.",
+    "Die Passage verwendet eine quadratische Karte mit dem Festland oben links. Ein Platz wird mit einer großen arktischen Insel aus den aktiven Mods besetzt."
+  ],
+  "Boue": [
+    "Mud",
+    "Schlamm"
+  ],
+  "Montagne": [
+    "Mountain",
+    "Berg"
+  ],
+  "Hauteurs détaillées (CTT)": [
+    "Detailed heights (CTT)",
+    "Detailhöhen (CTT)"
+  ],
+  "Écrire les hauteurs détaillées (CTT)": [
+    "Write detailed heights (CTT)",
+    "Detailhöhen schreiben (CTT)"
+  ],
+  "Chaque bloc de la carte partage six identifiants. Les blocs voisins peuvent utiliser d’autres textures.": [
+    "Each map block shares six IDs. Neighbouring blocks can use other textures.",
+    "Jeder Kartenblock teilt sich sechs IDs. Nachbarblöcke können andere Texturen verwenden."
+  ],
+  "Textures de sol": [
+    "Ground textures",
+    "Bodentexturen"
+  ],
+  "Sol texturé (0)": [
+    "Textured ground (0)",
+    "Bodentextur (0)"
+  ],
+  "Objet de terrain (1)": [
+    "Terrain object (1)",
+    "Geländeobjekt (1)"
+  ],
+  "Configuration du sol": [
+    "Ground configuration",
+    "Bodenkonfiguration"
+  ],
+  "Configuration du sol (FileName)": [
+    "Ground configuration (FileName)",
+    "Bodenkonfiguration (FileName)"
+  ],
+  "Catégorie de sol (GroundType)": [
+    "Ground category (GroundType)",
+    "Bodenkategorie (GroundType)"
+  ],
+  "Modèle d’objet (ObjectFileName)": [
+    "Object model (ObjectFileName)",
+    "Objektmodell (ObjectFileName)"
+  ],
+  "Période de texture (Repetition), en unités du jeu": [
+    "Texture period (Repetition), in game units",
+    "Texturperiode (Repetition) in Spieleinheiten"
+  ],
+  "Netteté de transition (AlphaSharpness)": [
+    "Blend sharpness (AlphaSharpness)",
+    "Übergangsschärfe (AlphaSharpness)"
+  ],
+  "{0} · {1} textures de sol sur {2} entrées": [
+    "{0} · {1} ground textures across {2} entries",
+    "{0} · {1} Bodentexturen in {2} Einträgen"
+  ],
+  "MaterialSet : {0} · {1} textures de sol sur {2} entrées": [
+    "Material set: {0} · {1} ground textures across {2} entries",
+    "Materialset: {0} · {1} Bodentexturen in {2} Einträgen"
+  ],
+  "{0} {1} textures de sol disponibles et {2} autres entrées. {3}": [
+    "{0} {1} ground textures available and {2} other entries. {3}",
+    "{0} {1} Bodentexturen verfügbar und {2} weitere Einträge. {3}"
+  ],
+  "Pages de hauteurs détaillées (CTT) écrites · {0}{1}": [
+    "Detailed height pages (CTT) written · {0}{1}",
+    "Geschriebene Detailhöhenseiten (CTT) · {0}{1}"
+  ],
   "Anno1800IslandTool v45.1 localisation": [
     "Anno1800IslandTool v45.1 localization",
     "Anno1800IslandTool v45.1 Lokalisierung"
@@ -109,7 +217,8 @@
   ],
   "Raw &lt;None&gt; XML": [
     "Raw &lt;None&gt; XML",
-    "Rohes &lt;None&gt;-XML"
+    "Rohes &lt;None&gt;-XML",
+    "XML brut de &lt;None&gt;"
   ],
   "GroundObjects / végétation": [
     "GroundObjects / vegetation",
@@ -129,11 +238,13 @@
   ],
   "Page path": [
     "Page path",
-    "Seitenpfad"
+    "Seitenpfad",
+    "Chemin de la page"
   ],
   "GameData objects": [
     "GameData objects",
-    "GameData-Objekte"
+    "GameData-Objekte",
+    "Objets GameData"
   ],
   "Aucun projet chargé.": [
     "No project loaded.",
@@ -149,11 +260,13 @@
   ],
   "PlayableArea L/T/R/B": [
     "PlayableArea L/T/R/B",
-    "PlayableArea L/O/R/U"
+    "PlayableArea L/O/R/U",
+    "PlayableArea G/H/D/B"
   ],
   "Area ID": [
     "Area ID",
-    "Area-ID"
+    "Area-ID",
+    "Identifiant de zone"
   ],
   "Édition": [
     "Editing",
@@ -169,7 +282,8 @@
   ],
   "ActiveMapRect L / T / R / B": [
     "ActiveMapRect L / T / R / B",
-    "ActiveMapRect L / O / R / U"
+    "ActiveMapRect L / O / R / U",
+    "ActiveMapRect G / H / D / B"
   ],
   "Laisse vide pour utiliser terra_01.xml": [
     "Leave empty to use terra_01.xml",
@@ -193,7 +307,8 @@
   ],
   "Preview": [
     "Preview",
-    "Vorschau"
+    "Vorschau",
+    "Aperçu"
   ],
   "Rafraîchir vue": [
     "Refresh view",
@@ -253,7 +368,8 @@
   ],
   "Coarse HeightMap": [
     "Coarse HeightMap",
-    "Grobe HeightMap"
+    "Grobe HeightMap",
+    "Carte des hauteurs à basse résolution"
   ],
   "Image / overlay d'édition": [
     "Image / editing overlay",
@@ -781,7 +897,8 @@
   ],
   "Material ID": [
     "Material ID",
-    "Material-ID"
+    "Material-ID",
+    "Identifiant du matériau"
   ],
   "Cellule prête : fais un pickup ou saisis les slots.": [
     "Cell ready: use pickup or enter slots.",
@@ -1153,7 +1270,8 @@
   ],
   "PlayableArea L / T / R / B": [
     "PlayableArea L / T / R / B",
-    "PlayableArea L / O / R / U"
+    "PlayableArea L / O / R / U",
+    "PlayableArea G / H / D / B"
   ],
   "Infos": [
     "Info",
@@ -1993,7 +2111,8 @@
   ],
   "Raw <None> XML": [
     "Raw <None> XML",
-    "Rohes <None>-XML"
+    "Rohes <None>-XML",
+    "XML brut de <None>"
   ],
   "RD3D : hors heightmap": [
     "RD3D: outside heightmap",
@@ -3795,10 +3914,10 @@
     "Import: source surface preserved across all LODs.",
     "Import: Quelloberfläche über alle LODs erhalten."
   ],
-  "Nettoyage des anciens mat�riaux sous-marins apr�s import": [
+  "Nettoyage des anciens matériaux sous-marins après import": [
     "Cleaning old underwater materials after import",
     "Alte Unterwassermaterialien nach dem Import bereinigen",
-    "Nettoyage des anciens mat�riaux sous-marins après import"
+    "Nettoyage des anciens matériaux sous-marins après import"
   ],
   "Maillage chargé : {0} sommets et {1} triangles source ; ": [
     "Mesh loaded: {0} source vertices and {1} source triangles; ",
@@ -5588,7 +5707,7 @@
     "The glTF contains no terrain triangles.",
     "Die glTF-Datei enthält keine Terrain-Dreiecke."
   ],
-  "Trop de sommets dans un cluster apr�s raccordement.": [
+  "Trop de sommets dans un cluster après raccordement.": [
     "Too many vertices in a cluster after stitching.",
     "Zu viele Vertices in einem Cluster nach dem Verbinden.",
     "Trop de sommets dans un cluster après raccordement."
@@ -7305,7 +7424,7 @@
     "Invalid irrigation block: expected 1024 bytes.",
     "Ungültiger Bewässerungsblock: 1024 Bytes erwartet."
   ],
-  "Masque align� invalide avant redimensionnement.": [
+  "Masque aligné invalide avant redimensionnement.": [
     "Invalid aligned mask before resizing.",
     "Ungültige ausgerichtete Maske vor der Größenänderung.",
     "Masque aligné invalide avant redimensionnement."
@@ -9023,7 +9142,8 @@
   ],
   "Import replaces the open island’s terrain, objects and zones completely. The name also identifies the material files.": [
     "Import replaces the open island’s terrain, objects and zones completely. The name also identifies the material files.",
-    "Der Import ersetzt Gelände, Objekte und Bereiche der geöffneten Insel vollständig. Der Name kennzeichnet auch die Materialdateien."
+    "Der Import ersetzt Gelände, Objekte und Bereiche der geöffneten Insel vollständig. Der Name kennzeichnet auch die Materialdateien.",
+    "L’import remplace le terrain, les objets et les zones de l’île ouverte. Le nom identifie aussi les fichiers des matériaux."
   ],
   "Glace : plaques, icebergs et rochers. La hauteur suit le terrain sous le pointeur ; ajustez le décalage pour la surface de l’eau. Validez le terrain pour enregistrer.": [
     "Ice: floes, icebergs and rocks. Height follows the terrain under the pointer; adjust the offset to reach the water surface. Validate terrain to save.",
@@ -9441,7 +9561,8 @@
   ],
   "One terrain PBR material is required": [
     "One terrain PBR material is required",
-    "Genau ein PBR-Geländematerial ist erforderlich"
+    "Genau ein PBR-Geländematerial ist erforderlich",
+    "Un seul matériau PBR de terrain est requis"
   ],
   "Static terrain required": [
     "Static terrain required",
@@ -9647,5 +9768,2557 @@
   "Nom interne : 1–64 lettres, chiffres, espaces, tirets ou _, sans nom réservé Windows.": [
     "Internal name: 1–64 letters, digits, spaces, hyphens or _, excluding reserved Windows names.",
     "Interner Name: 1–64 Buchstaben, Ziffern, Leerzeichen, Bindestriche oder _, keine reservierten Windows-Namen."
+  ],
+  "Sélection aléatoire de l’île": [
+    "Random island selection",
+    "Zufällige Inselauswahl"
+  ],
+  "Ajouter l’île aux pools aléatoires": [
+    "Add the island to random pools",
+    "Insel zu den Zufallspools hinzufügen"
+  ],
+  "Région de destination": [
+    "Destination region",
+    "Zielregion"
+  ],
+  "GUID de votre plage réservée (unique pour cette île)": [
+    "GUID from your reserved range (unique to this island)",
+    "GUID aus Ihrem reservierten Bereich (eindeutig für diese Insel)"
+  ],
+  "Taille : {0}. L’île sera candidate aux emplacements compatibles ; son apparition dépend de la seed et de la carte. Les îles de départ et de scénario ne sont pas remplacées.": [
+    "Size: {0}. The island is eligible for compatible slots; selection depends on the seed and map. Starting and story islands are not replaced.",
+    "Größe: {0}. Die Insel kommt für passende Plätze infrage; die Auswahl hängt von Seed und Karte ab. Start- und Storyinseln werden nicht ersetzt."
+  ],
+  "En Arctique, seuls les emplacements normaux portant le libellé small sont ciblés. Au-delà de 384, utilisez une carte personnalisée et désactivez cette option.": [
+    "In the Arctic, only normal slots labelled small are targeted. Above 384, use a custom map and disable this option.",
+    "In der Arktis werden nur normale Plätze mit der Kennzeichnung small berücksichtigt. Über 384 verwenden Sie eine eigene Karte und deaktivieren diese Option."
+  ],
+  "Le GUID et la région seront conservés dans le projet. Utilisez un GUID différent pour chaque nouvelle île. Une plage réservée ne peut pas être vérifiée automatiquement.": [
+    "The GUID and region are saved with the project. Use a different GUID for each new island. Reserved ranges cannot be verified automatically.",
+    "GUID und Region werden im Projekt gespeichert. Verwenden Sie für jede neue Insel eine andere GUID. Reservierte Bereiche können nicht automatisch geprüft werden."
+  ],
+  "Saisissez un GUID numérique positif de votre plage réservée.": [
+    "Enter a positive numeric GUID from your reserved range.",
+    "Geben Sie eine positive numerische GUID aus Ihrem reservierten Bereich ein."
+  ],
+  "Sélectionnez la région de destination.": [
+    "Select the destination region.",
+    "Wählen Sie die Zielregion."
+  ],
+  "La taille de cette île ne correspond pas aux pools standards (maximum 384). Désactivez le tirage aléatoire et utilisez une carte adaptée.": [
+    "This island size does not fit standard pools (maximum 384). Disable random selection and use a suitable map.",
+    "Diese Inselgröße passt nicht in die Standardpools (maximal 384). Deaktivieren Sie die Zufallsauswahl und verwenden Sie eine passende Karte."
+  ],
+  "Au-delà de 384, un seul emplacement étendu (maximum 768) est réservé par carte. Les îles fixes, les coins du Cap Trelawney, les îles de départ et de scénario sont conservés. La carte est agrandie si nécessaire. Les cartes adaptées demandent une nouvelle partie et peuvent remplacer des îles ordinaires. Le premier export peut être long.": [
+    "Above 384, only one extended slot (maximum 768) is reserved per map. Fixed islands, Cape Trelawney corner islands, starter and story islands are preserved. The map is expanded if needed. Adapted maps require a new game and may replace ordinary islands. The first export may take a while.",
+    "Über 384 wird pro Karte nur ein erweiterter Platz (maximal 768) reserviert. Feste Inseln, die Eckinseln von Kap Trelawney sowie Start- und Storyinseln bleiben erhalten. Die Karte wird bei Bedarf vergrößert. Angepasste Karten erfordern ein neues Spiel und können normale Inseln ersetzen. Der erste Export kann länger dauern."
+  ],
+  "La zone active de cette île dépasse la limite de 768 ou est invalide.": [
+    "The active area of this island exceeds the limit of 768 or is invalid.",
+    "Der aktive Bereich dieser Insel überschreitet die Grenze von 768 oder ist ungültig."
+  ],
+  "Région détectée automatiquement": [
+    "Automatically detected region",
+    "Automatisch erkannte Region"
+  ],
+  "Région non reconnue": [
+    "Unrecognized region",
+    "Region nicht erkannt"
+  ],
+  "Impossible de déterminer la région de cette île. Vérifiez son biome dans l’éditeur ou désactivez l’ajout aux pools aléatoires.": [
+    "Cannot determine the region of this island. Check its biome in the editor or disable adding it to random pools.",
+    "Die Region dieser Insel konnte nicht ermittelt werden. Prüfe ihr Biom im Editor oder deaktiviere das Hinzufügen zu den Zufallspools."
+  ],
+  "Le nom d’utilisateur est nécessaire pour générer modinfo.json.": [
+    "The user name is required to generate modinfo.json.",
+    "Der Benutzername ist erforderlich, um modinfo.json zu erstellen."
+  ],
+  "SourceMap absent : destination de l’île indéterminée.": [
+    "SourceMap is missing: the island destination cannot be determined.",
+    "SourceMap fehlt: Das Ziel der Insel kann nicht bestimmt werden."
+  ],
+  "SourceMap doit désigner un fichier .a7m dans data/sessions/islands/.": [
+    "SourceMap must point to an .a7m file in data/sessions/islands/.",
+    "SourceMap muss auf eine .a7m-Datei in data/sessions/islands/ verweisen."
+  ],
+  "Référence du materialset absente de RD3D.": [
+    "The materialset reference is missing from RD3D.",
+    "Die Materialset-Referenz fehlt in RD3D."
+  ],
+  "Chemin de ressource invalide : ": [
+    "Invalid resource path: ",
+    "Ungültiger Ressourcenpfad: "
+  ],
+  "Le lien materialset pointe vers un fichier absent : ": [
+    "The materialset link points to a missing file: ",
+    "Der Materialset-Link verweist auf eine fehlende Datei: "
+  ],
+  "Plusieurs materialsets correspondent à ": [
+    "Multiple materialsets match ",
+    "Mehrere Materialsets passen zu "
+  ],
+  "Materialset introuvable : ": [
+    "Materialset not found: ",
+    "Materialset nicht gefunden: "
+  ],
+  "Rivière introuvable.": [
+    "River not found.",
+    "Fluss nicht gefunden."
+  ],
+  "La berge doit être dans les limites de l’île.": [
+    "The river bank must be within the island boundaries.",
+    "Das Flussufer muss innerhalb der Inselgrenzen liegen."
+  ],
+  "Le chemin du jeu est nécessaire pour adapter les cartes.": [
+    "The game path is required to adapt the maps.",
+    "Der Spielpfad ist zum Anpassen der Karten erforderlich."
+  ],
+  "Aucune carte du jeu trouvée pour la région ": [
+    "No game map found for region ",
+    "Keine Spielkarte für diese Region gefunden: "
+  ],
+  "Préparation des cartes régionales : {0}/{1}": [
+    "Preparing regional maps: {0}/{1}",
+    "Regionskarten werden vorbereitet: {0}/{1}"
+  ],
+  "Adaptation de la carte : ": [
+    "Adapting map: ",
+    "Karte wird angepasst: "
+  ],
+  "Lecture des mondes {0} : {1}/{2}": [
+    "Reading {0} worlds: {1}/{2}",
+    "Welten für {0} werden gelesen: {1}/{2}"
+  ],
+  "Monde agrandi non produit : ": [
+    "Expanded world was not generated: ",
+    "Vergrößerte Welt wurde nicht erstellt: "
+  ],
+  "Carte non compilée : ": [
+    "Map was not compiled: ",
+    "Karte wurde nicht kompiliert: "
+  ],
+  "Vérification native de la carte échouée : ": [
+    "Native map verification failed: ",
+    "Prüfung der nativen Karte fehlgeschlagen: "
+  ],
+  "{0}: emplacement {1},{2}, réserve {3}; monde {4} → {5}; {6} île(s) ordinaire(s) retirée(s). Îles fixes et spéciales conservées.": [
+    "{0}: slot {1},{2}, reserved size {3}; world {4} → {5}; {6} ordinary island(s) removed. Fixed and special islands preserved.",
+    "{0}: Platz {1},{2}, reservierte Größe {3}; Welt {4} → {5}; {6} normale Insel(n) entfernt. Feste und besondere Inseln bleiben erhalten."
+  ],
+  "Coordonnées de carte invalides.": [
+    "Invalid map coordinates.",
+    "Ungültige Kartenkoordinaten."
+  ],
+  "Carte rectangulaire non prise en charge pour l’agrandissement.": [
+    "Expanding rectangular maps is not supported.",
+    "Rechteckige Karten können nicht vergrößert werden."
+  ],
+  "Aucun emplacement sûr dans la limite d’agrandissement de 4096. Les îles protégées sont conservées.": [
+    "No safe slot within the expansion limit of 4096. Protected islands are preserved.",
+    "Kein sicherer Platz innerhalb der Vergrößerungsgrenze von 4096. Geschützte Inseln bleiben erhalten."
+  ],
+  "Taille prise en charge : 1 à 768.": [
+    "Supported size: 1 to 768.",
+    "Unterstützte Größe: 1 bis 768."
+  ],
+  "Élément de carte sans données.": [
+    "Map element has no data.",
+    "Kartenelement ohne Daten."
+  ],
+  "Dimensions inconnues pour une île protégée : ": [
+    "Unknown dimensions for a protected island: ",
+    "Unbekannte Abmessungen einer geschützten Insel: "
+  ],
+  "La carte contient déjà l’emplacement étendu. Repartez de la carte du jeu.": [
+    "The map already contains the extended slot. Start again from the original game map.",
+    "Die Karte enthält bereits den erweiterten Platz. Verwenden Sie erneut die ursprüngliche Spielkarte."
+  ],
+  "Aucun emplacement sûr pour cette île dans la carte : les îles fixes, de départ et de scénario sont conservées. Une adaptation manuelle de cette carte est nécessaire.": [
+    "No safe slot for this island on the map: fixed, starter and story islands are preserved. This map requires manual adaptation.",
+    "Kein sicherer Platz für diese Insel auf der Karte: Feste Inseln, Start- und Storyinseln bleiben erhalten. Diese Karte muss manuell angepasst werden."
+  ],
+  "Session native absente.": [
+    "Native session is missing.",
+    "Native Sitzung fehlt."
+  ],
+  "Terrain de session absent.": [
+    "Session terrain is missing.",
+    "Sitzungsgelände fehlt."
+  ],
+  "Taille de session absente.": [
+    "Session size is missing.",
+    "Sitzungsgröße fehlt."
+  ],
+  "Taille de session invalide.": [
+    "Invalid session size.",
+    "Ungültige Sitzungsgröße."
+  ],
+  "Agrandissement de session non pris en charge.": [
+    "Session expansion is not supported.",
+    "Sitzungsvergrößerung wird nicht unterstützt."
+  ],
+  "Fond marin absent.": [
+    "Seabed is missing.",
+    "Meeresboden fehlt."
+  ],
+  "Fond marin incomplet.": [
+    "Seabed is incomplete.",
+    "Meeresboden ist unvollständig."
+  ],
+  "Réglages de session absents.": [
+    "Session settings are missing.",
+    "Sitzungseinstellungen fehlen."
+  ],
+  "Grilles de session absentes.": [
+    "Session grids are missing.",
+    "Sitzungsraster fehlen."
+  ],
+  "Zones d’apparition natives invalides.": [
+    "Invalid native spawn areas.",
+    "Ungültige native Spawngebiete."
+  ],
+  "Indices de zone invalides.": [
+    "Invalid area indices.",
+    "Ungültige Gebietsindizes."
+  ],
+  "Zone hors du monde.": [
+    "Area outside the world.",
+    "Gebiet außerhalb der Welt."
+  ],
+  "Dimensions de grille inattendues : ": [
+    "Unexpected grid dimensions: ",
+    "Unerwartete Rasterabmessungen: "
+  ],
+  "Grille sans données.": [
+    "Grid has no data.",
+    "Raster ohne Daten."
+  ],
+  "Longueur de grille inattendue : ": [
+    "Unexpected grid length: ",
+    "Unerwartete Rasterlänge: "
+  ],
+  "Impossible de déterminer l’emprise du décor non destructible : ": [
+    "Cannot determine the footprint of indestructible scenery: ",
+    "Die Grundfläche der unzerstörbaren Dekoration konnte nicht ermittelt werden: "
+  ],
+  "Validez le terrain avant de placer des décors non destructibles : AreaIDs absent.": [
+    "Validate the terrain before placing indestructible scenery: AreaIDs is missing.",
+    "Bestätigen Sie das Gelände vor dem Platzieren unzerstörbarer Dekorationen: AreaIDs fehlt."
+  ],
+  "AreaIDs : aucune zone non constructible de référence.": [
+    "AreaIDs: no reference non-buildable area.",
+    "AreaIDs: Kein nicht bebaubares Referenzgebiet vorhanden."
+  ],
+  "Les ressources du jeu sont nécessaires pour calculer l’emprise des décors non destructibles.": [
+    "Game resources are required to calculate the footprint of indestructible scenery.",
+    "Spielressourcen sind zum Berechnen der Grundfläche unzerstörbarer Dekorationen erforderlich."
+  ],
+  "Restaurez les emprises des décors avant de redimensionner l’île.": [
+    "Restore scenery footprints before resizing the island.",
+    "Stellen Sie die Dekorationsgrundflächen vor dem Ändern der Inselgröße wieder her."
+  ],
+  "Emprise de décor invalide.": [
+    "Invalid scenery footprint.",
+    "Ungültige Dekorationsgrundfläche."
+  ],
+  "AreaIDs absent : validez le terrain avant d’exporter les décors non destructibles.": [
+    "AreaIDs is missing: validate the terrain before exporting indestructible scenery.",
+    "AreaIDs fehlt: Bestätigen Sie das Gelände vor dem Export unzerstörbarer Dekorationen."
+  ],
+  "Emprise de décor inversée.": [
+    "Scenery footprint is inverted.",
+    "Dekorationsgrundfläche ist umgekehrt."
+  ],
+  "Transformation de décor invalide.": [
+    "Invalid scenery transform.",
+    "Ungültige Dekorationstransformation."
+  ],
+  "L’emprise du décor est trop mince pour bloquer les constructions.": [
+    "The scenery footprint is too thin to block construction.",
+    "Die Dekorationsgrundfläche ist zu schmal, um den Bau zu blockieren."
+  ],
+  "{0} : données compressées incomplètes ({1} valeurs, attendu {2} pour {3}x{4}).": [
+    "{0}: incomplete compressed data ({1} values, expected {2} for {3}x{4}).",
+    "{0}: unvollständige komprimierte Daten ({1} Werte, erwartet: {2} für {3}x{4})."
+  ],
+  "Inclinaison cascade (Alt + molette)": [
+    "Waterfall tilt (Alt + wheel)",
+    "Wasserfallneigung (Alt + Mausrad)"
+  ],
+  "Configurez le dossier du jeu dans la barre latérale.": [
+    "Configure the game folder in the sidebar.",
+    "Wählen Sie den Spielordner in der Seitenleiste."
+  ],
+  "Ressources du jeu": [
+    "Game resources",
+    "Spielressourcen"
+  ],
+  "Sélectionnez Anno 1800 ou son dossier maindata. Le chemin sera mémorisé pour tous les outils. La première préparation des décors, mines et textures peut prendre du temps ; le cache sera réutilisé ensuite.": [
+    "Select Anno 1800 or its maindata folder. All tools will remember this path. Preparing scenery, mines and textures may take time initially; later launches reuse the cache.",
+    "Wählen Sie Anno 1800 oder den Ordner maindata. Alle Werkzeuge verwenden diesen gespeicherten Pfad. Die erste Vorbereitung von Dekorationen, Minen und Texturen kann dauern; danach wird der Cache wiederverwendet."
+  ],
+  "Choisir le dossier du jeu…": [
+    "Choose game folder…",
+    "Spielordner wählen…"
+  ],
+  "Préparer les ressources": [
+    "Prepare resources",
+    "Ressourcen vorbereiten"
+  ],
+  "Préparation des ressources…": [
+    "Preparing resources…",
+    "Ressourcen werden vorbereitet…"
+  ],
+  "Dossier du jeu…": [
+    "Game folder…",
+    "Spielordner…"
+  ],
+  "Utilisateur : ": [
+    "User: ",
+    "Benutzer: "
+  ],
+  "Copie de récupération automatique": [
+    "Automatic recovery copy",
+    "Automatische Wiederherstellungskopie"
+  ],
+  "Copie de récupération en cours": [
+    "Saving recovery copy",
+    "Wiederherstellungskopie wird gespeichert"
+  ],
+  "Rivières": [
+    "Rivers",
+    "Flüsse"
+  ],
+  "Afficher le tracé des rivières existantes": [
+    "Show existing river paths",
+    "Vorhandene Flussverläufe anzeigen"
+  ],
+  "Cliquez près de la rivière sélectionnée : le côté du clic choisit la berge. L’accroche est enregistrée immédiatement.": [
+    "Click near the selected river: the click side chooses the bank. The anchor is saved immediately.",
+    "Neben den gewählten Fluss klicken: Die Klickseite bestimmt das Ufer. Der Anschlusspunkt wird sofort gespeichert."
+  ],
+  "Nouvelle rivière": [
+    "New river",
+    "Neuer Fluss"
+  ],
+  "Rivière": [
+    "River",
+    "Fluss"
+  ],
+  "Accroche enregistrée sur la rivière. Enregistrer ZIP conserve le résultat.": [
+    "River anchor saved. Save ZIP to keep the result.",
+    "Flussanschluss gespeichert. Zum Behalten ZIP speichern."
+  ],
+  "Le rendu n’a pas abouti. Rétablissez la fenêtre puis réactivez l’aperçu jeu.": [
+    "Rendering did not complete. Restore the window and enable the game preview again.",
+    "Das Rendern wurde nicht abgeschlossen. Stellen Sie das Fenster wieder her und aktivieren Sie die Spielvorschau erneut."
+  ],
+  "Inclinaison invalide.": [
+    "Invalid tilt.",
+    "Ungültige Neigung."
+  ],
+  "Nom d’utilisateur": [
+    "User name",
+    "Benutzername"
+  ],
+  "Ce nom identifie vos îles dans le jeu. Il est mémorisé et reste modifiable dans la barre latérale.": [
+    "This name identifies your islands in the game. It is remembered and can be changed in the sidebar.",
+    "Dieser Name kennzeichnet Ihre Inseln im Spiel. Er wird gespeichert und kann in der Seitenleiste geändert werden."
+  ],
+  "1–64 lettres, chiffres, espaces, tirets ou _. Aucun / ni \\.": [
+    "1–64 letters, digits, spaces, hyphens or _. No / or \\.",
+    "1–64 Buchstaben, Ziffern, Leerzeichen, Bindestriche oder _. Kein / oder \\."
+  ],
+  "\nassets.xml (data/config/export/main/asset) déclare une RandomIsland lorsque le tirage aléatoire est activé à l’export compilé. Le GUID réservé, la région, le type Normal et les conditions du modèle de carte déterminent son éligibilité. Pas de garantie d’apparition pour chaque seed. Les fichiers formaptemplate restent destinés au placement manuel. Pour une île de 768 × 768, une session créée ou adaptée propose par défaut un emplacement commun aux mods actifs du même biome. Le choix d’une île fixe s’applique à cet emplacement. Les Medium/Large normales d’Arctique et d’Enbesa reçoivent aussi un emplacement compatible. Les îles fixes et spéciales sont protégées ; la carte est agrandie si nécessaire, sans déplacer ces éléments. L’export est arrêté si aucun espace sûr ne peut être réservé. Le rapport cartes-adaptees.txt liste les modifications. Ne combinez pas des mods qui remplacent différemment les mêmes cartes. Ne remplacez pas les îles de scénario. Ne confondez pas le GUID réservé RandomIsland avec le CHANGEME du fragment de placement manuel.": [
+    "\nassets.xml (data/config/export/main/asset) declares a RandomIsland when random selection is enabled for compiled export. The reserved GUID, region, Normal type and map template determine eligibility. Appearance is not guaranteed for every seed. formaptemplate files are for manual placement. A created or adapted session uses a shared slot for 768 × 768 islands from active mods of the same biome. A fixed island can be chosen for that slot. Normal Medium/Large islands in the Arctic and Enbesa also receive a compatible slot. Fixed and special islands are protected; maps are expanded if needed without moving them. Export stops if no safe slot can be reserved. cartes-adaptees.txt lists changes. Do not combine mods that replace the same maps differently. Do not replace story islands. The reserved RandomIsland GUID is distinct from CHANGEME in the manual placement fragment.",
+    "\nassets.xml (data/config/export/main/asset) deklariert beim kompilierten Export eine RandomIsland, wenn die Zufallsauswahl aktiviert ist. Die reservierte GUID, Region, der Typ Normal und die Kartenvorlage bestimmen die Eignung. Das Erscheinen ist nicht für jeden Seed garantiert. formaptemplate-Dateien dienen der manuellen Platzierung. Eine neu erstellte oder angepasste Sitzung verwendet einen gemeinsamen Platz für 768 × 768 große Inseln aus aktiven Mods desselben Bioms. Für diesen Platz kann eine feste Insel gewählt werden. Normale Medium/Large-Inseln in der Arktis und Enbesa erhalten ebenfalls einen passenden Platz. Feste und besondere Inseln bleiben geschützt; Karten werden bei Bedarf ohne Verschieben dieser Inseln vergrößert. Der Export stoppt, wenn kein sicherer Platz reserviert werden kann. cartes-adaptees.txt listet Änderungen auf. Kombinieren Sie keine Mods, die dieselben Karten unterschiedlich ersetzen. Ersetzen Sie keine Storyinseln. Die reservierte RandomIsland-GUID ist von CHANGEME im Fragment zur manuellen Platzierung zu unterscheiden."
+  ],
+  "{0} erreur(s), {1} avertissement(s).": [
+    "{0} error(s), {1} warning(s).",
+    "{0} Fehler, {1} Warnung(en)."
+  ],
+  "Voir la zone": [
+    "Show area",
+    "Bereich anzeigen"
+  ],
+  "Continuer vers l’export": [
+    "Continue to export",
+    "Weiter zum Export"
+  ],
+  "Les erreurs bloquent l’export. Les avertissements restent consultables ici.": [
+    "Errors prevent export. Warnings remain available here.",
+    "Fehler verhindern den Export. Warnungen können hier weiterhin eingesehen werden."
+  ],
+  "Actualiser la liste": [
+    "Refresh list",
+    "Liste aktualisieren"
+  ],
+  "Préférences": [
+    "Preferences",
+    "Einstellungen"
+  ],
+  "Anno1800IslandTool 46.203 — Atelier d’île": [
+    "Anno1800IslandTool 46.203 — Island workshop",
+    "Anno1800IslandTool 46.203 — Inselwerkstatt"
+  ],
+  "Terrain 3D v46.203": [
+    "3D terrain v46.203",
+    "3D-Gelände v46.203"
+  ],
+  "Ajouter à un dossier de mod": [
+    "Add to a mod folder",
+    "Zu einem Mod-Ordner hinzufügen"
+  ],
+  "Ajouter à un mod ZIP": [
+    "Add to a ZIP mod",
+    "Zu einem ZIP-Mod hinzufügen"
+  ],
+  "Nouveau mod": [
+    "New mod",
+    "Neuer Mod"
+  ],
+  "Dossier du mod existant": [
+    "Existing mod folder",
+    "Ordner des vorhandenen Mods"
+  ],
+  "Le mod existant sera sauvegardé avant la fusion. Ses autres fichiers et son modinfo.json seront conservés.": [
+    "The existing mod will be backed up before merging. Its other files and modinfo.json will be preserved.",
+    "Der vorhandene Mod wird vor dem Zusammenführen gesichert. Seine anderen Dateien und modinfo.json bleiben erhalten."
+  ],
+  "Sauvegarde du mod : ": [
+    "Mod backup: ",
+    "Mod-Sicherung: "
+  ],
+  "Un emplacement est réservé par catégorie d’île, dont un seul emplacement de 768 au maximum. Les variantes de cartes de la région sont adaptées. La carte est agrandie seulement si nécessaire, puis complétée avec des îles du jeu. Une nouvelle partie est nécessaire.": [
+    "One slot is reserved per island category, including at most one 768 slot. The region's map variants are adapted. A map is expanded only when necessary, then filled with game islands. A new game is required.",
+    "Pro Inselkategorie wird ein Platz reserviert, darunter höchstens ein Platz für 768. Die Kartenvarianten der Region werden angepasst. Eine Karte wird nur bei Bedarf vergrößert und danach mit Inseln aus dem Spiel ergänzt. Ein neues Spiel ist erforderlich."
+  ],
+  "La sélection dépend de la seed parmi les îles compatibles. Les îles fixes, les îles de départ et celles du scénario sont conservées. Le premier export peut être long.": [
+    "Selection depends on the seed among compatible islands. Fixed, starter and story islands are preserved. The first export may take a while.",
+    "Die Auswahl aus kompatiblen Inseln hängt vom Seed ab. Feste Inseln, Startinseln und Szenarioinseln bleiben erhalten. Der erste Export kann länger dauern."
+  ],
+  "Sélectionnez un seul mod contenant modinfo.json et data.": [
+    "Select a single mod containing modinfo.json and data.",
+    "Wählen Sie einen einzelnen Mod mit modinfo.json und data."
+  ],
+  "Choisissez le dossier du mod contenant directement modinfo.json et data.": [
+    "Choose the mod folder containing modinfo.json and data directly.",
+    "Wählen Sie den Mod-Ordner, der modinfo.json und data direkt enthält."
+  ],
+  "assets.xml doit avoir une racine ModOps.": [
+    "assets.xml must have a ModOps root.",
+    "assets.xml muss ein ModOps-Wurzelelement enthalten."
+  ],
+  "Conflit de GUID : ": [
+    "GUID conflict: ",
+    "GUID-Konflikt: "
+  ],
+  "Cette île existe déjà avec un autre GUID : ": [
+    "This island already exists with another GUID: ",
+    "Diese Insel existiert bereits mit einer anderen GUID: "
+  ],
+  "Ressource déjà présente avec un contenu différent : ": [
+    "Resource already exists with different contents: ",
+    "Ressource ist bereits mit anderem Inhalt vorhanden: "
+  ],
+  "Le mod a changé pendant l’export. Relancez l’opération.": [
+    "The mod changed during export. Restart the operation.",
+    "Der Mod wurde während des Exports geändert. Starten Sie den Vorgang erneut."
+  ],
+  "Lien de dossier non pris en charge : ": [
+    "Directory link is not supported: ",
+    "Verzeichnisverknüpfung wird nicht unterstützt: "
+  ],
+  "Impossible de proposer un GUID après le plus grand GUID du mod.": [
+    "Cannot suggest a GUID after the highest GUID in this mod.",
+    "Nach der höchsten GUID dieser Mod kann keine GUID vorgeschlagen werden."
+  ],
+  "Lecture des GUID du mod…": [
+    "Reading mod GUIDs…",
+    "Mod-GUIDs werden gelesen…"
+  ],
+  "GUID suivant proposé. Vérifiez qu’il appartient à votre plage réservée.": [
+    "Next GUID suggested. Check that it belongs to your reserved range.",
+    "Nächste GUID vorgeschlagen. Prüfen Sie, ob sie in Ihrem reservierten Bereich liegt."
+  ],
+  "Aucun GUID d’asset trouvé : saisissez un GUID de votre plage réservée.": [
+    "No asset GUID found: enter a GUID from your reserved range.",
+    "Keine Asset-GUID gefunden: Geben Sie eine GUID aus Ihrem reservierten Bereich ein."
+  ],
+  "Lecture des GUID impossible : ": [
+    "Unable to read GUIDs: ",
+    "GUIDs konnten nicht gelesen werden: "
+  ],
+  "Ancien Monde": [
+    "Old World",
+    "Alte Welt"
+  ],
+  "Nouveau Monde": [
+    "New World",
+    "Neue Welt"
+  ],
+  "Utilisateur…": [
+    "User…",
+    "Benutzer…"
+  ],
+  "Puits d’argile": [
+    "Clay pit",
+    "Lehmgrube"
+  ],
+  "Apparition : cliquez le premier coin de la zone": [
+    "Spawn area: click the first corner",
+    "Spawn-Bereich: Klicken Sie auf die erste Ecke"
+  ],
+  "⛶ Afficher les outils": [
+    "⛶ Show tools",
+    "⛶ Werkzeuge anzeigen"
+  ],
+  "PropGrid (RD3D)": [
+    "Prop grid (RD3D)",
+    "Objektraster (RD3D)"
+  ],
+  "Rotation Y": [
+    "Y rotation",
+    "Y-Drehung"
+  ],
+  "Entrée dupliquée dans l’archive : ": [
+    "Duplicate archive entry: ",
+    "Doppelter Archiveintrag: "
+  ],
+  "Asset sans GUID.": [
+    "Asset has no GUID.",
+    "Asset ohne GUID."
+  ],
+  "GUID dupliqué : ": [
+    "Duplicate GUID: ",
+    "Doppelte GUID: "
+  ],
+  "Emplacement d’île réservé en double : ": [
+    "Duplicate reserved island slot: ",
+    "Doppelter reservierter Inselplatz: "
+  ],
+  "L’emplacement réservé n’est pas aligné.": [
+    "The reserved slot is not aligned.",
+    "Der reservierte Platz ist nicht ausgerichtet."
+  ],
+  "L’agrandissement des régions rectangulaires n’est pas pris en charge.": [
+    "Expanding rectangular regions is not supported.",
+    "Die Erweiterung rechteckiger Regionen wird nicht unterstützt."
+  ],
+  "Dimensions de la carte d’édition manquantes.": [
+    "Editor map dimensions are missing.",
+    "Die Abmessungen der Editorkarte fehlen."
+  ],
+  "Blocs de la carte d’édition manquants.": [
+    "Editor map chunks are missing.",
+    "Die Blöcke der Editorkarte fehlen."
+  ],
+  "{0} : {1} îles du jeu ajoutées dans la zone agrandie.": [
+    "{0}: {1} game islands added in the expanded area.",
+    "{0}: {1} Spielinseln im erweiterten Bereich hinzugefügt."
+  ],
+  "slot #{0}": [
+    "slot #{0}",
+    "Platz #{0}",
+    "emplacement n°{0}"
+  ],
+  "spawn #{0}": [
+    "spawn #{0}",
+    "Spawn #{0}",
+    "apparition n°{0}"
+  ],
+  "ground #{0}": [
+    "ground #{0}",
+    "Boden #{0}",
+    "sol n°{0}"
+  ],
+  "Dirty bounds: {0}{1}": [
+    "Modified bounds: {0}{1}",
+    "Geänderte Grenzen: {0}{1}",
+    "Limites modifiées : {0}{1}"
+  ],
+  "Dirty mask exact: {0} sample(s){1}": [
+    "Exact modified mask: {0} sample(s){1}",
+    "Exakte Änderungsmaske: {0} Messpunkt(e){1}",
+    "Masque exact des modifications : {0} échantillon(s){1}"
+  ],
+  "Dimensions inconnues pour une île : ": [
+    "Unknown island footprint: ",
+    "Unbekannte Inselabmessungen: "
+  ],
+  "Aucun emplacement sûr pour l’île ajoutée : ": [
+    "No safe space for the added island: ",
+    "Kein sicherer Platz für die hinzugefügte Insel: "
+  ],
+  "Une île ajoutée dépasse les limites de placement de la carte.": [
+    "An added island exceeds the safe map placement bounds.",
+    "Eine hinzugefügte Insel überschreitet die sicheren Kartengrenzen."
+  ],
+  "Une île ajoutée chevauche une autre île ou sa marge de navigation.": [
+    "An added island overlaps another island or its navigation clearance.",
+    "Eine hinzugefügte Insel überschneidet sich mit einer anderen Insel oder deren Navigationsabstand."
+  ],
+  "La carte régionale contient des modifications externes : sa reconstruction automatique les écraserait.": [
+    "Regional layout differs from the native template; automatic rebasing would overwrite custom edits.",
+    "Die Regionskarte enthält externe Änderungen, die beim automatischen Neuaufbau überschrieben würden."
+  ],
+  "Une île continentale n’est pas ancrée au coin nord.": [
+    "Continental island is not anchored to the north corner.",
+    "Eine Kontinentalinsel ist nicht an der Nordecke verankert."
+  ],
+  "Aucun placement régional sans chevauchement ne tient dans 4096 cases.": [
+    "No collision-free regional layout fits within 4096 tiles.",
+    "Innerhalb von 4096 Feldern ist keine überschneidungsfreie regionale Anordnung möglich."
+  ],
+  "Un emplacement aléatoire dépasse les limites de placement.": [
+    "Random island slot outside navigable bounds.",
+    "Ein Zufallsinselplatz liegt außerhalb der Platzierungsgrenzen."
+  ],
+  "Un emplacement aléatoire chevauche une île ou sa marge de navigation.": [
+    "Random island slot overlaps another island or navigation margin.",
+    "Ein Zufallsinselplatz überschneidet eine Insel oder ihren Navigationsabstand."
+  ],
+  "L’île continentale doit rester dans le coin nord.": [
+    "Continental island must remain in the north corner.",
+    "Die Kontinentalinsel muss in der Nordecke bleiben."
+  ],
+  "Chargement de la carte du monde…": [
+    "Loading the world map…",
+    "Weltkarte wird geladen…"
+  ],
+  "Utiliser cette région": [
+    "Use this region",
+    "Diese Region verwenden"
+  ],
+  "Île en cours": [
+    "Current island",
+    "Aktuelle Insel"
+  ],
+  "Créer une région — carte du monde": [
+    "Create a region — world map",
+    "Region erstellen — Weltkarte"
+  ],
+  "Région enregistrée dans ce mod": [
+    "Region saved in this mod",
+    "In diesem Mod gespeicherte Region"
+  ],
+  "Nom de la région": [
+    "Region name",
+    "Name der Region"
+  ],
+  "Premier des deux GUID réservés à la région": [
+    "First of the two GUIDs reserved for the region",
+    "Erste der beiden für die Region reservierten GUIDs"
+  ],
+  "Taille de la région": [
+    "Region size",
+    "Größe der Region"
+  ],
+  "Très grande — 2816 × 2816": [
+    "Very large — 2816 × 2816",
+    "Sehr groß — 2816 × 2816"
+  ],
+  "Graine du placement des îles": [
+    "Island placement seed",
+    "Seed für die Inselplatzierung"
+  ],
+  "Rotation du comptoir": [
+    "Trading post rotation",
+    "Drehung des Kontors"
+  ],
+  "Clic gauche / glisser : placer ou déplacer le comptoir.\nClic droit glissé : tourner la vue 3D. Maj + clic droit : déplacer la vue. Molette : zoom.\nLes routes cherchent le plus court passage en mer et contournent les continents.": [
+    "Left-click / drag: place or move the trading post.\nRight-drag: rotate the 3D view. Shift + right-drag: pan. Mouse wheel: zoom.\nRoutes seek the shortest sea passage around continents.",
+    "Linksklick / Ziehen: Kontor platzieren oder verschieben.\nMit rechter Maustaste ziehen: 3D-Ansicht drehen. Umschalt + rechte Maustaste: Ansicht verschieben. Mausrad: zoomen.\nRouten suchen den kürzesten Seeweg um die Kontinente."
+  ],
+  "Route à mettre en évidence": [
+    "Route to highlight",
+    "Hervorzuhebende Route"
+  ],
+  "Voyages vers les régions principales": [
+    "Travel to the main regions",
+    "Reisen zu den Hauptregionen"
+  ],
+  "Les durées sont calibrées sur les routes vanilla. La vitesse du navire peut modifier le temps réel. Une nouvelle partie est nécessaire.": [
+    "Durations are calibrated against base-game routes. Ship speed may affect actual travel time. A new game is required.",
+    "Die Reisezeiten orientieren sich an den Routen des Basisspiels. Die Schiffsgeschwindigkeit kann die tatsächliche Dauer verändern. Ein neues Spiel ist erforderlich."
+  ],
+  "Voir les îles en 2D": [
+    "View islands in 2D",
+    "Inseln in 2D anzeigen"
+  ],
+  "Recentrer la vue 3D": [
+    "Recenter the 3D view",
+    "3D-Ansicht zentrieren"
+  ],
+  "Ces GUID sont déjà utilisés par le jeu ou un mod.": [
+    "These GUIDs are already used by the game or a mod.",
+    "Diese GUIDs werden bereits vom Spiel oder einem Mod verwendet."
+  ],
+  "Éloignez le comptoir des entrées existantes.": [
+    "Move the trading post away from existing entrances.",
+    "Verschieben Sie das Kontor weiter von vorhandenen Eingängen weg."
+  ],
+  "Configurez le dossier du jeu avant de créer une région.": [
+    "Configure the game folder before creating a region.",
+    "Legen Sie den Spielordner fest, bevor Sie eine Region erstellen."
+  ],
+  "Toutes les régions": [
+    "All regions",
+    "Alle Regionen"
+  ],
+  "Construction de la vue du monde…": [
+    "Building the world view…",
+    "Weltansicht wird aufgebaut…"
+  ],
+  "Aperçu du comptoir {0} indisponible : {1}": [
+    "Trading post preview {0} unavailable: {1}",
+    "Kontorvorschau {0} nicht verfügbar: {1}"
+  ],
+  "Carte prête : {0} sessions de mods détectées.\n": [
+    "Map ready: {0} mod sessions detected.\n",
+    "Karte bereit: {0} Mod-Sitzungen erkannt.\n"
+  ],
+  "Impossible de charger la carte : ": [
+    "Unable to load the map: ",
+    "Karte konnte nicht geladen werden: "
+  ],
+  "Saisissez un GUID de région valide.": [
+    "Enter a valid region GUID.",
+    "Geben Sie eine gültige Regions-GUID ein."
+  ],
+  "Île du mod sans fichier.": [
+    "Mod island has no file.",
+    "Für die Mod-Insel fehlt die Datei."
+  ],
+  "Dimensions de l’île absentes du mod : ": [
+    "Island dimensions missing from mod: ",
+    "Inselabmessungen fehlen im Mod: "
+  ],
+  "Île fixe absente du mod sélectionné : ": [
+    "Fixed island missing from selected mod: ",
+    "Feste Insel fehlt im ausgewählten Mod: "
+  ],
+  "Modèle absent : ": [
+    "Model missing: ",
+    "Modell fehlt: "
+  ],
+  "Préparation des ressources de la carte du monde…": [
+    "Preparing world map resources…",
+    "Ressourcen der Weltkarte werden vorbereitet…"
+  ],
+  "Ressources de la carte du monde prêtes.": [
+    "World map resources ready.",
+    "Ressourcen der Weltkarte sind bereit."
+  ],
+  "Choisissez le mode d’export.": [
+    "Choose an export mode.",
+    "Wählen Sie einen Exportmodus."
+  ],
+  "Export en cours…": [
+    "Exporting…",
+    "Export läuft…"
+  ],
+  "Export terminé.": [
+    "Export complete.",
+    "Export abgeschlossen."
+  ],
+  "Export annulé.": [
+    "Export cancelled.",
+    "Export abgebrochen."
+  ],
+  "L’export a échoué. Consultez le journal ci-dessous.": [
+    "Export failed. See the log below.",
+    "Export fehlgeschlagen. Siehe Protokoll unten."
+  ],
+  "L’export est bloqué par des erreurs de validation. Consultez le journal.": [
+    "Validation errors prevent export. See the log.",
+    "Validierungsfehler verhindern den Export. Siehe Protokoll."
+  ],
+  "Avertissement : aucune zone côtière constructible ; les comptoirs peuvent être impossibles à placer.": [
+    "Warning: no buildable coastal area; trading posts may be impossible to place.",
+    "Warnung: Kein bebaubarer Küstenbereich; Kontore können möglicherweise nicht platziert werden."
+  ],
+  "Le ZIP a été créé, mais son ouverture automatique a échoué : ": [
+    "The ZIP was created, but could not be opened automatically: ",
+    "Die ZIP-Datei wurde erstellt, konnte aber nicht automatisch geöffnet werden: "
+  ],
+  "Adapter les régions du jeu pour les îles de 768": [
+    "Adapt game regions for 768-sized islands",
+    "Spielregionen für Inseln der Größe 768 anpassen"
+  ],
+  "Cette option crée l’adaptation uniquement pour une île de 768, si elle n’existe pas déjà dans le mod. Décochée, elle conserve les cartes existantes. Une île 768 nécessite des emplacements compatibles pour apparaître.": [
+    "This option creates the adaptation only for a 768-sized island, if the mod does not already contain it. When unchecked, existing maps are kept. A 768-sized island needs compatible slots to appear.",
+    "Diese Option erstellt die Anpassung nur für eine Insel der Größe 768, sofern sie im Mod noch nicht vorhanden ist. Ohne Häkchen bleiben vorhandene Karten erhalten. Inseln der Größe 768 benötigen passende Plätze, um zu erscheinen."
+  ],
+  "Visualiser / modifier les cartes adaptées en 2D pendant l’export": [
+    "View / edit adapted maps in 2D during export",
+    "Angepasste Karten beim Export in 2D anzeigen / bearbeiten"
+  ],
+  "Créer / choisir une région": [
+    "Create / choose a region",
+    "Region erstellen / auswählen"
+  ],
+  "Région du jeu": [
+    "Game region",
+    "Spielregion"
+  ],
+  "Destination : région du jeu": [
+    "Destination: game region",
+    "Ziel: Spielregion"
+  ],
+  " (région personnalisée)": [
+    " (custom region)",
+    " (benutzerdefinierte Region)"
+  ],
+  "Saisissez d’abord le GUID de l’île.": [
+    "Enter the island GUID first.",
+    "Geben Sie zuerst die GUID der Insel ein."
+  ],
+  "Les régions hors Arctique réservent jusqu’à quatre emplacements par catégorie selon les îles du mod et la place disponible, dont un seul emplacement de 768 au maximum. Les variantes de cartes sont adaptées uniquement si l’option 768 est activée et nécessaire. La carte est agrandie seulement si nécessaire, puis complétée avec des îles du jeu. Une nouvelle partie est nécessaire.": [
+    "Regions outside the Arctic reserve up to four slots per category according to the mod's islands and available space, with at most one 768 slot. Map variants are adapted only when the 768 option is enabled and needed. The map is enlarged only if necessary, then filled with base-game islands. A new game is required.",
+    "Regionen außerhalb der Arktis reservieren je nach Mod-Inseln und verfügbarem Platz bis zu vier Plätze pro Kategorie, davon höchstens einen für Größe 768. Kartenvarianten werden nur angepasst, wenn die Option 768 aktiviert und erforderlich ist. Die Karte wird nur bei Bedarf vergrößert und dann mit Inseln des Basisspiels ergänzt. Ein neues Spiel ist erforderlich."
+  ],
+  "Supprimer la sélection": [
+    "Delete selection",
+    "Auswahl löschen"
+  ],
+  "Région adaptée — ": [
+    "Adapted region — ",
+    "Angepasste Region — "
+  ],
+  " — Glissez une île ou un emplacement pour le déplacer. Les zones grises scénarisées sont protégées.": [
+    " — Drag an island or slot to move it. Grey scenario areas are protected.",
+    " — Ziehen Sie eine Insel oder einen Platz zum Verschieben. Graue Szenariobereiche sind geschützt."
+  ],
+  "Îles du mod : ": [
+    "Mod islands: ",
+    "Mod-Inseln: "
+  ],
+  "Ajouter en fixe": [
+    "Add as fixed island",
+    "Als feste Insel hinzufügen"
+  ],
+  "Île ajoutée : déplacez-la au besoin. Fertilités et ressources non imposées restent aléatoires.": [
+    "Island added: move it if needed. Unassigned fertilities and resources remain random.",
+    "Insel hinzugefügt: Verschieben Sie sie bei Bedarf. Nicht festgelegte Fruchtbarkeiten und Ressourcen bleiben zufällig."
+  ],
+  "Emplacement supprimé de cette variante.": [
+    "Slot removed from this variant.",
+    "Platz aus dieser Variante entfernt."
+  ],
+  "Bleu : pool aléatoire · Vert : île fixe du mod · Orange : île ordinaire fixe · Gris : élément protégé. Les carrés représentent l’emprise complète du terrain.": [
+    "Blue: random pool · Green: fixed mod island · Orange: fixed ordinary island · Grey: protected element. Squares represent the full terrain footprint.",
+    "Blau: Zufallspool · Grün: feste Mod-Insel · Orange: feste gewöhnliche Insel · Grau: geschütztes Element. Die Quadrate zeigen die gesamte Geländeausdehnung."
+  ],
+  "Annuler l’export": [
+    "Cancel export",
+    "Export abbrechen"
+  ],
+  "Appliquer et continuer": [
+    "Apply and continue",
+    "Übernehmen und fortfahren"
+  ],
+  "\nVerrouillé": [
+    "\nLocked",
+    "\nGesperrt"
+  ],
+  " — élément scénarisé protégé": [
+    " — protected scenario element",
+    " — geschütztes Szenarioelement"
+  ],
+  "Position enregistrée pour cette variante.": [
+    "Position saved for this variant.",
+    "Position für diese Variante gespeichert."
+  ],
+  "Cartes régionales à visualiser en 2D": [
+    "Regional maps to view in 2D",
+    "In 2D anzuzeigende Regionalkarten"
+  ],
+  "Choisissez une ou plusieurs variantes (Ctrl / Maj). Chacune s’ouvrira après sa préparation. Les variantes non sélectionnées conservent leur disposition automatique ou déjà enregistrée.": [
+    "Select one or more variants (Ctrl / Shift). Each opens after preparation. Unselected variants keep their automatic or previously saved layout.",
+    "Wählen Sie eine oder mehrere Varianten (Strg / Umschalt). Jede öffnet sich nach der Vorbereitung. Nicht ausgewählte Varianten behalten ihre automatische oder bereits gespeicherte Anordnung."
+  ],
+  "Ouvrir les variantes sélectionnées": [
+    "Open selected variants",
+    "Ausgewählte Varianten öffnen"
+  ],
+  "Île pirate": [
+    "Pirate island",
+    "Pirateninsel"
+  ],
+  "Appliquer la disposition": [
+    "Apply layout",
+    "Anordnung übernehmen"
+  ],
+  "Retirer l’emplacement sélectionné": [
+    "Remove selected slot",
+    "Ausgewählten Platz entfernen"
+  ],
+  "Disposition des îles — vue 2D": [
+    "Island layout — 2D view",
+    "Inselanordnung — 2D-Ansicht"
+  ],
+  "Glissez les îles pour les déplacer. Les positions sont alignées sur la grille du jeu.\nLes carrés représentent l’emprise maximale du terrain, pas les côtes. Une marge de navigation doit rester libre entre les îles.": [
+    "Drag islands to move them. Positions snap to the game grid.\nSquares show the maximum terrain footprint, not the coastline. Leave navigation space between islands.",
+    "Ziehen Sie Inseln zum Verschieben. Positionen werden am Spielraster ausgerichtet.\nDie Quadrate zeigen die maximale Geländeausdehnung, nicht die Küste. Zwischen den Inseln muss Platz für die Schifffahrt bleiben."
+  ],
+  "Îles du mod (fixes) : ": [
+    "Mod islands (fixed): ",
+    "Mod-Inseln (fest): "
+  ],
+  "Modèle et position fixes ; fertilités et emplacements de ressources tirés par le jeu. Les ressources déjà imposées dans le fichier de l’île restent imposées. Seules les îles du même biome sont proposées.": [
+    "Fixed model and position; the game selects fertilities and resource slots. Resources already fixed in the island file stay fixed. Only islands of the same biome are offered.",
+    "Modell und Position sind fest; Fruchtbarkeiten und Ressourcenplätze werden vom Spiel ausgewählt. Bereits in der Inseldatei festgelegte Ressourcen bleiben festgelegt. Es werden nur Inseln desselben Bioms angeboten."
+  ],
+  "Cette île est déjà présente en fixe.": [
+    "This island is already placed as a fixed island.",
+    "Diese Insel ist bereits als feste Insel vorhanden."
+  ],
+  "Îles de marchands : ": [
+    "Trader islands: ",
+    "Händlerinseln: "
+  ],
+  "Choisissez plusieurs marchands, un par un, dans tous les biomes. Les îles DLC nécessitent le DLC correspondant. La présence des personnages hors de leur région habituelle reste à vérifier en jeu.": [
+    "Choose multiple traders, one at a time, from all biomes. DLC islands require the matching DLC. Characters outside their usual region still need to be checked in game.",
+    "Wählen Sie mehrere Händler einzeln aus allen Biomen aus. DLC-Inseln benötigen den entsprechenden DLC. Figuren außerhalb ihrer üblichen Region müssen noch im Spiel überprüft werden."
+  ],
+  "Ce marchand est déjà présent.": [
+    "This trader is already present.",
+    "Dieser Händler ist bereits vorhanden."
+  ],
+  "Réinitialiser les positions": [
+    "Reset positions",
+    "Positionen zurücksetzen"
+  ],
+  "Emplacement retiré. Vous pouvez maintenant ajouter ou déplacer une île.": [
+    "Slot removed. You can now add or move an island.",
+    "Platz entfernt. Sie können jetzt eine Insel hinzufügen oder verschieben."
+  ],
+  "Placer le point bateau": [
+    "Place ship point",
+    "Schiffspunkt platzieren"
+  ],
+  "Cliquez dans une zone de mer libre pour déplacer le point bateau du gabarit.": [
+    "Click an open sea area to move the template's ship point.",
+    "Klicken Sie auf eine freie Meeresfläche, um den Schiffspunkt der Vorlage zu verschieben."
+  ],
+  "Point automatique": [
+    "Automatic point",
+    "Automatischer Punkt"
+  ],
+  "Sorties automatiques": [
+    "Automatic exits",
+    "Automatische Ausfahrten"
+  ],
+  "Sortie par destination : direction native du jeu (Nord-Ouest, Nord-Est, Sud-Ouest ou Sud-Est). Cliquez sur un repère de bord pour changer la direction sélectionnée. Le point bateau du gabarit ne force pas l’arrivée de tous les transferts ni la création de navires.": [
+    "Exit by destination: native game direction (north-west, north-east, south-west or south-east). Click an edge marker to change the selected direction. The template's ship point does not force all transfers to arrive there or create ships.",
+    "Ausfahrt je Ziel: native Spielrichtung (Nordwest, Nordost, Südwest oder Südost). Klicken Sie auf eine Randmarkierung, um die gewählte Richtung zu ändern. Der Schiffspunkt der Vorlage erzwingt weder die Ankunft aller Transfers dort noch die Erstellung von Schiffen."
+  ],
+  "Point bateau invalide : choisissez la mer, à distance des îles.": [
+    "Invalid ship point: choose open sea away from islands.",
+    "Ungültiger Schiffspunkt: Wählen Sie das Meer mit Abstand zu den Inseln."
+  ],
+  "Point bateau enregistré.": [
+    "Ship point saved.",
+    "Schiffspunkt gespeichert."
+  ],
+  "Bleu : small · Vert : medium · Orange : large · Violet : 768 · Doré : marchand · Rouge : pirate\nBord blanc : pool de vos îles. Les îles exactes des pools sont choisies par la graine de la partie.": [
+    "Blue: small · Green: medium · Orange: large · Purple: 768 · Gold: trader · Red: pirate\nWhite border: your island pool. The game seed determines the exact islands drawn from pools.",
+    "Blau: klein · Grün: mittel · Orange: groß · Violett: 768 · Gold: Händler · Rot: Pirat\nWeißer Rand: Ihr Inselpool. Der Spiel-Seed bestimmt die konkreten Inseln aus den Pools."
+  ],
+  "Position invalide : chevauchement, marge de navigation ou limites de région.": [
+    "Invalid position: overlap, navigation clearance or region bounds.",
+    "Ungültige Position: Überschneidung, Schifffahrtsabstand oder Regionsgrenzen."
+  ],
+  "Position enregistrée : {0}, {1}": [
+    "Position saved: {0}, {1}",
+    "Position gespeichert: {0}, {1}"
+  ],
+  "Déplacement refusé : l’île revient à sa position précédente.": [
+    "Move rejected: the island returns to its previous position.",
+    "Verschieben abgelehnt: Die Insel kehrt an ihre vorherige Position zurück."
+  ],
+  "Point bateau du gabarit — utiliser Placer le point bateau pour le déplacer": [
+    "Template ship point — use Place ship point to move it",
+    "Schiffspunkt der Vorlage — zum Verschieben Schiffspunkt platzieren verwenden"
+  ],
+  "Sol automatique du biome : graine {0}, mélanges natifs conservés.\n": [
+    "Automatic biome ground: seed {0}, native blending preserved.\n",
+    "Automatischer Biomboden: Seed {0}, native Mischungen bleiben erhalten.\n"
+  ],
+  "Export : relief 16 bits filtré selon le LOD, découpé aux frontières des pages.\n": [
+    "Export: 16-bit relief filtered for each LOD and split at page boundaries.\n",
+    "Export: 16-Bit-Relief je LOD gefiltert und an Seitengrenzen aufgeteilt.\n"
+  ],
+  "Normales géométriques calculées depuis le relief ; pages natives de hauteur synchronisées avec les retouches.\n": [
+    "Geometry normals calculated from relief; native height pages synchronized with edits.\n",
+    "Geometrienormalen aus dem Relief berechnet; native Höhenseiten mit den Änderungen synchronisiert.\n"
+  ],
+  "Sol automatique à l’import World Machine": [
+    "Automatic ground during World Machine import",
+    "Automatischer Boden beim World-Machine-Import"
+  ],
+  "\nSol généré automatiquement : {0} cellules modifiées.": [
+    "\nGround generated automatically: {0} cells changed.",
+    "\nBoden automatisch erzeugt: {0} Zellen geändert."
+  ],
+  "Ma région": [
+    "My region",
+    "Meine Region"
+  ],
+  "La région nécessite deux GUID consécutifs, différents de celui de l’île.": [
+    "The region requires two consecutive GUIDs, different from the island GUID.",
+    "Die Region benötigt zwei aufeinanderfolgende GUIDs, die sich von der Insel-GUID unterscheiden."
+  ],
+  "Saisissez un nom de région (80 caractères maximum).": [
+    "Enter a region name (80 characters maximum).",
+    "Geben Sie einen Regionsnamen ein (höchstens 80 Zeichen)."
+  ],
+  "Position de région invalide.": [
+    "Invalid region position.",
+    "Ungültige Regionsposition."
+  ],
+  "Taille de région non prise en charge.": [
+    "Unsupported region size.",
+    "Nicht unterstützte Regionsgröße."
+  ],
+  "Ressource de carte invalide.": [
+    "Invalid map resource.",
+    "Ungültige Kartenressource."
+  ],
+  "Taille de région invalide.": [
+    "Invalid region size.",
+    "Ungültige Regionsgröße."
+  ],
+  "Marchands ou pirates indisponibles pour ce biome.": [
+    "Traders or pirates unavailable for this biome.",
+    "Händler oder Piraten sind für dieses Biom nicht verfügbar."
+  ],
+  "Marchand ajouté plusieurs fois.": [
+    "Trader added more than once.",
+    "Händler wurde mehrfach hinzugefügt."
+  ],
+  "Île fixe ajoutée plusieurs fois.": [
+    "Fixed island added more than once.",
+    "Feste Insel wurde mehrfach hinzugefügt."
+  ],
+  "Île fixe invalide : ": [
+    "Invalid fixed island: ",
+    "Ungültige feste Insel: "
+  ],
+  "Positions d’îles dupliquées.": [
+    "Duplicate island positions.",
+    "Doppelte Inselpositionen."
+  ],
+  "Placement enregistré invalide : ": [
+    "Invalid saved placement: ",
+    "Ungültige gespeicherte Platzierung: "
+  ],
+  ". Ouvrez la vue 2D pour réinitialiser la disposition.": [
+    ". Open the 2D view to reset the layout.",
+    ". Öffnen Sie die 2D-Ansicht, um die Anordnung zurückzusetzen."
+  ],
+  "Pas assez d’espace libre. Déplacez ou retirez un emplacement ordinaire dans la vue 2D, réinitialisez les positions ou choisissez une région plus grande.": [
+    "Not enough free space. Move or remove an ordinary slot in the 2D view, reset positions or choose a larger region.",
+    "Nicht genügend freier Platz. Verschieben oder entfernen Sie einen gewöhnlichen Platz in der 2D-Ansicht, setzen Sie die Positionen zurück oder wählen Sie eine größere Region."
+  ],
+  "Carte du monde : lecture {0}/{1}": [
+    "World map: reading {0}/{1}",
+    "Weltkarte: Lesen {0}/{1}"
+  ],
+  "Modèles du comptoir : {0}/{1}": [
+    "Trading post models: {0}/{1}",
+    "Kontormodelle: {0}/{1}"
+  ],
+  "Biome de région inconnu.": [
+    "Unknown region biome.",
+    "Unbekanntes Regionsbiom."
+  ],
+  "Les GUID de région correspondent à des assets du jeu.": [
+    "The region GUIDs match game assets.",
+    "Die Regions-GUIDs entsprechen Spiel-Assets."
+  ],
+  "{0} ↔ {1} : {2}s (durée de référence, hors vitesse propre du navire)": [
+    "{0} ↔ {1}: {2}s (reference duration, excluding individual ship speed)",
+    "{0} ↔ {1}: {2}s (Referenzdauer ohne individuelle Schiffsgeschwindigkeit)"
+  ],
+  "Le patch de carte du monde existant n’est pas au format ModOps.": [
+    "The existing world map patch is not in ModOps format.",
+    "Der vorhandene Weltkarten-Patch hat nicht das Format ModOps."
+  ],
+  "Cartes régionales déjà adaptées : conservation des dimensions et emplacements existants.": [
+    "Regional maps already adapted: keeping existing dimensions and slots.",
+    "Regionalkarten bereits angepasst: Vorhandene Abmessungen und Plätze bleiben erhalten."
+  ],
+  "Choisissez une taille de région comprise entre 2048 et 3072 dans la fenêtre de création de région.": [
+    "Choose a region size between 2048 and 3072 in the region creation window.",
+    "Wählen Sie im Fenster zur Regionserstellung eine Regionsgröße zwischen 2048 und 3072."
+  ],
+  "Aucun conteneur de carte compatible avec cette taille et ce biome.": [
+    "No map container compatible with this size and biome.",
+    "Kein Kartencontainer ist mit dieser Größe und diesem Biom kompatibel."
+  ],
+  "Île fixe absente du mod : ": [
+    "Fixed island missing from mod: ",
+    "Feste Insel fehlt im Mod: "
+  ],
+  " : emplacements personnalisés — ": [
+    ": custom slots — ",
+    ": benutzerdefinierte Plätze — "
+  ],
+  "Résultat de vue 2D invalide.": [
+    "Invalid 2D view result.",
+    "Ungültiges Ergebnis der 2D-Ansicht."
+  ],
+  "Région indépendante : gabarit nettoyé, sans îles fixes scénarisées, étiquettes scénarisées ni tiers placés automatiquement.": [
+    "Independent region: cleaned template without fixed scenario islands, scenario labels or automatically placed third parties.",
+    "Unabhängige Region: bereinigte Vorlage ohne feste Szenarioinseln, Szenariokennzeichnungen oder automatisch platzierte Drittparteien."
+  ],
+  "Spécial": [
+    "Special",
+    "Spezial"
+  ],
+  "Placement invalide : limites ou chevauchement.": [
+    "Invalid placement: bounds or overlap.",
+    "Ungültige Platzierung: Grenzen oder Überschneidung."
+  ],
+  "Élément scénarisé protégé.": [
+    "Protected scenario element.",
+    "Geschütztes Szenarioelement."
+  ],
+  "Île absente du mod.": [
+    "Island missing from mod.",
+    "Insel fehlt im Mod."
+  ],
+  "Cette île est déjà placée en fixe.": [
+    "This island is already placed as a fixed island.",
+    "Diese Insel ist bereits fest platziert."
+  ],
+  "Pas de place libre : retirez ou déplacez un emplacement.": [
+    "No free space: remove or move a slot.",
+    "Kein freier Platz: Entfernen oder verschieben Sie einen Platz."
+  ],
+  "Placement invalide : ": [
+    "Invalid placement: ",
+    "Ungültige Platzierung: "
+  ],
+  "Nate — Le Trésor englouti (DLC)": [
+    "Nate — Sunken Treasures (DLC)",
+    "Nate — Gesunkene Schätze (DLC)"
+  ],
+  "Empereur Ketema — Terre des lions (DLC)": [
+    "Emperor Ketema — Land of Lions (DLC)",
+    "Kaiser Ketema — Land der Löwen (DLC)"
+  ],
+  "Marchand inconnu : ": [
+    "Unknown trader: ",
+    "Unbekannter Händler: "
+  ],
+  "Direction maritime invalide.": [
+    "Invalid sea travel direction.",
+    "Ungültige Seereiserichtung."
+  ],
+  "Le point bateau chevauche une île ou sort de la région. Déplacez-le ou rétablissez son placement automatique.": [
+    "The ship point overlaps an island or lies outside the region. Move it or restore automatic placement.",
+    "Der Schiffspunkt überschneidet sich mit einer Insel oder liegt außerhalb der Region. Verschieben Sie ihn oder stellen Sie die automatische Platzierung wieder her."
+  ],
+  "Aucun point bateau libre.": [
+    "No free ship point.",
+    "Kein freier Schiffspunkt."
+  ],
+  "Trajet maritime trop court.": [
+    "Sea route too short.",
+    "Seeroute ist zu kurz."
+  ],
+  "Pas assez de place pour séparer les voies maritimes en sécurité. Déplacez ou tournez le comptoir.": [
+    "Not enough room to separate sea lanes safely. Move or rotate the trading post.",
+    "Nicht genügend Platz, um die Schifffahrtswege sicher zu trennen. Verschieben oder drehen Sie das Kontor."
+  ],
+  "Définition conditionnelle à vérifier : ": [
+    "Conditional definition to check: ",
+    "Zu prüfende bedingte Definition: "
+  ],
+  "Héritage non résolu {0} : {1}": [
+    "Unresolved inheritance {0}: {1}",
+    "Nicht aufgelöste Vererbung {0}: {1}"
+  ],
+  "Position worldmap absente : {0}": [
+    "World map position missing: {0}",
+    "Weltkartenposition fehlt: {0}"
+  ],
+  "Lecture incomplète {0} : {1}": [
+    "Incomplete read {0}: {1}",
+    "Unvollständig gelesen {0}: {1}"
+  ],
+  "Session {0} sans position exploitable : aucun trajet inventé.": [
+    "Session {0} has no usable position: no route generated.",
+    "Sitzung {0} hat keine nutzbare Position: Keine Route erzeugt."
+  ],
+  "Include hors du mod : ": [
+    "Include outside the mod: ",
+    "Include außerhalb des Mods: "
+  ],
+  "Patch conditionnel non appliqué : ": [
+    "Conditional patch not applied: ",
+    "Bedingter Patch nicht angewendet: "
+  ],
+  "Cible de patch introuvable : ": [
+    "Patch target not found: ",
+    "Patch-Ziel nicht gefunden: "
+  ],
+  "Opération worldmap non prise en charge : ": [
+    "Unsupported world map operation: ",
+    "Nicht unterstützte Weltkartenoperation: "
+  ],
+  "Carte du monde incomplète.": [
+    "Incomplete world map.",
+    "Unvollständige Weltkarte."
+  ],
+  "Cap Trelawney": [
+    "Cape Trelawney",
+    "Kap Trelawney"
+  ],
+  "Aucun temps de voyage vanilla disponible.": [
+    "No base-game travel duration available.",
+    "Keine Reisezeit aus dem Basisspiel verfügbar."
+  ],
+  "L’accès maritime est bloqué par un autre comptoir. Déplacez ou tournez le comptoir.": [
+    "Sea access is blocked by another trading post. Move or rotate the trading post.",
+    "Der Seezugang wird durch ein anderes Kontor blockiert. Verschieben oder drehen Sie das Kontor."
+  ],
+  "Le côté maritime de ce comptoir est bloqué par les terres. Déplacez-le ou tournez-le.": [
+    "The seaward side of this trading post is blocked by land. Move or rotate it.",
+    "Die Seeseite dieses Kontors wird durch Land blockiert. Verschieben oder drehen Sie es."
+  ],
+  "Une arrivée maritime se trouve sur les terres ou trop près d’un comptoir.": [
+    "A sea arrival point lies on land or too close to a trading post.",
+    "Ein Ankunftspunkt liegt an Land oder zu nahe an einem Kontor."
+  ],
+  "Aucun passage maritime trouvé entre ces comptoirs.": [
+    "No sea passage found between these trading posts.",
+    "Kein Seeweg zwischen diesen Kontoren gefunden."
+  ],
+  "Trajet maritime incomplet.": [
+    "Incomplete sea route.",
+    "Unvollständige Seeroute."
+  ],
+  "Relief déclaré mais absent du paquet : ": [
+    "Relief declared but missing from the package: ",
+    "Relief angegeben, fehlt aber im Paket: "
+  ],
+  "Métadonnées ANNO invalides : version, dimensions, biome ou checksum incorrect.": [
+    "Invalid ANNO metadata: incorrect version, dimensions, biome or checksum.",
+    "Ungültige ANNO-Metadaten: Falsche Version, Abmessungen, Biom oder Prüfsumme."
+  ],
+  "Dossier du template introuvable.": [
+    "Template folder not found.",
+    "Vorlagenordner nicht gefunden."
+  ],
+  "Export incomplet : normales et UV0 requis.": [
+    "Incomplete export: normals and UV0 required.",
+    "Unvollständiger Export: Normalen und UV0 erforderlich."
+  ],
+  "Hauteurs incompatibles : plafond source strictement inférieur à 140 m et plage Anno respectée après soustraction du niveau de mer déclaré. Aucun ajustement automatique.": [
+    "Incompatible heights: the source ceiling must be strictly below 140 m and heights must fit Anno limits after subtracting the declared sea level. No automatic adjustment.",
+    "Unvereinbare Höhen: Die Quellobergrenze muss strikt unter 140 m liegen und nach Abzug des angegebenen Meeresspiegels müssen die Anno-Grenzen eingehalten werden. Keine automatische Anpassung."
+  ],
+  "Export incomplet : texture ": [
+    "Incomplete export: texture ",
+    "Unvollständiger Export: Textur "
+  ],
+  "weights_raw.png : dimensions insuffisantes.": [
+    "weights_raw.png: dimensions too small.",
+    "weights_raw.png: Abmessungen zu klein."
+  ],
+  "weights_raw.png : somme RGB invalide au pixel ({0}, {1}), attendu 255 ±3.": [
+    "weights_raw.png: invalid RGB sum at pixel ({0}, {1}), expected 255 ±3.",
+    "weights_raw.png: Ungültige RGB-Summe bei Pixel ({0}, {1}), erwartet 255 ±3."
+  ],
+  "Export incomplet : GLB 2 invalide.": [
+    "Incomplete export: invalid GLB 2.",
+    "Unvollständiger Export: Ungültiges GLB 2."
+  ],
+  "Export incomplet : blocs GLB invalides.": [
+    "Incomplete export: invalid GLB chunks.",
+    "Unvollständiger Export: Ungültige GLB-Blöcke."
+  ],
+  "Relief : dimensions invalides.": [
+    "Relief: invalid dimensions.",
+    "Relief: Ungültige Abmessungen."
+  ],
+  "Relief : PNG invalide.": [
+    "Relief: invalid PNG.",
+    "Relief: Ungültiges PNG."
+  ],
+  "Relief : PNG tronqué.": [
+    "Relief: truncated PNG.",
+    "Relief: Abgeschnittenes PNG."
+  ],
+  "Relief : bloc PNG tronqué.": [
+    "Relief: truncated PNG chunk.",
+    "Relief: Abgeschnittener PNG-Block."
+  ],
+  "Relief : CRC PNG invalide.": [
+    "Relief: invalid PNG CRC.",
+    "Relief: Ungültige PNG-CRC."
+  ],
+  "Relief : entête PNG absent.": [
+    "Relief: missing PNG header.",
+    "Relief: PNG-Kopfzeile fehlt."
+  ],
+  "Relief : PNG monochrome 16 bits non entrelacé requis (pas de PNG 8 bits/RGB).": [
+    "Relief: non-interlaced 16-bit grayscale PNG required (not 8-bit/RGB PNG).",
+    "Relief: Nicht-interlaced 16-Bit-Graustufen-PNG erforderlich (kein 8-Bit-/RGB-PNG)."
+  ],
+  "Relief : image carrée de 2 à 8193 pixels requise.": [
+    "Relief: square image from 2 to 8193 pixels required.",
+    "Relief: Quadratisches Bild mit 2 bis 8193 Pixeln erforderlich."
+  ],
+  "Relief : données linéaires requises, sans gamma ni profil couleur.": [
+    "Relief: linear data required, without gamma or color profile.",
+    "Relief: Lineare Daten ohne Gamma oder Farbprofil erforderlich."
+  ],
+  "Relief : PNG incomplet.": [
+    "Relief: incomplete PNG.",
+    "Relief: Unvollständiges PNG."
+  ],
+  "Relief : filtre PNG invalide.": [
+    "Relief: invalid PNG filter.",
+    "Relief: Ungültiger PNG-Filter."
+  ],
+  "Relief : données supplémentaires inattendues.": [
+    "Relief: unexpected extra data.",
+    "Relief: Unerwartete zusätzliche Daten."
+  ],
+  "Relief : taille ou niveau de mer incompatible avec le contrat World Machine.": [
+    "Relief: size or sea level incompatible with the World Machine contract.",
+    "Relief: Größe oder Meeresspiegel nicht mit dem World-Machine-Vertrag vereinbar."
+  ],
+  "Relief : altitude supérieure au plafond WM de 140 m ; aucune normalisation appliquée.": [
+    "Relief: elevation exceeds the 140 m WM ceiling; no normalization applied.",
+    "Relief: Höhe überschreitet die WM-Obergrenze von 140 m; keine Normalisierung angewendet."
+  ],
+  "Relief : hauteurs hors limites natives Anno après soustraction du niveau de mer ; aucun redimensionnement appliqué.": [
+    "Relief: heights exceed native Anno limits after subtracting sea level; no rescaling applied.",
+    "Relief: Höhen überschreiten nach Abzug des Meeresspiegels die nativen Anno-Grenzen; keine Skalierung angewendet."
+  ],
+  "Relief incohérent avec le GLB : écart aux sommets {0} m (orientation/échelle/export à vérifier).": [
+    "Relief inconsistent with GLB: vertex deviation {0} m (check orientation/scale/export).",
+    "Relief stimmt nicht mit GLB überein: Abweichung an Scheitelpunkten {0} m (Ausrichtung/Maßstab/Export prüfen)."
+  ],
+  "Générer automatiquement le sol à l’import": [
+    "Generate ground automatically on import",
+    "Boden beim Import automatisch erzeugen"
+  ],
+  "Répartit les matériaux du biome selon le relief. Décocher pour conserver les poids de matériaux World Machine.": [
+    "Distributes biome materials according to the terrain. Clear to keep World Machine material weights.",
+    "Verteilt Biommaterialien entsprechend dem Gelände. Deaktivieren, um die Materialgewichte aus World Machine beizubehalten."
+  ],
+  "Graine du sol (même valeur = même variante)": [
+    "Ground seed (same value = same variant)",
+    "Boden-Seed (gleicher Wert = gleiche Variante)"
+  ],
+  "Gaz arctique : cliquez sur un terrain émergé pour placer un gisement exploitable. Modification et suppression dans Éléments.": [
+    "Arctic gas: click on land above water to place a usable deposit. Edit or remove it in Elements.",
+    "Arktisches Gas: Auf Land über Wasser klicken, um ein nutzbares Vorkommen zu platzieren. Unter Elemente bearbeiten oder entfernen."
+  ],
+  "Les gisements de gaz nécessitent une île du biome Arctique.": [
+    "Gas deposits require an Arctic biome island.",
+    "Gasvorkommen erfordern eine Insel im arktischen Biom."
+  ],
+  "\nRelief 16 bits {0} × {1} : source détaillée utilisée, altitude q × 460,8 / 65535 − {2} m. Géométrie reconstruite et filtrée par LOD ; retouches conservées par rapport à la surface de référence.": [
+    "\n16-bit relief {0} × {1}: detailed source used, elevation q × 460.8 / 65535 − {2} m. Geometry rebuilt and filtered per LOD; edits preserved relative to the reference surface.",
+    "\n16-Bit-Relief {0} × {1}: detaillierte Quelle verwendet, Höhe q × 460,8 / 65535 − {2} m. Geometrie je LOD neu aufgebaut und gefiltert; Änderungen relativ zur Referenzoberfläche erhalten."
+  ],
+  "PNG required": [
+    "PNG required",
+    "PNG erforderlich",
+    "Un fichier PNG est requis"
+  ],
+  "PNG chunk length": [
+    "Invalid PNG chunk length",
+    "Ungültige PNG-Blocklänge",
+    "Longueur de bloc PNG incorrecte"
+  ],
+  "PNG CRC mismatch: incomplete or damaged export": [
+    "PNG CRC mismatch: incomplete or damaged export",
+    "PNG-CRC stimmt nicht überein: unvollständiger oder beschädigter Export",
+    "CRC PNG incorrect : export incomplet ou endommagé"
+  ],
+  "PNG end chunk": [
+    "Invalid PNG end chunk",
+    "Ungültiger PNG-Endblock",
+    "Bloc de fin PNG incorrect"
+  ],
+  "Expected non-interlaced RGB/RGBA 8-bit PNG": [
+    "Expected non-interlaced RGB/RGBA 8-bit PNG",
+    "Nicht verschachteltes RGB/RGBA-PNG mit 8 Bit erwartet",
+    "Un PNG RGB/RGBA 8 bits non entrelacé est requis"
+  ],
+  "PNG incomplete: header or IEND missing": [
+    "PNG incomplete: header or IEND missing",
+    "PNG unvollständig: Header oder IEND fehlt",
+    "PNG incomplet : en-tête ou IEND manquant"
+  ],
+  "PNG filter": [
+    "Unsupported PNG filter",
+    "Nicht unterstützter PNG-Filter",
+    "Filtre PNG non pris en charge"
+  ],
+  "Unknown target biome: ": [
+    "Unknown target biome: ",
+    "Unbekanntes Zielbiom: ",
+    "Biome cible inconnu : "
+  ],
+  "Biome material set unavailable: ": [
+    "Biome material set unavailable: ",
+    "Biom-Materialsatz nicht verfügbar: ",
+    "Matériaux du biome indisponibles : "
+  ],
+  "No material for ": [
+    "No material for ",
+    "Kein Material für ",
+    "Aucun matériau pour "
+  ],
+  "Material mapping must contain three distinct layers": [
+    "Material mapping must contain three distinct layers",
+    "Die Materialzuordnung muss drei unterschiedliche Ebenen enthalten",
+    "L’association des matériaux doit contenir trois couches distinctes"
+  ],
+  "Empty material weights": [
+    "Empty material weights",
+    "Leere Materialgewichte",
+    "Poids de matériaux vides"
+  ],
+  "GLB JSON chunk": [
+    "Invalid GLB JSON chunk",
+    "Ungültiger GLB-JSON-Block",
+    "Bloc JSON GLB incorrect"
+  ],
+  "GLB buffers must be embedded": [
+    "GLB buffers must be embedded",
+    "GLB-Puffer müssen eingebettet sein",
+    "Les buffers GLB doivent être intégrés"
+  ],
+  "GLB BIN chunk": [
+    "Missing GLB BIN chunk",
+    "GLB-BIN-Block fehlt",
+    "Bloc BIN GLB manquant"
+  ],
+  "World Machine schemaVersion 2, meters, Y required": [
+    "World Machine schemaVersion 2, meters, Y required",
+    "World Machine schemaVersion 2, meters, Y erforderlich",
+    "World Machine exige schemaVersion 2, meters et Y"
+  ],
+  "Unknown biome": [
+    "Unknown biome",
+    "Unbekanntes Biom",
+    "Biome inconnu"
+  ],
+  "Unsupported island dimensions": [
+    "Unsupported island dimensions",
+    "Nicht unterstützte Inselabmessungen",
+    "Dimensions d’île non prises en charge"
+  ],
+  "Weights must use linear UV0": [
+    "Weights must use linear UV0",
+    "Gewichte müssen lineare UV0 verwenden",
+    "Les poids doivent utiliser des UV0 linéaires"
+  ],
+  "Weights channels disagree with biome": [
+    "Weights channels disagree with biome",
+    "Gewichtskanäle stimmen nicht mit dem Biom überein",
+    "Les canaux de poids ne correspondent pas au biome"
+  ],
+  "Only untransformed UV0 textures are supported": [
+    "Only untransformed UV0 textures are supported",
+    "Nur unveränderte UV0-Texturen werden unterstützt",
+    "Seules les textures UV0 sans transformation sont prises en charge"
+  ],
+  "Embedded image bounds": [
+    "Embedded image outside buffer bounds",
+    "Eingebettetes Bild außerhalb des Puffers",
+    "Image intégrée hors des limites du buffer"
+  ],
+  "Texture declaration mismatch: ": [
+    "Texture declaration mismatch: ",
+    "Abweichende Texturdeklaration: ",
+    "Déclaration de texture incohérente : "
+  ],
+  "External/embedded texture mismatch: ": [
+    "External/embedded texture mismatch: ",
+    "Externe und eingebettete Textur stimmen nicht überein: ",
+    "Texture externe et intégrée différentes : "
+  ],
+  "GLB scene missing": [
+    "GLB scene missing",
+    "GLB-Szene fehlt",
+    "Scène GLB manquante"
+  ],
+  "Singular node transform": [
+    "Singular node transform",
+    "Singuläre Knotentransformation",
+    "Transformation de nœud singulière"
+  ],
+  "Normals missing": [
+    "Normals missing",
+    "Normalen fehlen",
+    "Normales manquantes"
+  ],
+  "Invalid vertex attributes": [
+    "Invalid vertex attributes",
+    "Ungültige Scheitelpunktattribute",
+    "Attributs de sommets incorrects"
+  ],
+  "Terrain has no triangles": [
+    "Terrain has no triangles",
+    "Gelände enthält keine Dreiecke",
+    "Le terrain ne contient aucun triangle"
+  ],
+  "Transformed geometry disagrees with manifest bounds": [
+    "Transformed geometry disagrees with manifest bounds",
+    "Transformierte Geometrie stimmt nicht mit Manifestgrenzen überein",
+    "La géométrie transformée ne correspond pas aux limites du manifeste"
+  ],
+  "Heights exceed declared or Anno limits; no automatic rescaling": [
+    "Heights exceed declared or Anno limits; no automatic rescaling",
+    "Höhen überschreiten deklarierte oder Anno-Grenzen; keine automatische Skalierung",
+    "Les hauteurs dépassent les limites déclarées ou celles d’Anno ; aucune remise à l’échelle automatique"
+  ],
+  "Mesh span mismatch": [
+    "Mesh span mismatch",
+    "Abweichende Netzausdehnung",
+    "Étendue du maillage incohérente"
+  ],
+  "Package path must be relative": [
+    "Package path must be relative",
+    "Paketpfad muss relativ sein",
+    "Le chemin du paquet doit être relatif"
+  ],
+  "Package path escapes folder": [
+    "Package path escapes folder",
+    "Paketpfad verlässt den Ordner",
+    "Le chemin du paquet sort du dossier"
+  ],
+  "Le fichier de textes doit avoir une racine ModOps.": [
+    "The text file must have a ModOps root.",
+    "Die Textdatei muss ein ModOps-Wurzelelement haben."
+  ],
+  "Toutes les routes maritimes sont accessibles.": [
+    "All sea routes are accessible.",
+    "Alle Seerouten sind erreichbar."
+  ],
+  "Placer le point de départ des bateaux": [
+    "Place ship starting point",
+    "Schiffsstartpunkt platzieren"
+  ],
+  "Choisir automatiquement le point de départ": [
+    "Choose starting point automatically",
+    "Startpunkt automatisch wählen"
+  ],
+  "Cliquez en mer pour choisir le point de départ des bateaux du gabarit. Échap annule le placement.": [
+    "Click at sea to choose the map template’s ship starting point. Escape cancels placement.",
+    "Klicken Sie ins Meer, um den Schiffsstartpunkt der Kartenvorlage zu wählen. Escape bricht die Platzierung ab."
+  ],
+  "Point de départ enregistré.": [
+    "Starting point saved.",
+    "Startpunkt gespeichert."
+  ],
+  "Placement du point de départ annulé.": [
+    "Starting point placement cancelled.",
+    "Platzierung des Startpunkts abgebrochen."
+  ],
+  "Point de départ des bateaux du gabarit — utilisez le bouton de placement pour le déplacer": [
+    "Map template ship starting point — use the placement button to move it",
+    "Schiffsstartpunkt der Kartenvorlage — mit der Platzierungsschaltfläche verschieben"
+  ],
+  "Le repère bleu indique le point de départ des bateaux défini dans la carte. Le placement manuel permet de le choisir en mer ; le choix automatique trouve une position libre. Cela ne crée pas de navire et ne fixe pas l’arrivée de tous les bateaux entre régions.": [
+    "The blue marker shows the ship starting point defined in the map. Place it manually at sea or let the automatic option find a free position. This does not create ships or determine where every ship transferred between regions arrives.",
+    "Die blaue Markierung zeigt den in der Karte definierten Schiffsstartpunkt. Platzieren Sie ihn manuell im Meer oder lassen Sie automatisch eine freie Position suchen. Dadurch werden keine Schiffe erzeugt und nicht alle Ankunftspositionen zwischen Regionen festgelegt."
+  ],
+  "Destination : ": [
+    "Destination: ",
+    "Ziel: "
+  ],
+  "Sortie : ": [
+    "Exit: ",
+    "Ausfahrt: "
+  ],
+  "Voir toute la carte": [
+    "Fit whole map",
+    "Gesamte Karte anzeigen"
+  ],
+  "Molette : zoom · Bouton central glissé : déplacer la carte · Glisser une île : la déplacer": [
+    "Mouse wheel: zoom · Middle drag: pan map · Drag an island: move it",
+    "Mausrad: Zoom · Mittlere Maustaste ziehen: Karte verschieben · Insel ziehen: Insel verschieben"
+  ],
+  "Nord-Ouest": [
+    "Northwest",
+    "Nordwesten"
+  ],
+  "Nord-Est": [
+    "Northeast",
+    "Nordosten"
+  ],
+  "Sud-Ouest": [
+    "Southwest",
+    "Südwesten"
+  ],
+  "Sud-Est": [
+    "Southeast",
+    "Südosten"
+  ],
+  "Clic gauche / glisser : placer ou déplacer le comptoir.\nClic droit glissé : tourner la vue 3D. Bouton central glissé : déplacer la vue. Molette : zoom.\nLes routes cherchent le plus court passage en mer et contournent les continents.": [
+    "Left click / drag: place or move the trading post.\nRight drag: rotate the 3D view. Middle drag: pan the view. Mouse wheel: zoom.\nRoutes seek the shortest sea passage around continents.",
+    "Linksklick / Ziehen: Kontor platzieren oder verschieben.\nRechte Maustaste ziehen: 3D-Ansicht drehen. Mittlere Maustaste ziehen: Ansicht verschieben. Mausrad: Zoom.\nRouten suchen den kürzesten Seeweg um Kontinente."
+  ],
+  "{0} × {1} · Graine {2} · {3} emplacements": [
+    "{0} × {1} · Seed {2} · {3} slots",
+    "{0} × {1} · Seed {2} · {3} Plätze"
+  ],
+  "Points de passage maritimes invalides.": [
+    "Invalid sea route waypoints.",
+    "Ungültige Wegpunkte der Seeroute."
+  ],
+  "Corriger la route sélectionnée": [
+    "Edit selected route",
+    "Ausgewählte Route bearbeiten"
+  ],
+  "Sélectionnez une destination pour modifier son trajet.": [
+    "Select a destination to edit its route.",
+    "Wählen Sie ein Ziel, um dessen Route zu bearbeiten."
+  ],
+  "Retirer le dernier point": [
+    "Remove last waypoint",
+    "Letzten Wegpunkt entfernen"
+  ],
+  "Rétablir le trajet automatique": [
+    "Restore automatic route",
+    "Automatische Route wiederherstellen"
+  ],
+  "Rouge : trajet en erreur, non exportable. Sélectionnez sa destination puis Corriger : cliquez en mer pour ajouter des points de passage dans l’ordre du départ vers l’arrivée ; glissez un point pour le déplacer. Les terres et les autres comptoirs restent interdits. Échap quitte la correction.": [
+    "Red: invalid route, cannot be exported. Select its destination, then Edit: click at sea to add waypoints from departure to arrival; drag a waypoint to move it. Land and other trading posts remain forbidden. Escape exits editing.",
+    "Rot: ungültige Route, nicht exportierbar. Ziel wählen, dann Bearbeiten: Im Meer klicken, um Wegpunkte vom Start zum Ziel hinzuzufügen; einen Wegpunkt zum Verschieben ziehen. Land und andere Kontore bleiben gesperrt. Escape beendet die Bearbeitung."
+  ],
+  "Modifier la route sélectionnée": [
+    "Edit selected route",
+    "Ausgewählte Route bearbeiten"
+  ],
+  "Supprimer le point sélectionné": [
+    "Delete selected waypoint",
+    "Ausgewählten Wegpunkt löschen"
+  ],
+  "Cliquez sur un point numéroté pour le sélectionner.": [
+    "Click a numbered waypoint to select it.",
+    "Klicken Sie auf einen nummerierten Wegpunkt, um ihn auszuwählen."
+  ],
+  "Point sélectionné : {0}": [
+    "Selected waypoint: {0}",
+    "Ausgewählter Wegpunkt: {0}"
+  ],
+  "Routes valides ou en erreur : sélectionnez une destination puis Modifier. Cliquez sur un point numéroté pour le sélectionner (orange), glissez-le pour le déplacer ou utilisez Supprimer le point sélectionné / Suppr. Un clic en mer ajoute un point de passage.": [
+    "Valid or failed routes: select a destination, then Edit. Click a numbered waypoint to select it (orange), drag it to move it, or use Delete selected waypoint / Delete. Clicking at sea adds a waypoint.",
+    "Gültige oder fehlerhafte Routen: Ziel wählen, dann Bearbeiten. Einen nummerierten Wegpunkt zum Auswählen anklicken (orange), zum Verschieben ziehen oder Ausgewählten Wegpunkt löschen / Entf verwenden. Ein Klick ins Meer fügt einen Wegpunkt hinzu."
+  ],
+  "Rouge : trajet en erreur, non exportable. Ajoutez les points dans l’ordre du départ vers l’arrivée. Les terres et les autres comptoirs restent interdits. Échap quitte la modification.": [
+    "Red: invalid route, cannot be exported. Add waypoints in departure-to-arrival order. Land and other trading posts remain forbidden. Escape exits editing.",
+    "Rot: ungültige Route, nicht exportierbar. Wegpunkte vom Start zum Ziel hinzufügen. Land und andere Kontore bleiben gesperrt. Escape beendet die Bearbeitung."
+  ],
+  "En mode modification, les points du trajet automatique deviennent eux aussi sélectionnables, déplaçables et supprimables. Les comptoirs de départ et d’arrivée restent fixes.": [
+    "In edit mode, automatically generated route points can also be selected, moved and deleted. The departure and arrival trading posts remain fixed.",
+    "Im Bearbeitungsmodus können auch automatisch erzeugte Routenpunkte ausgewählt, verschoben und gelöscht werden. Die Kontore am Start und Ziel bleiben fest."
+  ],
+  "En mode modification, cliquez sur un segment pour insérer un point entre ses voisins. Un clic en dehors du tracé ajoute un point à la fin.": [
+    "In edit mode, click a segment to insert a point between its neighbours. Clicking away from the route appends a point at the end.",
+    "Klicken Sie im Bearbeitungsmodus auf einen Abschnitt, um einen Punkt zwischen seinen Nachbarn einzufügen. Ein Klick außerhalb der Route fügt einen Punkt am Ende hinzu."
+  ],
+  "Ctrl+Z : annuler une modification de route. Ctrl+Y : la rétablir. Un glissement complet compte comme une seule modification.": [
+    "Ctrl+Z: undo a route edit. Ctrl+Y: redo it. A complete drag counts as a single edit.",
+    "Strg+Z: eine Routenänderung rückgängig machen. Strg+Y: wiederholen. Ein vollständiger Ziehvorgang zählt als eine Änderung."
+  ],
+  "Création de la carte de la région personnalisée : ": [
+    "Creating the custom region map: ",
+    "Karte der benutzerdefinierten Region wird erstellt: "
+  ],
+  "Adaptation d’une carte du jeu pour les îles de 768 : ": [
+    "Adapting a game map for 768-sized islands: ",
+    "Spielkarte wird für Inseln der Größe 768 angepasst: "
+  ],
+  "Les points automatiques sont modifiables. Glissez le repère Arrivée pour déplacer l’extrémité du trajet vers la région de destination, sans déplacer son comptoir. Ctrl+Z et Ctrl+Y fonctionnent aussi pour ce point.": [
+    "Automatic points are editable. Drag the Arrival marker to move the destination endpoint without moving its trading post. Ctrl+Z and Ctrl+Y also apply to this point.",
+    "Automatische Punkte sind bearbeitbar. Ziehen Sie die Markierung Ankunft, um den Endpunkt an der Zielregion zu verschieben, ohne deren Kontor zu bewegen. Strg+Z und Strg+Y gelten auch für diesen Punkt."
+  ],
+  "Arrivée": [
+    "Arrival",
+    "Ankunft"
+  ],
+  "Point d’arrivée maritime invalide.": [
+    "Invalid sea route arrival point.",
+    "Ungültiger Ankunftspunkt der Seeroute."
+  ],
+  "Glissez les repères Départ et Arrivée pour déplacer les extrémités de la route sélectionnée sans déplacer les comptoirs. Ces positions sont propres à chaque route. Ctrl+Z et Ctrl+Y fonctionnent aussi pour ces points.": [
+    "Drag the Departure and Arrival markers to move the selected route endpoints without moving the trading posts. Each route has its own endpoint positions. Ctrl+Z and Ctrl+Y also apply to these points.",
+    "Ziehen Sie die Markierungen Abfahrt und Ankunft, um die Endpunkte der ausgewählten Route zu verschieben, ohne die Kontore zu bewegen. Jede Route hat eigene Endpunktpositionen. Strg+Z und Strg+Y gelten auch für diese Punkte."
+  ],
+  "Départ": [
+    "Departure",
+    "Abfahrt"
+  ],
+  "Point de départ maritime invalide.": [
+    "Invalid sea route departure point.",
+    "Ungültiger Abfahrtspunkt der Seeroute."
+  ],
+  "télécharger world machine depuis leur site web ?": [
+    "download World Machine from their website?",
+    "World Machine von der offiziellen Website herunterladen?"
+  ],
+  "Impossible d’ouvrir le navigateur. Ouvrez https://www.world-machine.com/download.php dans votre navigateur.": [
+    "Unable to open the browser. Open https://www.world-machine.com/download.php in your browser.",
+    "Der Browser konnte nicht geöffnet werden. Öffnen Sie https://www.world-machine.com/download.php in Ihrem Browser."
+  ],
+  "Pour importer World Machine, cliquez sur « Importer une île World Machine » dans la navigation de gauche et sélectionnez le GLB.": [
+    "To import from World Machine, click “Import a World Machine island” in the left sidebar and select the GLB.",
+    "Klicken Sie links auf „World-Machine-Insel importieren“ und wählen Sie die GLB aus."
+  ],
+  "Rapport de crash": [
+    "Crash report",
+    "Absturzbericht"
+  ],
+  "Diagnostic disponible": [
+    "Diagnostic available",
+    "Diagnose verfügbar"
+  ],
+  "Changement d’espace": [
+    "Switching workspace",
+    "Arbeitsbereich wechseln"
+  ],
+  "Zone d’application": [
+    "Application area",
+    "Anwendungsbereich"
+  ],
+  "Gisement de gaz arctique": [
+    "Arctic gas deposit",
+    "Arktisches Gasvorkommen"
+  ],
+  "Rocher de glace": [
+    "Ice rock",
+    "Eisfelsen"
+  ],
+  "Plaque de glace — petite": [
+    "Ice floe — small",
+    "Eisscholle — klein"
+  ],
+  "Plaque de glace — moyenne": [
+    "Ice floe — medium",
+    "Eisscholle — mittel"
+  ],
+  "Plaque de glace — grande": [
+    "Ice floe — large",
+    "Eisscholle — groß"
+  ],
+  "Hauteur invalide.": [
+    "Invalid height.",
+    "Ungültige Höhe."
+  ],
+  "Outil en cours": [
+    "Active tool",
+    "Aktives Werkzeug"
+  ],
+  "Enregistrement des objets avant export…": [
+    "Saving objects before export…",
+    "Objekte vor dem Export speichern…"
+  ],
+  "Rectangle d’apparition invalide.": [
+    "Invalid spawn rectangle.",
+    "Ungültiges Erscheinungsrechteck."
+  ],
+  "Grille d’apparition invalide.": [
+    "Invalid spawn grid.",
+    "Ungültiges Erscheinungsraster."
+  ],
+  "Rotation invalide.": [
+    "Invalid rotation.",
+    "Ungültige Drehung."
+  ],
+  "AreaIDs absent : restauration des emprises impossible.": [
+    "AreaIDs missing: cannot restore footprints.",
+    "AreaIDs fehlen: Grundflächen können nicht wiederhergestellt werden."
+  ],
+  "GameData absent : blocage de construction impossible.": [
+    "GameData missing: cannot block construction.",
+    "GameData fehlen: Bauen kann nicht gesperrt werden."
+  ],
+  "Ajouter un gisement de gaz arctique": [
+    "Add an Arctic gas deposit",
+    "Arktisches Gasvorkommen hinzufügen"
+  ],
+  "♨  Gaz arctique": [
+    "♨  Arctic gas",
+    "♨  Arktisches Gas"
+  ],
+  "Gisements : argile, pétrole et gaz": [
+    "Deposits: clay, oil and gas",
+    "Vorkommen: Lehm, Öl und Gas"
+  ],
+  "Choisissez Argile, Pétrole ou Gaz arctique, puis cliquez sur un terrain émergé. Le gaz nécessite le biome Arctique et le DLC Le Passage. Chaque clic ajoute un emplacement. Pour le pétrole, placez plusieurs puits voisins pour former un gisement.": [
+    "Choose Clay, Oil or Arctic gas, then click on land above sea level. Gas requires the Arctic biome and The Passage DLC. Each click adds a slot. For oil, place several nearby wells to form a deposit.",
+    "Wählen Sie Lehm, Öl oder arktisches Gas und klicken Sie auf Land über dem Meeresspiegel. Gas erfordert das arktische Biom und den DLC Die Passage. Jeder Klick fügt einen Standort hinzu. Platzieren Sie für Öl mehrere benachbarte Bohrstellen, um ein Vorkommen zu bilden."
+  ],
+  "Carré : argile. Losange : pétrole ou gaz. Jaune : en attente ; gris : enregistré. Dans l’onglet Projet, validez le terrain pour conserver les ajouts. Ctrl+Z / Ctrl+Y : annuler / rétablir. L’activation en jeu dépend des ressources de la session.": [
+    "Square: clay. Diamond: oil or gas. Yellow: pending; grey: saved. In the Project tab, apply the terrain to retain additions. Ctrl+Z / Ctrl+Y: undo / redo. In-game activation depends on session resources.",
+    "Quadrat: Lehm. Raute: Öl oder Gas. Gelb: ausstehend; grau: gespeichert. Übernehmen Sie das Gelände im Reiter Projekt, um Ergänzungen zu behalten. Strg+Z / Strg+Y: rückgängig / wiederholen. Die Aktivierung im Spiel hängt von den Sitzungsressourcen ab."
+  ],
+  "Sol naturel aléatoire": [
+    "Random natural ground",
+    "Zufälliger natürlicher Boden"
+  ],
+  "La graine répartit les matériaux du biome sur les plages, les plaines, les pentes et les montagnes. Les hauteurs et les fonds marins sont conservés.": [
+    "The seed distributes biome materials across beaches, plains, slopes and mountains. Heights and the seabed are preserved.",
+    "Der Seed verteilt die Materialien des Bioms auf Strände, Ebenen, Hänge und Berge. Höhen und Meeresboden bleiben erhalten."
+  ],
+  "Graine : ": [
+    "Seed: ",
+    "Seed: "
+  ],
+  "Autre variante": [
+    "Another variant",
+    "Andere Variante"
+  ],
+  "Détails et brillance du sol": [
+    "Ground detail and reflectance",
+    "Bodendetails und Glanz"
+  ],
+  "Utiliser les normales et la brillance des matériaux dans l’aperçu uniquement. Décochez pour comparer le rendu.": [
+    "Use material normals and reflectance in the preview only. Uncheck to compare the rendering.",
+    "Materialnormalen und Glanz nur in der Vorschau verwenden. Zum Vergleich deaktivieren."
+  ],
+  "Rendu détaillé sur GPU": [
+    "Detailed GPU rendering",
+    "Detailliertes GPU-Rendering"
+  ],
+  "Textures répétées par matériau, normales du projet et mélange des couches au zoom. Décochez pour le mode léger.": [
+    "Tiled material textures, project normals and layer blending when zooming. Uncheck for lightweight mode.",
+    "Gekachelte Materialtexturen, Projektnormalen und Schichtmischung beim Zoomen. Für den sparsamen Modus deaktivieren."
+  ],
+  "Rendu GPU · {0} matériaux · textures {1} × {1}.": [
+    "GPU rendering · {0} materials · textures {1} × {1}.",
+    "GPU-Rendering · {0} Materialien · Texturen {1} × {1}."
+  ],
+  "Ce ZIP contient plusieurs mods. Ouvrez le ZIP d’un seul mod.": [
+    "This ZIP contains multiple mods. Open a ZIP containing one mod.",
+    "Dieses ZIP enthält mehrere Mods. Öffnen Sie ein ZIP mit einem einzelnen Mod."
+  ],
+  "Ouvrir un mod ZIP — choisir une île": [
+    "Open mod ZIP — choose an island",
+    "Mod-ZIP öffnen — Insel auswählen"
+  ],
+  "Régions du mod conservées : ": [
+    "Preserved mod regions: ",
+    "Beibehaltene Mod-Regionen: "
+  ],
+  "Placer le départ": [
+    "Place departure",
+    "Startpunkt platzieren"
+  ],
+  "Placer l’arrivée": [
+    "Place arrival",
+    "Zielpunkt platzieren"
+  ],
+  "Cliquez sur la carte, y compris en mer, pour placer l’extrémité. Échap annule.": [
+    "Click on the map, including open water, to place the endpoint. Escape cancels.",
+    "Klicken Sie auf die Karte, auch auf offenes Wasser, um den Endpunkt zu platzieren. Escape bricht ab."
+  ],
+  "Molette : zoom. Ctrl + molette : rotation. Maj + molette : écartement des deux éléments. Clic gauche : placer la mine. Choisissez une ressource adaptée à la session ; les ressources DLC nécessitent le DLC correspondant.": [
+    "Wheel: zoom. Ctrl + wheel: rotate. Shift + wheel: adjust spacing between the two elements. Left click: place the mine. Choose a resource suitable for the session; DLC resources require the corresponding DLC.",
+    "Mausrad: Zoom. Strg-Taste + Mausrad: drehen. Umschalttaste + Mausrad: Abstand zwischen den beiden Elementen ändern. Linksklick: Mine platzieren. Wählen Sie eine zur Sitzung passende Ressource; DLC-Ressourcen benötigen den entsprechenden DLC."
+  ],
+  "Molette : zoom. Ctrl + molette : rotation. Maj + molette : écartement des deux éléments. Clic gauche : placer la mine.": [
+    "Wheel: zoom. Ctrl + wheel: rotate. Shift + wheel: adjust spacing between the two elements. Left click: place the mine.",
+    "Mausrad: Zoom. Strg + Mausrad: drehen. Umschalt + Mausrad: Abstand zwischen den beiden Elementen ändern. Linksklick: Mine platzieren."
+  ],
+  "Hauteur de terrain invalide pour placer la mine.": [
+    "Invalid terrain height for mine placement.",
+    "Ungültige Geländehöhe zum Platzieren der Mine."
+  ],
+  "Île de 768 au hasard": [
+    "Random 768 island",
+    "Zufällige 768er-Insel"
+  ],
+  "Rétablir le tirage 768": [
+    "Restore random 768 island",
+    "Zufällige 768er-Insel wiederherstellen"
+  ],
+  "Sélectionnez une île fixe de 768 pour rétablir le tirage.": [
+    "Select a fixed 768 island to restore random selection.",
+    "Wähle eine fest platzierte 768er-Insel, um die Zufallsauswahl wiederherzustellen."
+  ],
+  "Les îles de 768 du même biome partagent un pool entre les mods actifs. Choisissez « Ajouter en fixe » dans la vue 2D pour imposer une île à cet emplacement.": [
+    "All active mods share a pool of 768 islands per biome. Choose “Add as fixed” in the 2D view to use a specific island at that position.",
+    "Alle aktiven Mods teilen sich pro Biom einen Pool von 768er-Inseln. Wähle in der 2D-Ansicht „Fest hinzufügen“, um an dieser Position eine bestimmte Insel zu platzieren."
+  ],
+  "Les deux signatures de surface World Machine sont différentes.": [
+    "The two World Machine surface signatures differ.",
+    "Die beiden World-Machine-Oberflächensignaturen unterscheiden sich."
+  ],
+  "Le PNG de surface ne correspond pas au PNG de poids. Utilisez les fichiers du même Final Build.": [
+    "The surface PNG does not match the weight PNG. Use the files from the same Final Build.",
+    "Die Oberflächen-PNG passt nicht zur Gewichtungs-PNG. Verwende die Dateien aus demselben Final Build."
+  ],
+  "Palette de surface régionale incohérente.": [
+    "Inconsistent regional surface palette.",
+    "Die regionale Oberflächenpalette ist inkonsistent."
+  ],
+  "Nombre de matériaux incorrect pour les masques World Machine.": [
+    "The material count does not match the World Machine masks.",
+    "Die Materialanzahl passt nicht zu den World-Machine-Masken."
+  ],
+  "Les cartes de surface et de poids ont des dimensions différentes.": [
+    "The surface and weight maps have different dimensions.",
+    "Oberflächen- und Gewichtungskarte sind unterschiedlich groß."
+  ],
+  "La carte de surface régionale doit utiliser le format linéaire UV0 version 1.": [
+    "The regional surface map must use linear UV0 format version 1.",
+    "Die regionale Oberflächenkarte muss das lineare UV0-Format in Version 1 verwenden."
+  ],
+  "Surface World Machine régionale : six couches et accentuation native des matériaux.\n": [
+    "Regional World Machine surface with six layers and native material sharpening.\n",
+    "Regionale World-Machine-Oberfläche mit sechs Schichten und nativer Materialschärfung.\n"
+  ],
+  "Les côtes permettent de placer un comptoir. Le bâti d’origine inclut les objets de quête et les bâtiments de tiers.": [
+    "Registered coasts allow trading posts. Existing buildings include quest objects and third-party buildings.",
+    "An registrierten Küsten können Kontore platziert werden. Der Baubestand umfasst Questobjekte und Gebäude Dritter."
+  ],
+  "Bâti d’origine": [
+    "Existing buildings",
+    "Baubestand"
+  ],
+  "Côtes": [
+    "Coasts",
+    "Küsten"
+  ],
+  "Pool partagé 768": [
+    "Shared 768 pool",
+    "Gemeinsamer 768er-Pool"
+  ],
+  "Dans une nouvelle partie, le jeu peut tirer cette île sur un emplacement compatible avec sa taille et son biome.": [
+    "In a new game, this island can be selected for a slot matching its size and biome.",
+    "In einer neuen Partie kann diese Insel für einen Platz mit passender Größe und passendem Biom ausgewählt werden."
+  ],
+  "Choisissez le dossier du jeu pour créer la région personnalisée.": [
+    "Select the game folder to create the custom region.",
+    "Wähle den Spielordner aus, um die eigene Region zu erstellen."
+  ],
+  "Pour une zone active de plus de 384 cases, choisissez une région personnalisée ou désactivez le tirage aléatoire.": [
+    "For an active area over 384 tiles, choose a custom region or turn off random selection.",
+    "Wähle für eine aktive Fläche über 384 Felder eine eigene Region oder deaktiviere die Zufallsauswahl."
+  ],
+  "\nassets.xml (data/config/export/main/asset) déclare une RandomIsland lorsque le tirage aléatoire est activé à l’export compilé. Le GUID réservé, la région, le type Normal et les conditions du modèle de carte déterminent son éligibilité. Pas de garantie d’apparition pour chaque seed. Les fichiers formaptemplate restent destinés au placement manuel. Les îles Small, Medium et Large participent au tirage des emplacements compatibles de leur biome dans les cartes du jeu. Les îles de 768 participent au pool partagé de leur biome pour les régions personnalisées équipées d’un emplacement de 768. Dans la vue 2D d’une région personnalisée, vous pouvez également choisir une île fixe. Ne confondez pas le GUID réservé RandomIsland avec le CHANGEME du fragment de placement manuel.": [
+    "The assets.xml file registers the RandomIsland under its reserved GUID when random selection is enabled. Small, Medium and Large islands can appear in matching slots for their biome in a new game. A 768 island joins the shared pool for compatible custom regions. You can also choose a fixed island in the custom region’s 2D view. The formaptemplate files are for manual placement. Use a separate GUID in the manual placement fragment.",
+    "Bei aktivierter Zufallsauswahl registriert assets.xml die RandomIsland unter ihrer reservierten GUID. Kleine, mittlere und große Inseln können in einer neuen Partie auf passenden Plätzen ihres Bioms erscheinen. 768er-Inseln gehören zum gemeinsamen Pool für passende eigene Regionen. In der 2D-Ansicht der eigenen Region lässt sich auch eine feste Insel wählen. Die formaptemplate-Dateien dienen der manuellen Platzierung. Verwende dafür eine separate GUID."
+  ],
+  "Éditeur terrain GPU 3D": [
+    "3D GPU terrain editor",
+    "3D-Geländeeditor (GPU)"
+  ],
+  "Déplacer": [
+    "Move",
+    "Verschieben"
+  ],
+  "Ajouter apparition": [
+    "Add spawn area",
+    "Spawn-Bereich hinzufügen"
+  ],
+  "Zone : coin haut gauche": [
+    "Area: upper-left corner",
+    "Bereich: obere linke Ecke"
+  ],
+  "Zone : coin bas droit": [
+    "Area: lower-right corner",
+    "Bereich: untere rechte Ecke"
+  ],
+  "Tracer": [
+    "Draw",
+    "Zeichnen"
+  ],
+  "Continuer": [
+    "Continue",
+    "Weiter"
+  ],
+  "Point bateau invalide : choisissez la mer près d’un bord, à distance des îles.": [
+    "Invalid ship start. Choose open water near an edge, away from islands.",
+    "Ungültiger Schiffsstart. Wählen Sie freies Wasser nahe dem Kartenrand mit Abstand zu den Inseln."
+  ],
+  "Le point bateau doit rester près d’un bord et à distance des îles. Déplacez-le ou rétablissez son placement automatique.": [
+    "The ship start must be near an edge and clear of islands. Move it or restore automatic placement.",
+    "Der Schiffsstart muss in Randnähe und mit Abstand zu den Inseln liegen. Verschieben Sie ihn oder stellen Sie die automatische Platzierung wieder her."
+  ],
+  "Destructible en jeu": [
+    "Destructible in game",
+    "Im Spiel zerstörbar"
+  ],
+  "Déplacer au prochain clic sur le terrain": [
+    "Move with the next click on the terrain",
+    "Mit dem nächsten Klick ins Gelände verschieben"
+  ],
+  "Sélectionner et modifier": [
+    "Select and edit",
+    "Auswählen und bearbeiten"
+  ],
+  "Utiliser cette hauteur": [
+    "Use this height",
+    "Diese Höhe verwenden"
+  ],
+  "Effacer la hauteur cible": [
+    "Clear target height",
+    "Zielhöhe löschen"
+  ],
+  "Graine des décors du biome": [
+    "Biome scenery seed",
+    "Startwert für Biomdekorationen"
+  ],
+  "Générer les décors": [
+    "Generate scenery",
+    "Dekorationen generieren"
+  ],
+  "Remplace la génération précédente à la validation et conserve les décors manuels. Les décors générés sont destructibles.": [
+    "Validating replaces previously generated scenery and keeps manually placed objects. Generated scenery is destructible.",
+    "Beim Bestätigen werden zuvor generierte Dekorationen ersetzt. Von Hand platzierte Objekte bleiben erhalten. Generierte Dekorationen sind zerstörbar."
+  ],
+  "Voir le fond pendant la pose aquatique": [
+    "Show the bed when placing aquatic scenery",
+    "Gewässergrund beim Platzieren von Wasserdekorationen anzeigen"
+  ],
+  "Appliquer les arbres": [
+    "Apply trees",
+    "Bäume übernehmen"
+  ],
+  "Effacer l’aperçu": [
+    "Clear preview",
+    "Vorschau verwerfen"
+  ],
+  "Appliquer l’emprise": [
+    "Apply footprint",
+    "Inselfläche übernehmen"
+  ],
+  "Annuler le dessin": [
+    "Cancel drawing",
+    "Zeichnen abbrechen"
+  ],
+  "Créer et charger l’extension maximale": [
+    "Create and load the maximum extent",
+    "Maximale Erweiterung erstellen und laden"
+  ],
+  "Abandonner les retouches en cours": [
+    "Discard pending edits",
+    "Ausstehende Änderungen verwerfen"
+  ],
+  "Charger un maillage OBJ / glTF / GLB": [
+    "Load an OBJ / glTF / GLB mesh",
+    "OBJ-/glTF-/GLB-Geländemodell laden"
+  ],
+  "Reconstruire le maillage fusionné": [
+    "Rebuild the merged mesh",
+    "Zusammengeführtes Geländemodell neu erstellen"
+  ],
+  "Cadrer la limite maximale (grise)": [
+    "Frame the maximum boundary (grey)",
+    "Maximale Begrenzung (grau) einpassen"
+  ],
+  "↶ Annuler": [
+    "↶ Undo",
+    "↶ Rückgängig"
+  ],
+  "↷ Rétablir": [
+    "↷ Redo",
+    "↷ Wiederholen"
+  ],
+  "Éditeur GPU Direct3D 11...": [
+    "Direct3D 11 GPU editor...",
+    "Direct3D-11-GPU-Editor..."
+  ],
+  "Charger un jeu de matériaux…": [
+    "Load a material set…",
+    "Materialsatz laden…"
+  ],
+  "Utiliser": [
+    "Use",
+    "Verwenden"
+  ],
+  "Effacer le prélèvement": [
+    "Clear the sample",
+    "Aufgenommenes Material verwerfen"
+  ],
+  "Générer le sol": [
+    "Generate ground",
+    "Boden generieren"
+  ],
+  "Vue 3D": [
+    "3D view",
+    "3D-Ansicht"
+  ],
+  "Argile": [
+    "Clay",
+    "Lehm"
+  ],
+  "Ressource ": [
+    "Resource ",
+    "Ressource "
+  ],
+  "Cliquez sur le terrain pour déplacer le décor. Échap annule.": [
+    "Click the terrain to move the object. Press Esc to cancel.",
+    "Klicken Sie ins Gelände, um das Objekt zu verschieben. Mit Esc brechen Sie ab."
+  ],
+  " · {0}, {1} (en attente)": [
+    " · {0}, {1} (pending)",
+    " · {0}, {1} (ausstehend)"
+  ],
+  "Décor en attente de validation.": [
+    "Scenery placement is awaiting confirmation.",
+    "Die Dekoration wartet auf Bestätigung."
+  ],
+  "Cascade animée.": [
+    "Animated waterfall.",
+    "Animierter Wasserfall."
+  ],
+  "Cascade · {0}, {1}": [
+    "Waterfall · {0}, {1}",
+    "Wasserfall · {0}, {1}"
+  ],
+  "Rotation ou échelle invalide (0,05 à 20).": [
+    "Invalid rotation or scale. Scale must be between 0.05 and 20.",
+    "Ungültige Drehung oder Skalierung. Der Maßstab muss zwischen 0,05 und 20 liegen."
+  ],
+  "La position doit être dans les limites de l’île.": [
+    "The position must be within the island boundaries.",
+    "Die Position muss innerhalb der Inselgrenzen liegen."
+  ],
+  "Aucun maillage à cette position.": [
+    "No terrain mesh at this position.",
+    "An dieser Position ist kein Geländemodell vorhanden."
+  ],
+  "Ce décor doit rester immergé.": [
+    "This scenery object must remain underwater.",
+    "Diese Dekoration muss unter Wasser bleiben."
+  ],
+  "Chargez les ressources du jeu.": [
+    "Load the game resources.",
+    "Laden Sie die Spieldaten."
+  ],
+  "Déplacement annulé.": [
+    "Move cancelled.",
+    "Verschieben abgebrochen."
+  ],
+  "Plantes aquatiques : cliquez sur un fond immergé. Pour les cascades, réglez la hauteur et l’inclinaison.": [
+    "Aquatic plants: click the submerged bed. For waterfalls, adjust the height and tilt.",
+    "Wasserpflanzen: Klicken Sie auf den Gewässergrund. Passen Sie bei Wasserfällen Höhe und Neigung an."
+  ],
+  "Saisissez une graine entière.": [
+    "Enter an integer seed.",
+    "Geben Sie eine ganze Zahl als Startwert ein."
+  ],
+  "Actualisez la liste des décors pour charger les modèles du biome.": [
+    "Refresh the scenery list to load the models for this biome.",
+    "Aktualisieren Sie die Dekorationsliste, um die Modelle für dieses Biom zu laden."
+  ],
+  "La densité de référence est déjà atteinte ou le terrain ne présente aucun habitat disponible.": [
+    "The target density has already been reached, or the terrain has no suitable habitat left.",
+    "Die Zieldichte ist bereits erreicht oder im Gelände ist kein geeigneter Standort mehr frei."
+  ],
+  "Placez ce décor sur le fond immergé de la mer ou d’une rivière.": [
+    "Place this object on the submerged seabed or riverbed.",
+    "Platzieren Sie dieses Objekt auf dem Meeres- oder Flussgrund unter Wasser."
+  ],
+  "Décor aquatique hors de l’eau en ({0}, {1}). Déplacez-le avant de valider.": [
+    "Aquatic scenery is out of the water at ({0}, {1}). Move it before validating.",
+    "Die Wasserdekoration bei ({0}, {1}) liegt außerhalb des Wassers. Verschieben Sie sie vor dem Bestätigen."
+  ],
+  "Aucun maillage de terrain sous le pointeur.": [
+    "No terrain mesh under the pointer.",
+    "Unter dem Mauszeiger befindet sich kein Geländemodell."
+  ],
+  "Les hauteurs du terrain sont indisponibles.": [
+    "Terrain height data is unavailable.",
+    "Die Geländehöhen sind nicht verfügbar."
+  ],
+  "Aucun profil de décors vanilla pour ce biome.": [
+    "No base-game scenery profile is available for this biome.",
+    "Für dieses Biom gibt es kein Dekorationsprofil aus dem Grundspiel."
+  ],
+  "Les modèles de ce biome sont absents du catalogue du jeu.": [
+    "The models for this biome are missing from the game catalogue.",
+    "Die Modelle für dieses Biom fehlen im Spielkatalog."
+  ],
+  "Conflit de GUID : {0}": [
+    "GUID conflict: {0}",
+    "GUID-Konflikt: {0}"
+  ],
+  "Emprises incompatibles : ": [
+    "Incompatible footprints: ",
+    "Unvereinbare Inselflächen: "
+  ],
+  "Aucune zone libre pour déplacer le groupe du Passage : ": [
+    "No free area for moving this group in The Passage: ",
+    "Keine freie Fläche zum Verschieben dieser Gruppe in der Passage: "
+  ],
+  "Deux zones de déplacement du Passage se recouvrent.": [
+    "Two relocation areas in The Passage overlap.",
+    "Zwei Verschiebebereiche in der Passage überlappen sich."
+  ],
+  "Ce GUID est réservé aux cartes partagées du Passage.": [
+    "This GUID is reserved for the shared maps of The Passage.",
+    "Diese GUID ist für die gemeinsamen Karten der Passage reserviert."
+  ],
+  "Chemin hors export.": [
+    "The path is outside the export directory.",
+    "Der Pfad liegt außerhalb des Exportordners."
+  ],
+  "Marchand": [
+    "Trader",
+    "Händler"
+  ],
+  "Fixe": [
+    "Fixed",
+    "Fest"
+  ],
+  "Position X": [
+    "X position",
+    "X-Position"
+  ],
+  "Position Z": [
+    "Z position",
+    "Z-Position"
+  ],
+  "<externe/absent>": [
+    "<external/missing>",
+    "<extern/fehlt>"
+  ],
+  "<absent>": [
+    "<missing>",
+    "<fehlt>"
+  ],
+  "Export": [
+    "Export",
+    "Export"
+  ],
+  "Petit emplacement": [
+    "Small slot",
+    "Kleiner Inselplatz"
+  ],
+  "Emplacement moyen": [
+    "Medium slot",
+    "Mittlerer Inselplatz"
+  ],
+  "Grand emplacement": [
+    "Large slot",
+    "Großer Inselplatz"
+  ],
+  "Pirate": [
+    "Pirate",
+    "Pirat"
+  ],
+  "Iceberg": [
+    "Iceberg",
+    "Eisberg"
+  ],
+  "No terrain layers": [
+    "No terrain layers",
+    "Keine Geländeschichten vorhanden",
+    "Aucune couche de terrain"
+  ],
+  "RDA archive is not installed": [
+    "RDA archive is not installed",
+    "Das RDA-Archiv fehlt in der Installation",
+    "L’archive RDA est absente de l’installation"
+  ],
+  "RDA index: {0} files; directory passes: {1}": [
+    "RDA index: {0} files; directory passes: {1}",
+    "RDA-Index: {0} Dateien, {1} Verzeichnisdurchläufe",
+    "Index RDA : {0} fichiers, {1} lectures du répertoire"
+  ],
+  "Unsupported RDA header": [
+    "Unsupported RDA header",
+    "Nicht unterstützter RDA-Header",
+    "En-tête RDA non pris en charge"
+  ],
+  "Cyclic RDA block chain": [
+    "Cyclic RDA block chain",
+    "Die RDA-Blockkette enthält eine Schleife",
+    "La chaîne de blocs RDA contient une boucle"
+  ],
+  "Invalid RDA directory size": [
+    "Invalid RDA directory size",
+    "Ungültige RDA-Verzeichnisgröße",
+    "Taille de répertoire RDA invalide"
+  ],
+  "Invalid resident block offset": [
+    "Invalid resident block offset",
+    "Ungültiger Versatz des residenten Blocks",
+    "Position du bloc résident invalide"
+  ],
+  "Invalid resident entry": [
+    "Invalid resident entry",
+    "Ungültiger residenter Eintrag",
+    "Entrée résidente invalide"
+  ],
+  "RDA entry outside archive": [
+    "RDA entry outside archive",
+    "RDA-Eintrag außerhalb des Archivs",
+    "Entrée RDA hors de l’archive"
+  ],
+  "RDA size mismatch": [
+    "RDA size mismatch",
+    "Die Größe des RDA-Eintrags stimmt nicht überein",
+    "La taille de l’entrée RDA ne correspond pas"
+  ],
+  "RDA index version": [
+    "RDA index version",
+    "Ungültige RDA-Indexversion",
+    "Version de l’index RDA invalide"
+  ],
+  "RDA index count": [
+    "RDA index count",
+    "Ungültige Anzahl von RDA-Indexeinträgen",
+    "Nombre d’entrées de l’index RDA invalide"
+  ],
+  "Duplicate terrain page path": [
+    "Duplicate terrain page path",
+    "Doppelter Pfad für eine Geländeseite",
+    "Chemin de page de terrain en double"
+  ],
+  "Invalid island root.": [
+    "Invalid island root.",
+    "Ungültiger Wurzeleintrag der Insel.",
+    "Racine de l’île invalide."
+  ],
+  "Island outside mod root.": [
+    "Island outside mod root.",
+    "Die Insel liegt außerhalb des Modordners.",
+    "L’île se trouve hors du dossier du mod."
+  ],
+  "Island outside data directory.": [
+    "Island outside data directory.",
+    "Die Insel liegt außerhalb des Datenordners.",
+    "L’île se trouve hors du dossier des données."
+  ],
+  "Invalid island GUID.": [
+    "Invalid island GUID.",
+    "Ungültige Insel-GUID.",
+    "GUID d’île invalide."
+  ],
+  "Unexpected original Passage layout.": [
+    "Unexpected original Passage layout.",
+    "Unerwartete Ausgangsanordnung der Passage.",
+    "La disposition d’origine du Passage est inattendue."
+  ],
+  "Unaligned native island position.": [
+    "Unaligned native island position.",
+    "Die Position der ursprünglichen Insel liegt nicht auf dem Raster.",
+    "La position de l’île d’origine n’est pas alignée sur la grille."
+  ],
+  "A native spatial record crosses a Passage section boundary.": [
+    "A native spatial record crosses a Passage section boundary.",
+    "Ein räumlicher Eintrag des Spiels überschreitet eine Abschnittsgrenze der Passage.",
+    "Une donnée de position du jeu traverse la limite d’un secteur du Passage."
+  ],
+  "Invalid session translation.": [
+    "Invalid session translation.",
+    "Ungültige Verschiebung der Sitzungskarte.",
+    "Déplacement de la carte de session invalide."
+  ],
+  "Street block outside resized map.": [
+    "Street block outside resized map.",
+    "Ein Straßenblock liegt außerhalb der skalierten Karte.",
+    "Un bloc de routes se trouve hors de la carte redimensionnée."
+  ],
+  "Spawn point outside resized map.": [
+    "Spawn point outside resized map.",
+    "Ein Startpunkt liegt außerhalb der skalierten Karte.",
+    "Un point d’apparition se trouve hors de la carte redimensionnée."
+  ],
+  "Invalid spawn rectangle.": [
+    "Invalid spawn rectangle.",
+    "Ungültiges Startrechteck.",
+    "Rectangle d’apparition invalide."
+  ],
+  "Invalid spatial coordinate.": [
+    "Invalid spatial coordinate.",
+    "Ungültige Raumkoordinate.",
+    "Coordonnée spatiale invalide."
+  ],
+  "World Machine canvas size mismatch": [
+    "World Machine canvas size mismatch",
+    "Die Abmessungen der World-Machine-Arbeitsfläche stimmen nicht überein",
+    "Les dimensions du canevas World Machine ne correspondent pas"
+  ],
+  "SHA-256 mismatch: ": [
+    "SHA-256 mismatch: ",
+    "Abweichende SHA-256-Prüfsumme: ",
+    "Empreinte SHA-256 incorrecte : "
+  ],
+  "GLB 2 required": [
+    "GLB 2 required",
+    "Eine GLB-Datei der Version 2 ist erforderlich",
+    "Un fichier GLB version 2 est requis"
+  ],
+  "UV0 missing": [
+    "UV0 missing",
+    "Die UV0-Texturkoordinaten fehlen",
+    "Les coordonnées de texture UV0 sont absentes"
+  ],
+  "GameSessionManager missing": [
+    "GameSessionManager missing",
+    "Das Element GameSessionManager fehlt",
+    "L’élément GameSessionManager est absent"
+  ],
+  "Invalid footprint dimensions": [
+    "Invalid footprint dimensions",
+    "Ungültige Abmessungen der Inselfläche",
+    "Dimensions de l’emprise invalides"
+  ],
+  "Invalid footprint mask": [
+    "Invalid footprint mask",
+    "Ungültige Maske für die Inselfläche",
+    "Masque d’emprise invalide"
+  ],
+  "Invalid preview pixels": [
+    "Invalid preview pixels",
+    "Ungültige Pixeldaten der Vorschau",
+    "Données de pixels de l’aperçu invalides"
+  ],
+  "Invalid RDM mesh count.": [
+    "Invalid RDM mesh count.",
+    "Ungültige Anzahl von RDM-Meshes.",
+    "Nombre de maillages RDM invalide."
+  ],
+  "Invalid RDM mesh entry.": [
+    "Invalid RDM mesh entry.",
+    "Ungültiger RDM-Mesh-Eintrag.",
+    "Entrée de maillage RDM invalide."
+  ],
+  "No material XML references": [
+    "No material XML references",
+    "Keine XML-Materialverweise vorhanden",
+    "Aucune référence XML de matériau"
+  ],
+  "Invalid World Machine tint page flags.": [
+    "Invalid World Machine tint page flags.",
+    "Ungültige Seitenkennzeichen für World-Machine-Farbkarten.",
+    "Indicateurs de page de teinte World Machine invalides."
+  ],
+  "Invalid World Machine tint page flag dimensions.": [
+    "Invalid World Machine tint page flag dimensions.",
+    "Ungültige Abmessungen der Seitenkennzeichen für World-Machine-Farbkarten.",
+    "Dimensions des indicateurs de page de teinte World Machine invalides."
+  ],
+  "{0}: invalid texture page flags at LOD {1}.": [
+    "{0}: invalid texture page flags at LOD {1}.",
+    "{0}: ungültige Texturseitenkennzeichen bei LOD {1}.",
+    "{0} : indicateurs de page de texture invalides au LOD {1}."
+  ],
+  "Terrain missing": [
+    "Terrain missing",
+    "Gelände fehlt",
+    "Terrain absent"
+  ],
+  "RD3D export missing": [
+    "RD3D export missing",
+    "RD3D-Export fehlt",
+    "Export RD3D absent"
+  ],
+  "Missing surface texture": [
+    "Missing surface texture",
+    "Oberflächentextur fehlt",
+    "Texture de surface absente"
+  ],
+  "NormalFileName missing: ": [
+    "NormalFileName missing: ",
+    "Feld NormalFileName fehlt: ",
+    "Champ NormalFileName absent : "
+  ],
+  "NormalFileName missing": [
+    "NormalFileName missing",
+    "Feld NormalFileName fehlt",
+    "Champ NormalFileName absent"
+  ],
+  "Terrain / MaterialMap unavailable": [
+    "Terrain / MaterialMap unavailable",
+    "Gelände oder Materialkarte nicht verfügbar",
+    "Terrain ou carte des matériaux indisponible"
+  ],
+  "Tint overview decode failed": [
+    "Tint overview decode failed",
+    "Die Farbkartenübersicht konnte nicht dekodiert werden",
+    "Échec du décodage de l’aperçu des teintes"
+  ],
+  "Tintmap path: ": [
+    "Tintmap path: ",
+    "Pfad zur Farbkarte: ",
+    "Chemin de la carte de teinte : "
+  ],
+  "Invalid global tint dimensions.": [
+    "Invalid global tint dimensions.",
+    "Ungültige Abmessungen der globalen Farbkarte.",
+    "Dimensions de la carte de teinte globale invalides."
+  ],
+  "Material map": [
+    "Material map",
+    "Materialkarte",
+    "Carte des matériaux"
+  ],
+  "Fermeture": [
+    "Closing the editor",
+    "Editor schließen"
+  ],
+  "Objets au sol": [
+    "Ground objects",
+    "Bodenobjekte"
+  ],
+  "Cartes de normales": [
+    "Normal maps",
+    "Normalenkarten"
+  ],
+  "Cartes de teinte": [
+    "Tint maps",
+    "Farbkarten"
+  ],
+  "Terrain et carte des hauteurs": [
+    "Terrain and heightmap",
+    "Gelände und Höhenkarte"
+  ],
+  "Dimensions de la carte : {0}": [
+    "Map size: {0}",
+    "Kartengröße: {0}"
+  ],
+  "Rectangle actif : {0}": [
+    "Active rectangle: {0}",
+    "Aktiver Kartenbereich: {0}"
+  ],
+  "Zone jouable : {0}": [
+    "Playable area: {0}",
+    "Spielbarer Bereich: {0}"
+  ],
+  "Emplacements : {0} · Apparitions : {1} · Objets GameData : {2}": [
+    "Slots: {0} · Spawns: {1} · GameData objects: {2}",
+    "Inselplätze: {0} · Startpunkte: {1} · GameData-Objekte: {2}"
+  ],
+  "Aperçu : {0}": [
+    "Preview: {0}",
+    "Vorschau: {0}"
+  ],
+  "carte des hauteurs à basse résolution": [
+    "low-resolution heightmap",
+    "grob aufgelöste Höhenkarte"
+  ],
+  "Carte des hauteurs à basse résolution : {0} × {1}": [
+    "Low-resolution heightmap: {0} × {1}",
+    "Grob aufgelöste Höhenkarte: {0} × {1}"
+  ],
+  "Échantillons : {0}": [
+    "Samples: {0}",
+    "Abtastwerte: {0}"
+  ],
+  "Minimum / maximum / moyenne : {0} / {1} / {2}": [
+    "Minimum / maximum / average: {0} / {1} / {2}",
+    "Minimum / Maximum / Mittelwert: {0} / {1} / {2}"
   ]
 }

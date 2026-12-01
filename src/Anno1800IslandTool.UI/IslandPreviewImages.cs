@@ -16,12 +16,12 @@ internal static class IslandPreviewImages
     private static byte[] BakeSurface(IslandProject project,int size)
     {
         var textures=new Dictionary<int,PreviewTexture>();
-        var definitions=project.MaterialSet?.Materials.Where(d=>d.Type=="0").ToArray() ?? [];
+        var definitions=project.MaterialSet?.Materials.Where(d => d.IsPaintableSurface()).ToArray() ?? [];
         GamePreviewDdsReader? decoder=null;
         if(RdaGameResources.ActiveDataRoot is not null)
             try{decoder=new GamePreviewDdsReader();}catch(SharpDX.SharpDXException ex){System.Diagnostics.Debug.WriteLine(ex.Message);}
         using var reader=decoder;
-        foreach(var definition in definitions.Where(d=>d.Id>=0&&d.Id<32&&d.Type=="0"))
+        foreach(var definition in definitions)
         {
             var name=(definition.FileName??"").ToLowerInvariant();
             byte[] color=name.Contains("rock")||name.Contains("mountain") ? [120,119,109,255]

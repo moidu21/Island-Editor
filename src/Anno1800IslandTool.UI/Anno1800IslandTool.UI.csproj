@@ -5,6 +5,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <PublishSelfContained Condition="'$(RuntimeIdentifier)' == 'win-x64'">false</PublishSelfContained>
     <RootNamespace>Anno1800IslandTool.UI</RootNamespace>
     <AssemblyName>Anno1800IslandTool.UI</AssemblyName>
   </PropertyGroup>
@@ -24,4 +25,20 @@
   <ItemGroup>
     <Content Include="../../WorldMachineEmptyBase.zip" Link="WorldMachineEmptyBase.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Rendering/Shaders/*.hlsl" />
+    <Content Include="Rendering/Shaders/HelixToolkit-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckSharedRuntimePublishDirectory" BeforeTargets="PrepareForPublish" Condition="'$(RuntimeIdentifier)' == 'win-x64' And '$(SelfContained)' != 'true'">
+    <Error Condition="Exists('$(PublishDir)/coreclr.dll')" Text="The publish directory already contains a .NET runtime. Choose an empty output directory." />
+  </Target>
+  <Target Name="PublishWindowsLauncher" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' == 'win-x64' And '$(SelfContained)' != 'true'">
+    <PropertyGroup>
+      <LauncherDir>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'native-launcher'))</LauncherDir>
+    </PropertyGroup>
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\WindowsLauncher\Build-Launcher.ps1&quot; -Intermediate &quot;$(LauncherDir)&quot; -SdkDirectory &quot;$(MSBuildSDKsPath)&quot; -Version &quot;$(Version)&quot; -Packages &quot;$(NuGetPackageRoot)\.&quot;" />
+    <Copy SourceFiles="$(LauncherDir)\Launcher.exe" DestinationFiles="$(PublishDir)$(AssemblyName).exe" />
+    <Copy SourceFiles="$(LauncherDir)\nethost.dll" DestinationFolder="$(PublishDir)" />
+    <Copy SourceFiles="$(MSBuildSDKsPath)\..\..\..\LICENSE.txt;$(MSBuildSDKsPath)\..\..\..\ThirdPartyNotices.txt" DestinationFolder="$(PublishDir)ThirdParty\nethost" />
+  </Target>
 </Project>

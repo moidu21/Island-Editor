@@ -29,15 +29,15 @@ public partial class MainWindow
                 if(!File.Exists(weights) && !File.Exists(Path.Combine(Path.GetDirectoryName(input)!,"weights_raw.png")))
                     throw new FileNotFoundException(UiLocalizationManager.T("Le fichier de poids associé au GLB est absent."),weights);
                 BusyWork.RunOnUi(this, () => {
-                    var prepared=BusyWork.Run(this,()=>WorldMachinePreparation.PrepareIfNeeded(input));
-                    var package=BusyWork.Run(this,()=>WorldMachinePackage.Read(prepared));
+                    var package=BusyWork.Run(this,()=>WorldMachinePreparation.Open(input));
                     var staged=BusyWork.Run(this,()=>_importer.Import(basePath,new ImportOptions{ReadPagePayloads=false}));
                     var controller=new Terrain3DWindow(staged,true);
                     try {
                         controller.ApplyObjTerrainFromGpuCore(new GpuObjTerrainImportDefinition(
-                            prepared,2,false,32,0,package.SeaLevel,true,true,package.Biome,name));
+                            package.MeshPath,2,false,32,0,package.SeaLevel,true,true,package.Biome,name){PreparedPackage=package});
                         var validation=BusyWork.Run(this,()=>_validator.Validate(staged));
                         if(validation.HasErrors)throw new InvalidDataException(validation.ToDisplayText());
+                        staged.ValidationReport = validation;
                         // Publish only a fully imported and validated project.
                         staged.Metadata.ProjectName=name;
                         _currentProject=staged;

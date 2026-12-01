@@ -7,6 +7,29 @@ namespace Anno1800IslandTool.Tests;
 public class WorldMachineCleanImportTests
 {
     [Fact]
+    public void RestoreReusesValidTerrainDocumentAndRewritesStaleMaterialLink()
+    {
+        const string reference = "data/material_sets/a&b.xml";
+        const string xml = "<Content><Terrain><!--keep--><MaterialSetFileName>data/material_sets/a&amp;b.xml</MaterialSetFileName><Extra>original</Extra></Terrain></Content>";
+        var project = new IslandProject
+        {
+            WorldMachineImport = new() { SetName = "biome.xml", SetReference = reference, SetText = "<MaterialSet />" }
+        };
+        project.RawContent.Rd3dText = xml;
+        WorldMachineAssetExport.Restore(project);
+        Assert.Same(xml, project.RawContent.Rd3dText);
+
+        project.RawContent.Rd3dText = xml.Replace("a&amp;b.xml", "old.xml");
+        WorldMachineAssetExport.Restore(project);
+        var document = System.Xml.Linq.XDocument.Parse(project.RawContent.Rd3dText!);
+        Assert.Equal(reference, document.Descendants("MaterialSetFileName").Single().Value);
+        Assert.Equal("original", document.Descendants("Extra").Single().Value);
+
+        project.RawContent.Rd3dText = xml + "<unexpected>";
+        Assert.Throws<System.Xml.XmlException>(() => WorldMachineAssetExport.Restore(project));
+    }
+
+    [Fact]
     public void ResetKeepsResizedHeightGridAndUsesNativePagePaths()
     {
         var p=new IslandProject();

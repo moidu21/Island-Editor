@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Xml;
 using System.Xml.Linq;
 using Anno1800IslandTool.Pipeline.Services;
@@ -12,6 +12,7 @@ internal static class ObjectDisplayNames
     {
         var mine = MineSlotService.Catalog.FirstOrDefault(m => m.Guid == guid)?.Label;
         if (mine is not null) return mine;
+        if(guid is "112691" or "113750")return Anno1800IslandTool.Core.Localization.TextCatalog.T("Gisement de gaz arctique");
         if (DepositSlotService.IsDepositGuid(guid)) return guid is "100417" or "101061" ? "Puits d’argile" : Anno1800IslandTool.Core.Localization.TextCatalog.T("Puits de pétrole");
         return names.TryGetValue(guid, out var name) ? name : "Objet " + guid;
     }

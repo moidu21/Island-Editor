@@ -1,0 +1,25 @@
+#include <windows.h>
+#include "LauncherVersion.h"
+
+1 VERSIONINFO
+FILEVERSION LAUNCHER_VERSION
+PRODUCTVERSION LAUNCHER_VERSION
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904b0"
+  BEGIN
+   VALUE "FileDescription", "Island Editor"
+   VALUE "FileVersion", LAUNCHER_VERSION_STRING
+   VALUE "ProductName", "Anno1800IslandTool"
+   VALUE "ProductVersion", LAUNCHER_VERSION_STRING
+   VALUE "OriginalFilename", "Anno1800IslandTool.UI.exe"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

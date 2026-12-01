@@ -15,6 +15,8 @@ public partial class Terrain3DGpuWindow
     private void InitializeRiverSlotUi()
     {
         if (ManualRiverSlotModeCheckBox is null) return;
+        SceneryTiltLabel.Text = UserProfile.L("Inclinaison cascade (Alt + molette)", "Waterfall tilt (Alt + wheel)", "Wasserfallneigung (Alt + Mausrad)");
+        InitializeExistingRiverUi();
         ManualRiverSlotModeCheckBox.IsEnabled = true;
         ManualRiverSlotModeCheckBox.IsChecked = false;
         RiverSlotHelpTextBlock.Text = UiLocalizationManager.T("Les points d’accroche sont disponibles dans tous les biomes et ne sont créés qu’aux emplacements choisis.");
@@ -36,6 +38,7 @@ public partial class Terrain3DGpuWindow
             StatusTextBlock.Text = UiLocalizationManager.T("Écartez davantage le prochain point de la rivière.");
             return;
         }
+        if (_existingRiverSelector?.SelectedIndex > 0) return;
         _pendingRiverPoints.Add(scenePoint);
         RefreshRiverPreview();
         RiverStatusTextBlock.Text = string.Format(CultureInfo.CurrentCulture,
@@ -44,6 +47,11 @@ public partial class Terrain3DGpuWindow
 
     private void AddManualRiverSlot(Vector3 scenePoint)
     {
+        if (_existingRiverSelector?.SelectedItem is ExistingRiverChoice choice && choice.River is not null)
+        {
+            AddExistingRiverAnchor(choice.River, scenePoint);
+            return;
+        }
         if (_pendingRiverPoints.Count < 2)
         {
             StatusTextBlock.Text = UiLocalizationManager.T("Dessinez au moins deux points de rivière avant de placer une accroche.");
@@ -111,6 +119,7 @@ public partial class Terrain3DGpuWindow
             indices.Add(start);
             indices.Add(start + 1);
         }
+        AppendExistingRiverTraces(positions, indices);
         var geometry = new LineGeometry3D { Positions = positions, Indices = indices };
         RiverPreviewModel.Geometry = geometry;
         RequestViewportRefresh();
@@ -200,6 +209,7 @@ public partial class Terrain3DGpuWindow
             _hasDirectProjectCommit = true;
             _pendingRiverPoints.Clear();
             _pendingRiverSlotClicks.Clear();
+            ReloadExistingRiverChoices();
             RefreshRiverPreview();
             RiverStatusTextBlock.Text = UiLocalizationManager.T("Aucun tracé de rivière.");
             // River objects and mesh snapshots are committed, but the gameplay height
@@ -224,12 +234,10 @@ public partial class Terrain3DGpuWindow
         for (var index = 0; index < smoothed.Length; index++)
         {
             var point = smoothed[index];
-            var localHeight = point.Height;
-            if (_spatialIndex is not null &&
-                _spatialIndex.TrySampleWorldHeightFromNearest(point.X, point.Z, 96d, out var sampledHeight))
-            {
-                localHeight = (float)sampledHeight;
-            }
+            float size=Math.Max(1,_project.Root.MapSize);
+            var ground=TryVisibleTerrainPoint(new(point.X*size/Math.Max(1,_project.Rd3d.GridWidth),point.Height,
+                point.Z*size/Math.Max(1,_project.Rd3d.GridHeight)));
+            var localHeight=ground?.Y ?? point.Height;
 
             // Keep water below the level bridge shoulders, not above the road surface.
             result[index] = new GpuRiverPoint(point.X, point.Z, localHeight + RiverWaterBankOverlapWorld);
@@ -324,19 +332,23 @@ public partial class Terrain3DGpuWindow
 
     private void CarveRiverBed(IReadOnlyList<GpuRiverPoint> points, double widthWorld, double depthWorld)
     {
-        if (_geometry?.Positions is null) return;
+        if (_geometry?.Positions is null || points.Count < 2) return;
         var waterHalfWidth = Math.Max(16d, widthWorld * .5d);
-        var bedCoreRadius = waterHalfWidth * .62d;
         // La transition reste sous le ruban d'eau : celui-ci dépasse légèrement la
         // berge et ne laisse plus voir de fente entre l'eau et le lit.
         var bankRadius = waterHalfWidth + 64d;
+        // Segment projection uses floats. Include the boundary before the exact distance test below.
+        double minX = points.Min(p => (float)p.X) - bankRadius - 1, maxX = points.Max(p => (float)p.X) + bankRadius + 1;
+        double minZ = points.Min(p => (float)p.Z) - bankRadius - 1, maxZ = points.Max(p => (float)p.Z) + bankRadius + 1;
         var changedByPage = new Dictionary<TerrainPageKey, int>();
+        var changedPositions = new HashSet<int>();
         foreach (var page in _project.MeshPages.Values
                      .Where(MeshPageClassifier.CanEditGeometry)
                      .Where(page => !_project.SuppressedTerrainPagePaths.Contains(page.OriginalRelativePath)))
         {
             var pageChanges = 0;
             foreach (var column in page.Clusters.SelectMany(cluster => cluster.Vertices)
+                         .Where(v => v.X >= minX && v.X <= maxX && v.Z >= minZ && v.Z <= maxZ)
                          .GroupBy(vertex => (vertex.X, vertex.Z)))
             {
                 if (IsProtectedOuterOceanPosition(column.Key.X, column.Key.Z) ||
@@ -358,6 +370,7 @@ public partial class Terrain3DGpuWindow
                     if (vertex.Raw1 == nextRaw) continue;
                     _originalRaw1.TryAdd(vertex, vertex.Raw1);
                     vertex.Raw1 = nextRaw;
+                    if (_editBindings.Positions.TryGetValue(vertex, out int index)) changedPositions.Add(index);
                     pageChanges++;
                     _changedVertexWrites++;
                     RecordChangedWorldPoint(page.Key.Lod, vertex.X, vertex.Z);
@@ -366,28 +379,15 @@ public partial class Terrain3DGpuWindow
             if (pageChanges > 0) changedByPage[page.Key] = pageChanges;
         }
 
-        // Les objets MeshVertex du LOD affiché ont été modifiés ci-dessus. Répercute
-        // leur nouvelle hauteur dans le buffer GPU sans reconstruire la topologie.
-        for (var positionIndex = 0; positionIndex < _geometry.Positions.Count; positionIndex++)
-        {
-            if (!_bindingsByPosition.TryGetValue(positionIndex, out var bindings)) continue;
-            var source = bindings.Select(binding => binding.Vertex)
-                .OrderByDescending(vertex => vertex.DecodedHeight).FirstOrDefault();
-            if (source is null) continue;
-            _geometry.Positions[positionIndex] = new Vector3(source.X, DecodedHeightToSceneY(source.DecodedHeight), source.Z);
-            if (_geometry.Colors is not null && positionIndex < _geometry.Colors.Count)
-                _geometry.Colors[positionIndex] = HeightColor(source.DecodedHeight);
-        }
-        _geometry.UpdateVertices();
-        RequestViewportRefresh();
-        _geometry.UpdateColors();
-        RequestViewportRefresh();
+        RefreshEditedGpuPositions(changedPositions, useHighestBinding: true);
         foreach (var pair in changedByPage) _project.HeightEditState.MarkMeshPageTouched(pair.Key, pair.Value);
         if (changedByPage.Count > 0)
         {
             _project.IsModified = true;
             _project.ModifiedSections.Add("TerrainMeshGpuD3D11");
-            _terrainRayIndex = _geometry.Indices is null ? null : TerrainRayIndex.Build(_geometry.Positions.ToArray(), _geometry.Indices.ToArray());
+            UpdateFootprintPreview();
+            UpdateBeachPreview();
+            RefreshRegisteredCoasts();
         }
     }
 

@@ -41,6 +41,55 @@ public class GamePreviewTintTests
         Assert.InRange(image[43*4],90,112);
     }
 
+    [Fact] public void RepeatedPagesAndEditedPayloadsMatchIndependentDecodes()
+    {
+        var page = Page(64);
+        var painted = (byte[])page.Clone();
+        var light = Page(200);
+        light.AsSpan(128).CopyTo(painted.AsSpan(128));
+        PreviewTintPage[] pages =
+        [
+            new(new(0,0,0), page), new(new(0,1,0), page.ToArray()),
+            new(new(0,2,0), []), new(new(0,3,0), painted), new(new(0,4,0), page)
+        ];
+        var together = Enumerable.Repeat((byte)130, 64*64*4).ToArray();
+        var independent = together.ToArray();
+        int expectedCount = 0;
+        foreach (var entry in pages)
+            expectedCount += GamePreviewTint.Apply(independent,64,[entry],2560,512,default);
+        Assert.Equal(expectedCount, GamePreviewTint.Apply(together,64,pages,2560,512,default));
+        Assert.Equal(independent,together);
+        Assert.NotEqual(together[6*4],together[44*4]);
+    }
+
+    [Fact]
+    public void UniformGpuTintMatchesEveryTexelOfTheFullResolutionImage()
+    {
+        var page = Page(62);
+        PreviewTintPage[] pages = [new(new(0,0,0), page), new(new(0,1,0), page.ToArray())];
+        var result = GamePreviewTint.BuildGpuTexture(64, pages, 768, 512, default);
+        var full = Enumerable.Repeat((byte)128, 64 * 64 * 4).ToArray();
+        GamePreviewTint.Apply(full, 64, pages, 768, 512, default);
+        Assert.Equal(1, result.Size);
+        for (int i = 0; i < full.Length; i++) Assert.Equal(full[i], result.Pixels[i % 4]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GpuTintKeepsHolesOrPaintedOverridesAtTheRequestedResolution(bool paint)
+    {
+        var page = Page(62);
+        PreviewTintPage[] pages = paint
+            ? [new(new(1,0,0), page), new(new(0,1,0), Page(190))]
+            : [new(new(0,0,0), page), new(new(0,0,0), page)];
+        var result = GamePreviewTint.BuildGpuTexture(64, pages, 768, 512, default);
+        var full = Enumerable.Repeat((byte)128, 64 * 64 * 4).ToArray();
+        GamePreviewTint.Apply(full, 64, pages, 768, 512, default);
+        Assert.Equal(64, result.Size);
+        Assert.Equal(full, result.Pixels);
+    }
+
     [Fact] public void InvalidPagesLeavePreviewUnchangedAndCancellationIsHonoured()
     {
         var image=Enumerable.Repeat((byte)100,64*64*4).ToArray();

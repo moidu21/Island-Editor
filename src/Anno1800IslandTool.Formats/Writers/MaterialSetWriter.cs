@@ -13,7 +13,12 @@ public sealed class MaterialSetWriter
     {
         var sb = new StringBuilder();
         sb.AppendLine("<MaterialSet>");
-        foreach (var material in materialSet.Materials.OrderBy(m => m.Id))
+        if (materialSet.ShaderType is int shaderType)
+        {
+            AppendPseudoTag(sb, "ShaderType", shaderType.ToString(CultureInfo.InvariantCulture), 2);
+        }
+        // The file's material order determines which overlapping surface is on top.
+        foreach (var material in materialSet.Materials)
         {
             sb.AppendLine("  <Material>");
             AppendPseudoTag(sb, "ID", material.Id.ToString(CultureInfo.InvariantCulture), 4);

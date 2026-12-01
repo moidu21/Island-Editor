@@ -33,6 +33,11 @@ public class PreviewSceneTests
         Assert.Equal(10,vertices.Max(v=>v.Position.Z));
         Assert.Equal(0,vertices.Length%3);
     }
+    [Fact] public void NativeControlReferencesDoNotPreventRiverPreview()
+    {
+        const string river="<Object><River><BezierCurve><None><p>0 3 0</p><w>4</w></None><None><p>0 3 10</p><w>4</w></None></BezierCurve></River></Object>";
+        Assert.Equal(PreviewSceneReader.Rivers("<Root>"+river+"</Root>"),PreviewSceneReader.Rivers("<Root><NativeName>A&#x19;B</NativeName>"+river+"</Root>"));
+    }
     [Fact] public void InvalidRdmIsRejectedBeforeAllocatingGeometry()
     {
         Assert.ThrowsAny<Exception>(()=>PreviewRdmReader.Read(new byte[64]));

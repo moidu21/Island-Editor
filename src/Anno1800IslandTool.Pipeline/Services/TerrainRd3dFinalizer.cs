@@ -17,6 +17,6 @@ public static class TerrainRd3dFinalizer
         changed |= TerrainWaterMapSynchronizer.Synchronize(doc, project.GameData.TerrainHeightMap);
         changed |= GeneratedRiverService.ReapplyWaterFlow(doc, project.RawContent.GameDataText);
         changed |= TerrainVisibilityBounds.Apply(doc, project);
-        return changed ? doc.ToString(SaveOptions.DisableFormatting) : text;
+        return changed ? TerrainDocumentWriter.Write(doc) : text;
     }
 }

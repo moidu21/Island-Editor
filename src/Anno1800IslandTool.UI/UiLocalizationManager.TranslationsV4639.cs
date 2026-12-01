@@ -10,6 +10,13 @@ public static partial class UiLocalizationManager
             German[fr] = de;
         }
 
+        Add("Sélectionner et modifier", "Select and edit", "Auswählen und bearbeiten");
+        Add("Graine des décors du biome", "Biome scenery seed", "Startwert für Biom-Dekorationen");
+        Add("Générer les décors", "Generate scenery", "Dekorationen erzeugen");
+        Add("Déplacer au prochain clic sur le terrain", "Move to the next point clicked on the terrain", "Mit dem nächsten Klick im Gelände verschieben");
+        Add("Destructible en jeu", "Removable in game", "Im Spiel entfernbar");
+        Add("Voir le fond pendant la pose aquatique", "Reveal the bed while placing aquatic scenery", "Grund beim Platzieren von Wasserdekorationen anzeigen");
+        Add("Remplace la génération précédente à la validation et conserve les décors manuels. Les décors générés sont destructibles.", "Confirm the terrain to replace the previous generated batch. Manually placed scenery is kept. Generated scenery is removable.", "Beim Bestätigen des Geländes wird die vorherige Generation ersetzt. Manuell gesetzte Dekorationen bleiben erhalten. Erzeugte Dekorationen sind entfernbar.");
         Add("Importer une île World Machine avec matériaux", "Import a World Machine island with materials", "World-Machine-Insel mit Materialien importieren");
         Add("Vérification du paquet World Machine…", "Checking the World Machine package…", "World-Machine-Paket wird geprüft…");
         Add("Aperçu en jeu", "Game preview", "Spielvorschau");

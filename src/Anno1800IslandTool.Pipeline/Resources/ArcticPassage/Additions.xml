@@ -1,0 +1,253 @@
+<Additions><TemplateElement>
+      <ElementType>1</ElementType>
+      <Element>
+        <Position>224 224</Position>
+        <Size>Large</Size>
+        <Difficulty />
+        <Config>
+          <Type>
+            <id>Normal</id>
+          </Type>
+          <Difficulty />
+        </Config>
+        <IslandLabel>islandtool_extended</IslandLabel>
+        <FertilityGuids />
+        <RandomizeFertilities>1</RandomizeFertilities>
+        <MineSlotMapping />
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>1472 416</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_a01_01/colony03_a01_01.a7m</MapFilePath>
+        <Rotation90>1</Rotation90>
+        <IslandLabel>islandtool_added_colony03_a01_01</IslandLabel>
+        <FertilityGuids />
+        <RandomizeFertilities>1</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Normal</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>400 1344</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_a01_03/colony03_a01_03.a7m</MapFilePath>
+        <Rotation90>3</Rotation90>
+        <IslandLabel>islandtool_added_colony03_a01_03</IslandLabel>
+        <FertilityGuids />
+        <RandomizeFertilities>1</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Normal</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>400 1968</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_a02_01/colony03_a02_01.a7m</MapFilePath>
+        <Rotation90>0</Rotation90>
+        <IslandLabel>islandtool_added_colony03_a02_01</IslandLabel>
+        <FertilityGuids>
+        </FertilityGuids>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Cliff</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>2032 336</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_a02_02/colony03_a02_02.a7m</MapFilePath>
+        <Rotation90>2</Rotation90>
+        <IslandLabel>islandtool_added_colony03_a02_02</IslandLabel>
+        <FertilityGuids>
+        </FertilityGuids>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Cliff</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>1168 272</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_a01_05/colony03_a01_05.a7m</MapFilePath>
+        <Rotation90>0</Rotation90>
+        <IslandLabel>islandtool_added_colony03_a01_05</IslandLabel>
+        <FertilityGuids />
+        <RandomizeFertilities>1</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Normal</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>1168 576</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_a01_07/colony03_a01_07.a7m</MapFilePath>
+        <Rotation90>2</Rotation90>
+        <IslandLabel>islandtool_added_colony03_a01_07</IslandLabel>
+        <FertilityGuids />
+        <RandomizeFertilities>1</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Normal</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>1984 784</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_d_01/colony03_d_01.a7m</MapFilePath>
+        <Rotation90>0</Rotation90>
+        <FertilityGuids>
+        </FertilityGuids>
+        <RandomizeFertilities>0</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Decoration</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+        <IslandLabel>islandtool_added_colony03_d_01</IslandLabel>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>2240 784</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_d_05/colony03_d_05.a7m</MapFilePath>
+        <Rotation90>1</Rotation90>
+        <FertilityGuids>
+        </FertilityGuids>
+        <RandomizeFertilities>0</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type />
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+        <IslandLabel>islandtool_added_colony03_d_05</IslandLabel>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>1760 896</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_d_08/colony03_d_08.a7m</MapFilePath>
+        <Rotation90>2</Rotation90>
+        <FertilityGuids>
+        </FertilityGuids>
+        <RandomizeFertilities>0</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Decoration</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+        <IslandLabel>islandtool_added_colony03_d_08</IslandLabel>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>784 2320</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_d_12/colony03_d_12.a7m</MapFilePath>
+        <Rotation90>3</Rotation90>
+        <FertilityGuids>
+        </FertilityGuids>
+        <RandomizeFertilities>0</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Decoration</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+        <IslandLabel>islandtool_added_colony03_d_12</IslandLabel>
+      </Element>
+    </TemplateElement>
+    <TemplateElement>
+      <Element>
+        <Position>256 1152</Position>
+        <MapFilePath>data/dlc03/sessions/islands/pool/colony03_d_17/colony03_d_17.a7m</MapFilePath>
+        <Rotation90>0</Rotation90>
+        <FertilityGuids>
+        </FertilityGuids>
+        <RandomizeFertilities>0</RandomizeFertilities>
+        <MineSlotMapping />
+        <RandomIslandConfig>
+          <value>
+            <Type>
+              <id>Decoration</id>
+            </Type>
+            <Difficulty>
+              <id>Normal</id>
+            </Difficulty>
+          </value>
+        </RandomIslandConfig>
+        <IslandLabel>islandtool_added_colony03_d_17</IslandLabel>
+      </Element>
+    </TemplateElement>
+  </Additions>

@@ -14,14 +14,14 @@ namespace Anno1800IslandTool.UI;
 
 public partial class Terrain3DGpuWindow
 {
-    private sealed record SceneryBatch(PreviewRdmMesh Mesh, PreviewRdmPart Part, PreviewTexture? Texture, Vector3 Color, List<Matrix4x4> Instances,Vector3? FoliageColor, string Layer = "decor");
+    private sealed record SceneryBatch(PreviewRdmMesh Mesh, PreviewRdmPart Part, PreviewTexture? Texture, Vector3 Color, List<Matrix4x4> Instances,Vector3? FoliageColor, string Layer = "decor",PreviewTexture? Normal=null,PreviewTexture? Specular=null);
     private sealed record SceneryData(SceneryBatch[] Batches, PreviewRiverVertex[] Rivers, PreviewTexture? Water, int Placed, string[] Missing);
     private DispatcherTimer? _waterAnimationTimer;
     private readonly System.Diagnostics.Stopwatch _waterClock=new();
     private PhongMaterial? _oceanPreviewMaterial,_riverPreviewMaterial;
 
     private static SceneryData ReadPreviewScenery(string root,string[] files,string[] instances,string? gameData,
-        HashSet<string> slotGuids,GamePreviewDdsReader decoder,CancellationToken token,bool enhanceColors)
+        HashSet<string> slotGuids,GamePreviewDdsReader decoder,CancellationToken token,bool enhanceColors,bool detailed=false)
     {
         var resources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var placements=new List<PreviewPlacement>();var missing=new HashSet<string>();
@@ -34,7 +34,7 @@ public partial class Terrain3DGpuWindow
         }
         if(!string.IsNullOrWhiteSpace(gameData))
         {
-            var doc=XDocument.Parse(gameData);
+            var doc=NativeGameDataXml.Parse(gameData);
             foreach (var node in doc.Descendants("objects").Elements().Where(n=>n.Element("guid")?.Value==AnimatedSceneryPlacement.WaterfallGuid))
             {
                 int variation=(int)PreviewSceneReader.Number(node.Element("Variation")?.Value);
@@ -65,26 +65,52 @@ public partial class Terrain3DGpuWindow
             token.ThrowIfCancellationRequested();
             try
             {
-                var parts=PreviewSceneReader.Model(root,group.Key,token);bool any=false;
+                var parts=PreviewSceneReader.Model(root,group.Key,token,fullResolution:detailed);bool any=false;
                 foreach(var part in parts)
                 {
                     token.ThrowIfCancellationRequested();
                     if(!meshes.TryGetValue(part.Mesh,out var mesh))meshes[part.Mesh]=mesh=part.GeneratedMesh??PreviewRdmReader.Read(File.ReadAllBytes(part.Mesh));
-                    PreviewTexture? texture=null;
+                    PreviewTexture? texture=part.ConstantDiffuse;
                     if(part.Diffuse is not null)
                     {
-                        string textureKey=part.Diffuse+"|"+part.AlphaRef.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        string textureKey=part.Diffuse+"|"+(part.OpaqueDiffuse ? "opaque" : part.AlphaRef.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         if(!textures.TryGetValue(textureKey,out texture))
                         {
-                            texture=decoder.Read(part.Diffuse,1,256);
-                            // Binary coverage avoids translucent leaf cards washing out the forest.
+                            texture=decoder.Read(part.Diffuse,1,detailed?512:256);
+                            // Narrow coverage ramp smooths leaf edges without washing out opaque foliage.
                             var pixels=(byte[])texture.Rgba.Clone();
                             if(enhanceColors) PreviewColor.Enhance(pixels);
-                            if(!AnimatedSceneryPlacement.Supports(group.Key) && part.AlphaRef>0)for(int i=3;i<pixels.Length;i+=4)pixels[i]=pixels[i]<Math.Clamp(part.AlphaRef,.01f,.95f)*255? (byte)0:(byte)255;
+                            if (part.OpaqueDiffuse)
+                            {
+                                for (int i = 3; i < pixels.Length; i += 4) pixels[i] = 255;
+                            }
+                            else if(!AnimatedSceneryPlacement.Supports(group.Key) && part.AlphaRef>0)
+                            {
+                                float cutoff=Math.Clamp(part.AlphaRef,.01f,.95f)*255;
+                                for(int i=3;i<pixels.Length;i+=4)
+                                    pixels[i]=detailed ? (byte)Math.Clamp((pixels[i]-cutoff)*16+128,0,255)
+                                        : pixels[i]<cutoff?(byte)0:(byte)255;
+                            }
                             textures[textureKey]=texture=texture with{Rgba=pixels};
                         }
                     }
-                    else missing.Add("Texture: "+group.Key);
+                    else if (texture is null) missing.Add("Texture: "+group.Key);
+                    PreviewTexture? Detail(string? path) {
+                        if(!detailed || path is null)return null;
+                        if(textures.TryGetValue(path,out var cached))return cached;
+                        try { return textures[path]=decoder.Read(path,1,512); }
+                        catch(Exception ex) when(ex is IOException or NotSupportedException or SharpDX.SharpDXException){missing.Add(path);return null;}
+                    }
+                    var normal=Detail(part.Normal);var specular=Detail(part.Specular);
+                    if(part.TerrainDiffuse is not null)
+                    {
+                        if(!textures.TryGetValue(part.TerrainDiffuse,out var ground))textures[part.TerrainDiffuse]=ground=decoder.Read(part.TerrainDiffuse,1,512);
+                        var baked=PreviewTerrainPropBaker.Bake(mesh,part.Material,ground!,part.TerrainRepetition);
+                        mesh=baked.Mesh;texture=baked.Texture;
+                        // Original tangent maps use the original UVs, not this albedo atlas.
+                        normal=null;specular=null;
+                    }
+
                     foreach(var range in mesh.Parts.Where(p=>p.Material==part.Material))
                     {
                         var transforms=group.Select(p=>part.Transform*p.Transform).ToList();
@@ -103,10 +129,10 @@ public partial class Terrain3DGpuWindow
                             {
                                 if(piece.Item1.Count==0)continue;
                                 var split=mesh with{Indices=piece.Item1.ToArray()};
-                                batches.Add(new(split,new(0,piece.Item1.Count,range.Material),texture,piece.Item2,transforms,null,layer));
+                                batches.Add(new(split,new(0,piece.Item1.Count,range.Material),texture,piece.Item2,transforms,ReferenceEquals(piece.Item1,leaves)?leaf:null,layer,normal,specular));
                             }
                         }
-                        else batches.Add(new(mesh,range,texture,part.Color,transforms,null,layer));
+                        else batches.Add(new(mesh,range,texture,part.Color,transforms,null,layer,normal,specular));
                         any=true;
                     }
                 }
@@ -129,7 +155,6 @@ public partial class Terrain3DGpuWindow
         BuildWaterSurfaces(scene);
         PreviewSceneryStatus.Text=string.Format(UiLocalizationManager.T("{0} décors · {1} groupes · {2} ressources manquantes."),scene.Placed,scene.Batches.Length,scene.Missing.Length);
         PreviewSceneryStatus.ToolTip=string.Join("\n",scene.Missing.Take(30));
-        ApplyQuickLayers();
         ApplyPreviewPerformance();
         ApplyGamePreviewLighting();
     }
@@ -138,6 +163,16 @@ public partial class Terrain3DGpuWindow
         RequestViewportRefresh();
         var geometries=new Dictionary<(PreviewRdmMesh,int,int,Vector3?),MeshGeometry3D>();
         var textures=new Dictionary<PreviewTexture,TextureModel>();
+        var transparency=new Dictionary<PreviewTexture,bool>();
+        bool HasTransparency(PreviewTexture? texture)
+        {
+            if(texture is null)return false;
+            if(transparency.TryGetValue(texture,out var cached))return cached;
+            var pixels=texture.Rgba;
+            for(int alpha=3;alpha<pixels.Length;alpha+=4)
+                if(pixels[alpha]<255)return transparency[texture]=true;
+            return transparency[texture]=false;
+        }
         foreach(var batch in batches)
         {
             var key=(batch.Mesh,batch.Part.Start,batch.Part.Count,batch.FoliageColor);
@@ -152,12 +187,20 @@ public partial class Terrain3DGpuWindow
             TextureModel? texture=null;
             if(batch.Texture is not null&&!textures.TryGetValue(batch.Texture,out texture))
                 textures[batch.Texture]=texture=new TextureModel(batch.Texture.Rgba,SharpDX.DXGI.Format.R8G8B8A8_UNorm,batch.Texture.Width,batch.Texture.Height);
+            TextureModel? DetailModel(PreviewTexture? t) {
+                if(t==null)return null;if(textures.TryGetValue(t,out var found))return found;
+                return textures[t]=new TextureModel(t.Rgba,SharpDX.DXGI.Format.R8G8B8A8_UNorm,t.Width,t.Height);
+            }
             var toScene=Matrix4x4.CreateScale(32)*Matrix4x4.CreateTranslation(0,DecodedHeightToSceneY(TerrainHeightEncoding.WorldHeightToLegacyFineHeight(0)),0);
-            var material=new PhongMaterial{DiffuseColor=batch.FoliageColor is not null?Color4.White:new Color4(batch.Color.X,batch.Color.Y,batch.Color.Z,1),VertexColorBlendingFactor=batch.FoliageColor is not null?1:0,AmbientColor=new Color4(.2f,.2f,.2f,1),
-                DiffuseMap=texture,RenderDiffuseMap=texture is not null,RenderDiffuseAlphaMap=true,SpecularColor=new Color4(.03f,.03f,.03f,1),RenderShadowMap=true};
-            target.Children.Add(new InstancingMeshGeometryModel3D{Tag=batch.Layer,Geometry=geometry,Material=material,
+            var material=new PhongMaterial{DiffuseMapSampler=Anno1800IslandTool.UI.Rendering.PreviewSampling.Anisotropic,DiffuseColor=batch.FoliageColor is not null?Color4.White:new Color4(batch.Color.X,batch.Color.Y,batch.Color.Z,1),VertexColorBlendingFactor=batch.FoliageColor is not null && PreviewGpuLayersCheck.IsChecked==true?1:0,AmbientColor=new Color4(.2f,.2f,.2f,1),
+                DiffuseMap=texture,RenderDiffuseMap=texture is not null,RenderDiffuseAlphaMap=true,SpecularColor=new Color4(.03f,.03f,.03f,1),RenderShadowMap=true,
+                NormalMap=DetailModel(batch.Normal),RenderNormalMap=batch.Normal!=null,EnableAutoTangent=true,
+                SpecularColorMap=DetailModel(batch.Specular),RenderSpecularColorMap=batch.Specular!=null};
+            var model=new InstancingMeshGeometryModel3D{Tag=batch.Layer,Geometry=geometry,Material=material,
                 Instances=batch.Instances.Select(t=>t*toScene).ToArray(),FrontCounterClockwise=true,CullMode=SharpDX.Direct3D11.CullMode.None,
-                IsTransparent=batch.Texture?.Rgba.Where((b,i)=>i%4==3).Any(a=>a<255)==true,IsHitTestVisible=false,IsThrowingShadow=PreviewEconomyCheck.IsChecked!=true});
+                IsTransparent=HasTransparency(batch.Texture),IsHitTestVisible=false,IsThrowingShadow=PreviewEconomyCheck.IsChecked!=true};
+            target.Children.Add(model);
+            if((batch.FoliageColor is not null || (batch.Layer=="trees" && model.IsTransparent)) && PreviewGpuLayersCheck.IsChecked==true)InstallFoliage(model);
         }
     }
     private void BuildWaterSurfaces(SceneryData scene)
@@ -165,7 +208,7 @@ public partial class Terrain3DGpuWindow
         TextureModel? normal=null;
         if(scene.Water is not null)normal=new TextureModel(scene.Water.Rgba,SharpDX.DXGI.Format.R8G8B8A8_UNorm,scene.Water.Width,scene.Water.Height);
         PhongMaterial Water(float alpha)=>new(){DiffuseColor=new Color4(.035f,.16f,.21f,alpha),AmbientColor=new Color4(.025f,.06f,.08f,1),
-            SpecularColor=new Color4(.65f,.75f,.8f,1),SpecularShininess=90,NormalMap=normal,RenderNormalMap=normal is not null};
+            SpecularColor=new Color4(.65f,.75f,.8f,1),SpecularShininess=90,RenderShadowMap=true,NormalMap=normal,RenderNormalMap=normal is not null};
         _oceanPreviewMaterial=Water(.92f);_riverPreviewMaterial=Water(.82f);
         if(PreviewOceanModel.Geometry is MeshGeometry3D ocean)
         {
@@ -196,6 +239,7 @@ public partial class Terrain3DGpuWindow
             TextureCoordinates=new Vector2Collection(scene.Rivers.Select(p=>p.Uv)),Normals=new Vector3Collection(normals),
             Tangents=new Vector3Collection(tangents),BiTangents=new Vector3Collection(bitangents)};
         PreviewRiverWaterModel.Material=_riverPreviewMaterial;
+        ApplyDetailedWater();
     }
     private void UpdateWaterAnimation(bool active)
     {

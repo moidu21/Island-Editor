@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Anno1800IslandTool.Core.Localization;
+using System.Numerics;
 
 namespace Anno1800IslandTool.Pipeline.Services;
 
@@ -9,14 +10,27 @@ public sealed record PreviewRdmMesh(Vector3[] Positions, Vector3[] Normals, Vect
 // Format reference: https://github.com/lukts30/rdm4 (rdm_data_main, vertex).
 public static class PreviewRdmReader
 {
-    public static PreviewRdmMesh Read(byte[] bytes)
+    public static PreviewRdmMesh Read(byte[] bytes)=>ReadPart(bytes,0);
+    public static PreviewRdmMesh ReadAll(byte[] bytes)
+    {
+        var first=ReadPart(bytes,0);int meta=BitConverter.ToInt32(bytes,32);int count=BitConverter.ToInt32(bytes,meta-8);
+        if(count<1||count>1024)throw new InvalidDataException(TextCatalog.T("Invalid RDM mesh count."));
+        if(count==1)return first;
+        var positions=new List<Vector3>();var normals=new List<Vector3>();var uvs=new List<Vector2>();var indices=new List<int>();var parts=new List<PreviewRdmPart>();
+        for(int i=0;i<count;i++){
+            var mesh=i==0?first:ReadPart(bytes,i);int vertexOffset=positions.Count,indexOffset=indices.Count;
+            positions.AddRange(mesh.Positions);normals.AddRange(mesh.Normals);uvs.AddRange(mesh.Uvs);indices.AddRange(mesh.Indices.Select(n=>n+vertexOffset));parts.AddRange(mesh.Parts.Select(p=>new PreviewRdmPart(p.Start+indexOffset,p.Count,p.Material)));
+        }
+        return new(positions.ToArray(),normals.ToArray(),uvs.ToArray(),indices.ToArray(),parts.ToArray());
+    }
+    static PreviewRdmMesh ReadPart(byte[] bytes,int meshIndex)
     {
         if(bytes.Length<80 || bytes[0]!='R' || bytes[1]!='D' || bytes[2]!='M' || bytes[3]!=1)
             throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Unsupported RDM header."));
         int U(int p){Check(p,4);uint v=BitConverter.ToUInt32(bytes,p);if(v>int.MaxValue)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Invalid RDM pointer."));return (int)v;}
         void Check(int p,long n){if(p<0 || n<0 || p+n>bytes.Length)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Truncated RDM data."));}
         (int Count,int Stride) Block(int p){int n=U(p-8),s=U(p-4);if(n<=0 || s<=0)throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Invalid RDM block."));Check(p,(long)n*s);return(n,s);}
-        int meta=U(32);Block(meta);Check(meta,24);
+        int meta=U(32);var header=Block(meta);if(meshIndex>=header.Count||header.Stride<24)throw new InvalidDataException(TextCatalog.T("Invalid RDM mesh entry."));meta+=meshIndex*header.Stride;Check(meta,24);
         int fmt=U(U(meta+4)),vertices=U(meta+12),indices=U(meta+16),parts=U(meta+20);
         var f=Block(fmt);var v=Block(vertices);var ix=Block(indices);var mp=Block(parts);
         if(f.Stride!=16 || f.Count>32 || v.Count>2_000_000 || ix.Count>6_000_000 || ix.Stride is not (2 or 4) || mp.Stride<12)

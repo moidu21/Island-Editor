@@ -11,6 +11,7 @@ public partial class MainWindow
     private DispatcherTimer? recoveryTimer;
     private bool savingRecovery;
     private readonly RecoveryCheckpoint recoveryCheckpoint = new();
+    private readonly RecoveryCheckpoint recoveryAttempt = new();
     private void InitializeRecovery()
     {
         Loaded += (_, _) =>
@@ -32,7 +33,7 @@ public partial class MainWindow
             catch (Exception ex) { WorkspaceSaveState.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Récupération indisponible : ") + ex.Message; }
             recoveryTimer = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMinutes(3) };
             recoveryTimer.Tick += (_, _) => { if (workspaceViews.Count == 0) SaveRecovery(); };
-            recoveryTimer.Start();
+            if (UserProfile.RecoveryEnabled) recoveryTimer.Start();
         };
         Closed += (_, _) =>
         {
@@ -46,7 +47,7 @@ public partial class MainWindow
     private DispatcherTimer? pendingRecovery;
     private void ScheduleRecovery()
     {
-        if (!recoveryCheckpoint.NeedsSave(_currentProject)) return;
+        if (IsExitingWithoutSaving || !UserProfile.RecoveryEnabled || !recoveryCheckpoint.NeedsSave(_currentProject)) return;
         pendingRecovery ??= new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(20) };
         pendingRecovery.Stop();
         pendingRecovery.Tick -= PendingRecoveryTick;
@@ -61,7 +62,7 @@ public partial class MainWindow
     }
     private void SaveRecovery()
     {
-        if (workspaceViews.Count > 0 || _currentProject is null || !recoveryCheckpoint.NeedsSave(_currentProject) ||
+        if (IsExitingWithoutSaving || !UserProfile.RecoveryEnabled || workspaceViews.Count > 0 || _currentProject is null || (!recoveryCheckpoint.NeedsSave(_currentProject) || !recoveryAttempt.NeedsSave(_currentProject)) ||
             savingRecovery || BusyWork.IsBusy || workspaceNavigating || !IsActive || !IsEnabled ||
             System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed) return;
         var project = _currentProject;
@@ -77,6 +78,11 @@ public partial class MainWindow
             WorkspaceSaveState.ToolTip = Anno1800IslandTool.Core.Localization.TextCatalog.F($"Copie de récupération : {DateTime.Now:HH:mm:ss}. Dernières modifications appliquées. {recoveryDirectory}");
         }
         catch (Exception ex) { WorkspaceSaveState.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Copie de récupération impossible : ") + ex.Message; }
-        finally { savingRecovery = false; }
+        finally
+        {
+            // A failed export must not loop on a timer. A new edit permits another attempt.
+            recoveryAttempt.Acknowledge(project);
+            savingRecovery = false;
+        }
     }
 }

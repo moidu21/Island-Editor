@@ -10,7 +10,7 @@ public static class EmergedTerrainMaterials
         var map=project.Rd3d.MaterialMap; var heights=project.GameData.TerrainHeightMap;
         if(project.MaterialSet is null || map.Width<=0 || map.Height<=0 ||
             map.PackedMaterialIds.Length!=map.ExpectedPackedMaterialIdCount || map.PackedMaterialAlphas.Length!=map.ExpectedPackedAlphaCount ||
-            heights.Width<=0 || heights.Height<=0 || heights.Samples.Length!=heights.Width*heights.Height)return 0;
+            heights.Width<=0 || heights.Height<=0 || heights.Samples.Length!=(long)heights.Width*heights.Height)return 0;
         var materials=project.MaterialSet.Materials.Where(m=>m.Type=="0" && m.Id is >=0 and <32).ToList();
         bool Aquatic(MaterialDefinition m) => (m.FileName??"").Contains("underwater",StringComparison.OrdinalIgnoreCase)||
             (m.FileName??"").Contains("coral",StringComparison.OrdinalIgnoreCase);
@@ -20,6 +20,9 @@ public static class EmergedTerrainMaterials
         var sand=materials.FirstOrDefault(m=>(m.FileName??"").Contains("beach",StringComparison.OrdinalIgnoreCase));
         var rock=materials.FirstOrDefault(m=>(m.FileName??"").Contains("mountain",StringComparison.OrdinalIgnoreCase));
         if(land is null || aquatic.Count==0)return 0;
+        // A newly sized canvas is entirely below sea level until the mesh is imported.
+        if (heights.Samples.AsSpan().IndexOfAnyExcept(heights.Samples[0]) < 0 &&
+            heights.GetWorldHeightSample(0, 0) <= 0) return 0;
         int changed=0,left=map.Width,top=map.Height,right=0,bottom=0;
         var changedTiles=new HashSet<(int X,int Y)>();
         for(int y=0;y<map.Height;y++)for(int x=0;x<map.Width;x++)

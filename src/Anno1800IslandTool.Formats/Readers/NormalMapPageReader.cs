@@ -1,17 +1,23 @@
 ﻿using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Terrain;
+using Anno1800IslandTool.Formats.PseudoXml;
 
 namespace Anno1800IslandTool.Formats.Readers;
 
 public sealed class NormalMapPageReader
 {
-    private static readonly Regex DeltaLevelRegex = new(
-        @"<None>(?<body>.*?)</None>",
-        RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
     public NormalMapPage Read(string relativePath, TerrainPageKey key, string text, bool retainRawText = true)
+    {
+        var result = ReadSamples(relativePath, key, text, retainRawText);
+        if (retainRawText) result.RawUnknownFields["__raw"] = text;
+        return result;
+    }
+
+    public NormalMapPage ReadSamples(string relativePath, TerrainPageKey key, ReadOnlySpan<char> text)
+        => ReadSamples(relativePath, key, text, false);
+
+    private static NormalMapPage ReadSamples(string relativePath, TerrainPageKey key, ReadOnlySpan<char> text, bool retainRawText)
     {
         var result = new NormalMapPage
         {
@@ -20,106 +26,83 @@ public sealed class NormalMapPageReader
             DownsampledEncoding = TerrainHeightSampleEncoding.MeshOrNormalRawUInt16
         };
 
-        var downsampledBlock = ReadBlock(text, "Downsampled") ?? string.Empty;
-        result.DownsampledWidth = ReadInt(downsampledBlock, "width") ?? 0;
-        result.DownsampledHeight = ReadInt(downsampledBlock, "height") ?? 0;
-        var downsampledMap = ReadTagValue(downsampledBlock, "map") ?? string.Empty;
-        result.DownsampledSamples = ParseIntArray(downsampledMap);
-        result.DownsampledData = retainRawText ? Encoding.UTF8.GetBytes(downsampledMap) : Array.Empty<byte>();
+        var downsampled = Value(text, "Downsampled");
+        result.DownsampledWidth = ReadInt(downsampled, "width") ?? 0;
+        result.DownsampledHeight = ReadInt(downsampled, "height") ?? 0;
+        var map = Value(downsampled, "map");
+        result.DownsampledSamples = ParseIntArray(map, result.DownsampledWidth, result.DownsampledHeight);
+        if (retainRawText) result.DownsampledData = RawBytes(map);
 
-        var deltasBlock = ReadBlock(text, "Deltas") ?? string.Empty;
-        foreach (Match match in DeltaLevelRegex.Matches(deltasBlock))
+        var remaining = Value(text, "Deltas");
+        while (TryBlock(remaining, "None", out var body, out int consumed))
         {
-            var body = match.Groups["body"].Value;
-            var dataBlock = ReadBlock(body, "Data") ?? body;
-            var rawMap = ReadTagValue(dataBlock, "map") ?? string.Empty;
-
+            remaining = remaining[consumed..];
+            if (!TryBlock(body, "Data", out var data, out _)) data = body;
+            var rawMap = Value(data, "map");
+            int width = ReadInt(data, "width") ?? 0;
+            int height = ReadInt(data, "height") ?? 0;
             result.DeltaLevels.Add(new QuantizedDeltaLevel
             {
-                Width = ReadInt(dataBlock, "width") ?? 0,
-                Height = ReadInt(dataBlock, "height") ?? 0,
+                Width = width,
+                Height = height,
                 ScaleFactor = ReadInt(body, "ScaleFactor"),
                 QuantBits = ReadInt(body, "QuantBits"),
-                RawData = retainRawText ? Encoding.UTF8.GetBytes(rawMap) : Array.Empty<byte>(),
-                QuantizedSamples = ParseIntArray(rawMap)
+                RawData = retainRawText ? RawBytes(rawMap) : Array.Empty<byte>(),
+                QuantizedSamples = ParseIntArray(rawMap, width, height)
             });
         }
 
-        if (retainRawText)
-        {
-            result.RawUnknownFields["__raw"] = text;
-        }
         return result;
     }
 
-    private static int[] ParseIntArray(string text)
+    private static byte[] RawBytes(ReadOnlySpan<char> text)
     {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return Array.Empty<int>();
-        }
+        var bytes = new byte[Encoding.UTF8.GetByteCount(text)];
+        Encoding.UTF8.GetBytes(text, bytes);
+        return bytes;
+    }
 
-        var values = new List<int>(Math.Max(4, text.Length / 4));
-        var span = text.AsSpan();
-        var index = 0;
-        while (index < span.Length)
+    private static int[] ParseIntArray(ReadOnlySpan<char> span, int width, int height)
+    {
+        if (span.IsEmpty) return Array.Empty<int>();
+        // A signed number requires at least one character. Treat dimensions as
+        // a capacity hint and preserve extra or missing samples in imported files.
+        long declared = (long)width * height;
+        int capacity = width > 0 && height > 0 && declared <= 1 + (span.Length - 1) / 2
+            ? (int)declared : Math.Max(4, span.Length / 4);
+        var values = GC.AllocateUninitializedArray<int>(capacity);
+        int count = 0;
+        int i = 0;
+        while (i < span.Length)
         {
-            while (index < span.Length && span[index] != '-' && !char.IsAsciiDigit(span[index]))
-            {
-                index++;
-            }
-            if (index >= span.Length)
-            {
-                break;
-            }
-
-            var negative = span[index] == '-';
+            char c = span[i++];
+            bool negative = c == '-';
             if (negative)
             {
-                index++;
+                if (i == span.Length || !char.IsAsciiDigit(span[i])) continue;
+                c = span[i++];
             }
-            if (index >= span.Length || !char.IsAsciiDigit(span[index]))
-            {
-                continue;
-            }
+            else if (!char.IsAsciiDigit(c)) continue;
 
-            var parsed = 0;
-            while (index < span.Length && char.IsAsciiDigit(span[index]))
-            {
-                parsed = unchecked((parsed * 10) + (span[index] - '0'));
-                index++;
-            }
-            values.Add(negative ? -parsed : parsed);
+            int value = c - '0';
+            while (i < span.Length && char.IsAsciiDigit(span[i]))
+                value = unchecked(value * 10 + (span[i++] - '0'));
+            if (count == values.Length) Array.Resize(ref values, (int)Math.Min(span.Length, (long)count * 2));
+            values[count++] = negative ? -value : value;
         }
-
-        return values.ToArray();
+        if (count != values.Length) Array.Resize(ref values, count);
+        return values;
     }
 
-    private static int? ReadInt(string text, string tag)
+    private static int? ReadInt(ReadOnlySpan<char> text, string tag)
+        => int.TryParse(Value(text, tag), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+
+    private static ReadOnlySpan<char> Value(ReadOnlySpan<char> text, string tag)
+        => TryBlock(text, tag, out var value, out _) ? value : default;
+
+    private static bool TryBlock(ReadOnlySpan<char> text, string tag, out ReadOnlySpan<char> value, out int consumed)
     {
-        var value = ReadTagValue(text, tag);
-        if (value is null)
-        {
-            return null;
-        }
-        var span = value.AsSpan().Trim();
-        return int.TryParse(span, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+        value = PseudoXmlParser.ReadFlatTag(text, tag, out consumed, StringComparison.OrdinalIgnoreCase).Trim();
+        return consumed != 0;
     }
-
-    private static string? ReadTagValue(string text, string tag)
-    {
-        var opening = $"<{tag}>";
-        var closing = $"</{tag}>";
-        var start = text.IndexOf(opening, StringComparison.OrdinalIgnoreCase);
-        if (start < 0)
-        {
-            return null;
-        }
-        start += opening.Length;
-        var end = text.IndexOf(closing, start, StringComparison.OrdinalIgnoreCase);
-        return end < 0 ? null : text[start..end].Trim();
-    }
-
-    private static string? ReadBlock(string text, string tag)
-        => ReadTagValue(text, tag);
 }

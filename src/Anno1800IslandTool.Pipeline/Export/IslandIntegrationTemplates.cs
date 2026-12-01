@@ -4,14 +4,25 @@ namespace Anno1800IslandTool.Pipeline.Export;
 
 public static class IslandIntegrationTemplates
 {
-    public static IReadOnlyDictionary<string,string> Create(IslandProject project)
+    private static string IslandName(IslandProject project)
     {
         var name=project.Metadata.IslandInternalName;
         if(string.IsNullOrWhiteSpace(name)) name=Path.GetFileNameWithoutExtension(project.RootFilePath ?? "island.xml");
+        return name.ToLowerInvariant();
+    }
+
+    public static string ResolveMapPath(IslandProject project, RandomIslandSettings settings)
+    {
+        if (settings.SourceIslandPath is string imported) return imported;
+        if (!string.IsNullOrWhiteSpace(project.AuthorName))
+            return Services.IslandAuthor.MapPath(project, settings);
+        var name = IslandName(project);
         string? source=null;
         if(!string.IsNullOrWhiteSpace(project.RawContent.RootText))
             source=XDocument.Parse(project.RawContent.RootText).Descendants("SourceMap").FirstOrDefault()?.Value;
         var path=(source ?? $"data/sessions/islands/pool/modded/{name}/{name}.a7m").Trim().Replace('\\','/');
+        if (path.EndsWith(".a7me", StringComparison.OrdinalIgnoreCase))
+            path = Services.CompiledIslandLayout.ResolveDestination(path, name);
         var slash=path.LastIndexOf('/');
         var oldName=Path.GetFileNameWithoutExtension(path);
         var parent=slash<0?"":path[..slash];
@@ -19,6 +30,14 @@ public static class IslandIntegrationTemplates
         // retaining the biome/pool path supplied by SourceMap.
         if(parent.EndsWith("/"+oldName,StringComparison.OrdinalIgnoreCase)) parent=parent[..^oldName.Length]+name;
         path=(parent.Length==0?"":parent+"/")+name+".a7m";
+        return settings.Enabled && settings.Guid > 0 && Services.IslandTemplatePools.UsesSharedPool(project.Root.MapSize, settings)
+            ? Services.IslandTemplatePools.MapPath(path, settings.Guid) : path;
+    }
+
+    public static IReadOnlyDictionary<string,string> Create(IslandProject project)
+    {
+        var name = IslandName(project);
+        var path = ResolveMapPath(project, project.RandomIsland);
         var asset=new XElement("ModOp",new XAttribute("Type","add"),new XAttribute("Path","//Assets[Asset/Values/Standard/GUID='112140']"),
             new XElement("Asset",new XElement("Template","Island"),new XElement("Values",
                 new XElement("Standard",new XElement("GUID","CHANGEME"),new XElement("Name",name)),
@@ -62,7 +81,7 @@ public static class IslandIntegrationTemplates
                     var guid=slot.Element("ObjectGuid")!.Value;
                     // Clay and oil editor tools place generic slots with an
                     // unambiguous resource kind. Mines marked Random have none.
-                    guid=guid switch { "100417"=>"101061", "100849"=>"101062", _=>guid };
+                    guid=guid switch { "100417"=>"101061", "100849"=>"101062", "113750"=>"112691", _=>guid };
                     if(guid is "1000029" or "614" or "116037")
                     {
                         unresolved++;
@@ -83,7 +102,10 @@ public static class IslandIntegrationTemplates
             +Anno1800IslandTool.Core.Localization.TextCatalog.T("Les ObjectId sont signés Int64 pour a7tinfo. Testez dans une nouvelle partie.");
         if(arctic) instructions += " " + arcticNote;
         if(unresolved>0) instructions += Anno1800IslandTool.Core.Localization.TextCatalog.F($" ATTENTION : {unresolved} mine(s) sans type concret : le modèle de gisements fixes contient CHANGEME_SLOT_GUID et doit être complété avant compilation. Le modèle tout aléatoire reste prêt à utiliser.");
-        return new Dictionary<string,string>{["addtoasset.xml"]=assetText,
+        instructions += global::Anno1800IslandTool.Core.Localization.TextCatalog.T("\nassets.xml (data/config/export/main/asset) déclare une RandomIsland lorsque le tirage aléatoire est activé à l’export compilé. Le GUID réservé, la région, le type Normal et les conditions du modèle de carte déterminent son éligibilité. Pas de garantie d’apparition pour chaque seed. Les fichiers formaptemplate restent destinés au placement manuel. Les îles Small, Medium et Large participent au tirage des emplacements compatibles de leur biome dans les cartes du jeu. Les îles de 768 participent au pool partagé de leur biome pour les régions personnalisées équipées d’un emplacement de 768. Dans la vue 2D d’une région personnalisée, vous pouvez également choisir une île fixe. Ne confondez pas le GUID réservé RandomIsland avec le CHANGEME du fragment de placement manuel.");
+        return new Dictionary<string,string>{[RandomIslandIntegration.AssetsPath]=RandomIslandIntegration.Create(project,path,name),
+            [RandomIslandIntegration.SettingsPath]=System.Text.Json.JsonSerializer.Serialize(project.RandomIsland),
+            ["addtoasset.xml"]=assetText,
             ["formaptemplate.xml"]=new XElement("TemplateElement",element).ToString(),
             ["formaptemplate_filedb.xml"]=new XElement("TemplateElement",fixedElement).ToString(),
             ["_anno1800islandtool/integration.txt"]=instructions};

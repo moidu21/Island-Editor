@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -7,10 +7,21 @@ using System.Xml.Linq;
 namespace Anno1800IslandTool.Pipeline.Services;
 
 public sealed record PreviewPlacement(string File, Matrix4x4 Transform);
-public sealed record PreviewModelPart(string Mesh, int Material, string? Diffuse, Vector3 Color, float AlphaRef, Matrix4x4 Transform, Vector3? FoliageColor=null, PreviewRdmMesh? GeneratedMesh=null);
+public sealed record PreviewModelPart(string Mesh, int Material, string? Diffuse, Vector3 Color, float AlphaRef, Matrix4x4 Transform, Vector3? FoliageColor=null, PreviewRdmMesh? GeneratedMesh=null, string? Normal=null, string? Specular=null, string? TerrainDiffuse=null, float TerrainRepetition=4, PreviewTexture? ConstantDiffuse=null, bool OpaqueDiffuse=false);
 public sealed record PreviewRiverVertex(Vector3 Position, Vector2 Uv);
 public static class PreviewSceneReader
 {
+    // These constants are linear albedo in the native effect. The preview takes gamma-encoded RGBA.
+    private static readonly PreviewTexture PlantDiffuse = SolidAlbedo(.3f);
+    private static readonly PreviewTexture SimplePbrDiffuse = SolidAlbedo(.5f);
+    private static PreviewTexture SolidAlbedo(float linear)
+    {
+        var channel = (byte)MathF.Round(255 * MathF.Pow(linear, 1 / 2.2f));
+        return new PreviewTexture(1, 1, [channel, channel, channel, 255], 1);
+    }
+
+    // Roots contain the archive signature, so a game update receives a fresh catalog.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Dictionary<string, string>> assetModelCache = new(StringComparer.OrdinalIgnoreCase);
     public static float Number(string? s,float fallback=0)=>float.TryParse(s?.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out var v)&&float.IsFinite(v)?v:fallback;
     public static float[] Numbers(string? s)=> (s??"").Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries).Select(t=>Number(t)).ToArray();
     public static Vector3 Vector(string? s,Vector3 fallback=default){var v=Numbers(s);return v.Length>=3?new(v[0],v[1],v[2]):fallback;}
@@ -42,12 +53,13 @@ public static class PreviewSceneReader
             return m.Value;});
         return XDocument.Parse(xml);
     }
-    public static IReadOnlyList<PreviewModelPart> Model(string root,string file,CancellationToken token)
+    public static IReadOnlyList<PreviewModelPart> Model(string root,string file,CancellationToken token, bool fullResolution = false, IReadOnlyList<string>? resourceRoots = null)
     {
+        string? ResolveModel(string? name,bool texture=false)=>resourceRoots?.Select(r=>Resolve(r,name,texture)).FirstOrDefault(p=>p is not null)??Resolve(root,name,texture);
         var result=new List<PreviewModelPart>();var ancestors=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Visit(string name,Matrix4x4 parent,int depth)
         {
-            token.ThrowIfCancellationRequested();string? path=Resolve(root,name);
+            token.ThrowIfCancellationRequested();string? path=ResolveModel(name);
             if(path is null || depth>8 || !ancestors.Add(path))return;
             try
             {
@@ -55,9 +67,11 @@ public static class PreviewSceneReader
                 var nodes=doc.Descendants().Where(e=>e.Element("MeshFileName") is not null || (e.Element("ConfigType")?.Value=="MODEL" && e.Element("FileName") is not null)).ToArray();
                 foreach(var node in nodes)
                 {
-                    string? mesh=Resolve(root,node.Element("MeshFileName")?.Value??node.Element("FileName")?.Value);if(mesh is null)continue;
+                    string? mesh=ResolveModel(node.Element("MeshFileName")?.Value??node.Element("FileName")?.Value);if(mesh is null)continue;
                     // Use an existing medium LOD for instanced scenery; keep LOD0 if absent.
-                    string lod=Regex.Replace(mesh,@"_lod0\.rdm$","_lod2.rdm",RegexOptions.IgnoreCase);if(File.Exists(lod))mesh=lod;
+                    string lod=Regex.Replace(mesh,@"_lod0\.rdm$","_lod2.rdm",RegexOptions.IgnoreCase);if(!fullResolution && File.Exists(lod))mesh=lod;
+                    var propType = node.Element("Type")?.Value.Trim();
+                    bool plant = propType == "Plant", simplePbr = propType == "SimplePBR";
                     var materials=node.Element("Materials")?.Elements().ToArray()??[];
                     for(int i=0;i<materials.Length;i++)
                     {
@@ -65,9 +79,15 @@ public static class PreviewSceneReader
                         // Shader 5 is a terrain cutout mask, not visible textured geometry.
                         if(mat.Element("CUT_OUT_TERRAIN")?.Value=="1" || mat.Element("CUT_OUT_WATER")?.Value=="1")continue;
                         string? diffuse=mat.Element("cPropDiffuseTex")?.Value??mat.Element("cModelDiffTex")?.Value??mat.Element("cDiffuseTex")?.Value;
+                        var constantDiffuse = mat.Element("DIFFUSE_ENABLED")?.Value.Trim() == "0"
+                            ? (plant ? PlantDiffuse : simplePbr ? SimplePbrDiffuse : null) : null;
+                        string normalSwitch = plant ? "NORMAL_MAP_ENABLED" : "NORMAL_ENABLED";
+                        bool useNormal = !(plant || simplePbr) || mat.Element(normalSwitch)?.Value.Trim() != "0";
+                        float alphaRef = simplePbr ? (mat.Element("FORCE_ALPHA_BLEND")?.Value.Trim() == "1" ? 0 : .3f)
+                            : Number(mat.Element("cAlphaRef")?.Value,.2f);
                         var color=new Vector3(Number(mat.Element("cDiffuseColor.r")?.Value,1),Number(mat.Element("cDiffuseColor.g")?.Value,1),Number(mat.Element("cDiffuseColor.b")?.Value,1));
                         Vector3? foliageColor=null;
-                        if(node.Element("Type")?.Value=="Plant" && node.Element("Colors") is XElement palette)
+                        if(plant && node.Element("Colors") is XElement palette)
                         {
                             int count=Math.Clamp((int)Number(palette.Element("Count")?.Value),0,32);
                             if(count>0)
@@ -77,14 +97,18 @@ public static class PreviewSceneReader
                                 foliageColor=Vector3.Clamp(sum/count*color,Vector3.Zero,Vector3.One);
                             }
                         }
-                        result.Add(new(mesh,i,Resolve(root,diffuse,true),color,Number(mat.Element("cAlphaRef")?.Value,.2f),LocalTransform(node)*parent,foliageColor));
+                        result.Add(new(mesh,i,constantDiffuse is null ? ResolveModel(diffuse,true) : null,color,alphaRef,LocalTransform(node)*parent,foliageColor,null,
+                            useNormal ? ResolveModel(mat.Element("cPropNormalTex")?.Value??mat.Element("cModelNormalTex")?.Value??mat.Element("cNormalTex")?.Value,true) : null,
+                            ResolveModel(mat.Element("cPropSpecTex")?.Value??mat.Element("cModelSpecTex")?.Value??mat.Element("cSpecularTex")?.Value,true),
+                            mat.Element("ENABLE_TERRAIN_MATERIAL")?.Value=="1"?ResolveModel(mat.Element("cPropTerrainDiffuseTex")?.Value,true):null,
+                            Math.Max(.01f,Number(mat.Element("cTerrainTexRepetition")?.Value,4)), constantDiffuse, propType == "Terrain"));
                     }
                 }
                 int decalIndex=0;
                 foreach(var decal in doc.Descendants("Config").Where(e=>e.Element("ConfigType")?.Value=="DECAL"))
                 {
                     var mat=decal.Element("Materials")?.Elements().FirstOrDefault();if(mat is null)continue;
-                    string? texture=Resolve(root,mat.Element("cModelDiffTex")?.Value,true);if(texture is null)continue;
+                    string? texture=ResolveModel(mat.Element("cModelDiffTex")?.Value,true);if(texture is null)continue;
                     float x=Number(decal.Element("Extents.x")?.Value),z=Number(decal.Element("Extents.z")?.Value);if(x<=0||z<=0)continue;
                     float u0=Number(decal.Element("TexCoords.x")?.Value),v0=Number(decal.Element("TexCoords.y")?.Value),u1=Number(decal.Element("TexCoords.z")?.Value,1),v1=Number(decal.Element("TexCoords.w")?.Value,1);
                     var mesh=new PreviewRdmMesh([new(-x,.035f,-z),new(x,.035f,-z),new(x,.035f,z),new(-x,.035f,z)],
@@ -113,7 +137,7 @@ public static class PreviewSceneReader
                 var mesh=new PreviewRdmMesh([new(-2,.1f,-2),new(2,.1f,-2),new(2,.1f,2),new(-2,.1f,2)],
                     [Vector3.UnitY,Vector3.UnitY,Vector3.UnitY,Vector3.UnitY],
                     [new(0,0),new(1,0),new(1,1),new(0,1)],[0,2,1,0,3,2],[new(0,6,0)]);
-                result.Add(new(file+"#spray-preview",0,Resolve(root,"data/graphics/effects/animated/waterfall_diff.psd",true),
+                result.Add(new(file+"#spray-preview",0,ResolveModel("data/graphics/effects/animated/waterfall_diff.psd",true),
                     new Vector3(.7f,.85f,1),0,Matrix4x4.Identity,null,mesh));
             }
         }
@@ -129,9 +153,68 @@ public static class PreviewSceneReader
     }
     public static Dictionary<string,string> AssetModels(string root,HashSet<string> wanted,CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+        if (wanted.Count == 0) return new();
+        if (!assetModelCache.TryGetValue(root, out var catalog))
+        {
+            var path = Resolve(root, "data/config/export/main/asset/assets.xml");
+            if (path is null) return new();
+            var source = new FileInfo(path);
+            source.Refresh();
+            var parent = Directory.GetParent(Path.TrimEndingDirectorySeparator(root))?.FullName;
+            string? index = parent is not null && File.Exists(Path.Combine(parent, "metadata.complete"))
+                ? Path.Combine(parent, "preview-models-v1.json") : null;
+            catalog = index is null ? null : ReadModelIndex(index, source);
+            if (catalog is null)
+            {
+                catalog = ParseAssetModels(path, token);
+                if (index is not null) WriteModelIndex(index, source, catalog, token);
+            }
+            token.ThrowIfCancellationRequested();
+            if (assetModelCache.Count > 2) assetModelCache.Clear();
+            assetModelCache.TryAdd(root, catalog);
+        }
+        // Keep the caller's GUID matching semantics, including custom set comparers.
+        return catalog.Where(p => wanted.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
+    }
+
+    private sealed record ModelIndex(long Length, long ModifiedUtc, Dictionary<string,string> Models);
+
+    private static Dictionary<string,string>? ReadModelIndex(string path, FileInfo source)
+    {
+        try
+        {
+            using var file = File.OpenRead(path);
+            var index = System.Text.Json.JsonSerializer.Deserialize<ModelIndex>(file);
+            if (index?.Models is null || index.Length != source.Length || index.ModifiedUtc != source.LastWriteTimeUtc.Ticks
+                || index.Models.Values.Any(v => v is null)) return null;
+            return index.Models;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        { return null; }
+    }
+
+    private static void WriteModelIndex(string path, FileInfo source, Dictionary<string,string> models, CancellationToken token)
+    {
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                System.Text.Json.JsonSerializer.Serialize(file, new ModelIndex(source.Length, source.LastWriteTimeUtc.Ticks, models));
+            token.ThrowIfCancellationRequested();
+            File.Move(temporary, path, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private static Dictionary<string,string> ParseAssetModels(string path, CancellationToken token)
+    {
         var result=new Dictionary<string,string>();var replacements=new Dictionary<string,string>();
-        if(wanted.Count==0)return result;
-        var path=Resolve(root,"data/config/export/main/asset/assets.xml");if(path is null)return result;
         using var reader=XmlReader.Create(path,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,IgnoreWhitespace=true});
         while(reader.Read())
         {
@@ -143,13 +226,14 @@ public static class PreviewSceneReader
             string? replacement=values?.Element("RandomMapObject")?.Descendants("NewAsset").FirstOrDefault()?.Value;
             if(replacement is not null)replacements[guid]=replacement;
         }
-        foreach(var guid in wanted)if(replacements.TryGetValue(guid,out var next)&&result.TryGetValue(next,out var model))result[guid]=model;
-        return result.Where(p=>wanted.Contains(p.Key)).ToDictionary(p=>p.Key,p=>p.Value);
+        foreach(var guid in replacements.Keys)if(replacements.TryGetValue(guid,out var next)&&result.TryGetValue(next,out var model))result[guid]=model;
+        token.ThrowIfCancellationRequested();
+        return result;
     }
     public static PreviewRiverVertex[] Rivers(string? gameData)
     {
         if(string.IsNullOrWhiteSpace(gameData))return [];
-        var result=new List<PreviewRiverVertex>();var doc=XDocument.Parse(gameData);
+        var result=new List<PreviewRiverVertex>();var doc=NativeGameDataXml.Parse(gameData);
         foreach(var obj in doc.Descendants().Where(e=>e.Element("River") is not null))
         {
             var nodes=obj.Descendants("BezierCurve").Elements("None").ToArray();float distance=0;

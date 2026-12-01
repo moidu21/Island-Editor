@@ -8,7 +8,7 @@ public sealed class MaterialSetReader
 {
     public MaterialSetDefinition Read(string fileName, string text)
     {
-        var result = new MaterialSetDefinition { FileName = fileName };
+        var result = new MaterialSetDefinition { FileName = fileName, ShaderType = ReadInt(text, "ShaderType") };
 
         foreach (Match match in Regex.Matches(text, @"<Material>(?<body>.*?)(?=(?:<Material>|$))", RegexOptions.Singleline | RegexOptions.IgnoreCase))
         {

@@ -1,9 +1,36 @@
 using System.Text.Json.Nodes;
+using Anno1800IslandTool.Core.Models;
+using Anno1800IslandTool.Core.Terrain;
+using Anno1800IslandTool.Pipeline.Editing;
+using Anno1800IslandTool.Pipeline.Import;
 using Anno1800IslandTool.Pipeline.Services;
 using Xunit;
 namespace Anno1800IslandTool.Tests;
 public class WorldMachinePreparationTests
 {
+    [Fact]
+    public void MetadataOverridesKeepClusterMasksObjectsAndIndependentBuffers()
+    {
+        var project = new IslandProject();
+        project.Metadata.OriginalIslandInternalName = "test_island";
+        project.Rd3d.GridWidth = project.Rd3d.GridHeight = 2048;
+        WorldMachineCleanImport.CompleteMetadataPages(project);
+        var pages = project.MeshPages.Values.Where(p => p.Key.Lod == 0).ToArray();
+        Assert.Equal(4, pages.Length);
+        pages[0].Clusters[10].UsedMaterialBits = 37;
+        pages[1].Clusters[0].GroundObjects.Add(new() { Id = 71, ObjectFileName = "test.cfg" });
+        WorldMachineCleanImport.CompleteMetadataPages(project);
+        var writer = new MeshPageXmlWriter();
+        foreach (var page in pages)
+            Assert.Equal(writer.WriteFullPageFromModel(page),
+                System.Text.Encoding.UTF8.GetString(project.GeneratedBinaryFileReplacements[page.OriginalRelativePath]));
+        var first = project.GeneratedBinaryFileReplacements[pages[2].OriginalRelativePath];
+        var second = project.GeneratedBinaryFileReplacements[pages[3].OriginalRelativePath];
+        Assert.Equal(first, second);
+        first[0] ^= 0xff;
+        Assert.NotEqual(first[0], second[0]);
+    }
+
     [Fact]
     public void DamagedOrTruncatedPngIsRejected()
     {
@@ -76,6 +103,55 @@ public class WorldMachinePreparationTests
         }
         finally{Directory.Delete(root,true);}
     }
+    [Theory]
+    [InlineData(192, "NW")]
+    [InlineData(320, "EN")]
+    public void CombinedCanvasMatchesSeparatePreparationOnPartialTemplate(int size, string biome)
+    {
+        var folder = Directory.CreateTempSubdirectory("wm-canvas-");
+        try
+        {
+            var exports = folder.CreateSubdirectory("exports");
+            string mesh = Path.Combine(exports.FullName, "island.glb");
+            File.WriteAllBytes(mesh, Raw(size));
+            File.WriteAllBytes(Path.Combine(exports.FullName, "weights_raw.png"), Map(1));
+            var package = WorldMachinePreparation.Open(mesh);
+            var reference = LoadPartialTemplate();
+            var combined = LoadPartialTemplate();
+            var mapping = WorldMachineImport.ResolveMaterials(package, reference, biome);
+            var editor = new IslandProjectEditor();
+
+            WorldMachineCleanImport.Reset(reference, size, "test_island");
+            WorldMachineImport.PrepareCanvas(reference, package);
+            editor.ReplaceMaterialSet(reference, mapping.Name, mapping.Text, null, true, false);
+            editor.PrepareWorldMachineCanvas(combined, package, "test_island", mapping.Name, mapping.Text);
+
+            Assert.Equal(reference.RawContent.RootText, combined.RawContent.RootText);
+            Assert.Equal(reference.RawContent.GameDataText, combined.RawContent.GameDataText);
+            Assert.Equal(reference.RawContent.Rd3dText, combined.RawContent.Rd3dText);
+            Assert.Equal(reference.Root.ActiveMapGridBits, combined.Root.ActiveMapGridBits);
+            Assert.Equal(reference.GameData.TerrainHeightMap.Samples, combined.GameData.TerrainHeightMap.Samples);
+            Assert.Equal(reference.Rd3d.MaterialMap.PackedMaterialAlphas, combined.Rd3d.MaterialMap.PackedMaterialAlphas);
+            Assert.Equal(reference.Rd3d.MaterialMap.PackedMaterialIds, combined.Rd3d.MaterialMap.PackedMaterialIds);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    private static IslandProject LoadPartialTemplate()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "TestData", "WorldMachineEmptyBase.zip");
+        var project = new IslandImporter().Import(path, new() { ReadPagePayloads = false });
+        var grid = project.Root.ActiveMapGrid;
+        var cells = new bool[grid.X * grid.Y];
+        cells[0] = cells[cells.Length / 2] = true;
+        project.Root.ActiveMapGridBits = ActiveMapGridMaskCodec.Encode(grid, cells);
+        project.Root.ActiveMapRect = project.Metadata.ActiveMapRect = ActiveMapGridMaskCodec.ComputeActiveRect(grid, cells);
+        return project;
+    }
+
     internal static byte[] Raw(int size,float height=50)
     {
         using var data=new MemoryStream();using var writer=new BinaryWriter(data);var views=new JsonArray();var accessors=new JsonArray();

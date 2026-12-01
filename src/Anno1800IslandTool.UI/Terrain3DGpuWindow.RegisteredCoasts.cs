@@ -27,7 +27,6 @@ public partial class Terrain3DGpuWindow
             float size=Math.Max(1,_project.Root.MapSize>0?_project.Root.MapSize:_project.Metadata.MapSize);
             float sx=(_project.Rd3d.GridWidth>0?_project.Rd3d.GridWidth:size*32)/size;
             float sz=(_project.Rd3d.GridHeight>0?_project.Rd3d.GridHeight:size*32)/size;
-            _overlaySampler=null;
             var positions=new Vector3Collection();
             foreach(var path in _registeredCoasts.Paths)
                 for(int i=1;i<path.Length;i++)AppendDrapedEdge(positions,new Vector2(path[i-1].X*sx,path[i-1].Z*sz),new Vector2(path[i].X*sx,path[i].Z*sz));

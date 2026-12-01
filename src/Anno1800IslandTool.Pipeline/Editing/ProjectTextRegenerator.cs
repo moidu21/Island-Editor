@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using Anno1800IslandTool.Pipeline.Services;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Common;
@@ -20,13 +21,16 @@ public sealed class ProjectTextRegenerator
 
     public void RegenerateRootText(IslandProject project)
     {
+        project.Metadata.IslandInternalName = project.Metadata.IslandInternalName.ToLowerInvariant();
         Anno1800IslandTool.Pipeline.Services.MineSlotService.RepairGeneratedSlots(project);
         var fallback = _rootWriter.Write(project.Root);
         var candidate = string.IsNullOrWhiteSpace(project.RawContent.RootText)
             ? fallback
             : UpdateRootText(project.RawContent.RootText!, project.Root);
         project.RawContent.RootText = PseudoXmlSafety.EnsureSingleRootOrFallback(candidate, fallback);
-        if (project.RawContent.RootText.Contains("<SourceMap>", StringComparison.Ordinal))
+        if (!string.IsNullOrWhiteSpace(project.AuthorName))
+            Anno1800IslandTool.Pipeline.Services.IslandAuthor.UpdateRoot(project);
+        else if (project.RawContent.RootText.Contains("<SourceMap>", StringComparison.Ordinal))
         {
             var template = Anno1800IslandTool.Pipeline.Export.IslandIntegrationTemplates.Create(project)["formaptemplate.xml"];
             var path = System.Xml.Linq.XDocument.Parse(template).Descendants("MapFilePath").Single().Value;
@@ -43,20 +47,52 @@ public sealed class ProjectTextRegenerator
                 project.RawContent.AnnoEditorLevelText!, project.Root.MapSize);
     }
 
-    public void RegenerateRd3dText(IslandProject project)
+    public void RegeneratePropGridText(IslandProject project)
     {
+        string? previous=project.RawContent.Rd3dText;
+        project.RawContent.Rd3dText=string.IsNullOrWhiteSpace(previous) ? _rd3dWriter.Write(project.Rd3d)
+            : ReplacePropGrid(previous,project.Rd3d.PropGrid);
+    }
+
+    public void RegenerateRd3dText(IslandProject project)
+        => RegenerateRd3dText(project, validate: true);
+
+    internal void RegenerateRd3dText(IslandProject project, bool validate)
+    {
+        PrepareTerrainMaterials(project, validate);
+        WriteTerrainText(project);
+    }
+
+    // Renaming an imported island or moving objects should preserve its original artistic blends.
+    internal static bool KeepsOriginalTerrainPaint(IslandProject project) =>
+        project.WorldMachineImport is null && !project.MaterialEditState.HasEdits && !project.HeightEditState.HasEdits &&
+        project.ModifiedSections.All(section => section is "Root" or "ObjectPlacements" or "PropGrid" or "PreviewImages2D") &&
+        project.SourceFiles.Any(file => file.RelativePath.Replace('\\','/').EndsWith("_anno1800islandtool/native-source.json", StringComparison.OrdinalIgnoreCase));
+
+    internal static void PrepareTerrainMaterials(IslandProject project, bool validate)
+    {
+        if (KeepsOriginalTerrainPaint(project))
+        {
+            if (Anno1800IslandTool.Pipeline.Services.NearTerrainMetadata.HasMissing(project))
+                new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project, validate);
+            return;
+        }
         var emerged = Anno1800IslandTool.Pipeline.Services.EmergedTerrainMaterials.Ensure(project);
         if (emerged > 0 || project.IsModified)
             emerged += Anno1800IslandTool.Pipeline.Services.TerrainSurfaceUnderlay.Ensure(project);
         if (emerged > 0 || Anno1800IslandTool.Pipeline.Services.NearTerrainMetadata.HasMissing(project))
-            new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project);
+            new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project, validate);
         if (Anno1800IslandTool.Pipeline.Services.CoastalMaterialUnderlay.Ensure(project) > 0)
-            new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project);
+            new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project, validate);
         if (Anno1800IslandTool.Pipeline.Services.EnbesaCoastalAlgae.Apply(project.Rd3d.MaterialMap, project.GameData.TerrainHeightMap, project.MaterialSet) > 0)
         {
             project.IsModified = true;
-            new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project);
+            new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project, validate);
         }
+    }
+
+    private void WriteTerrainText(IslandProject project)
+    {
         string Fallback() => _rd3dWriter.Write(project.Rd3d);
         var candidate = string.IsNullOrWhiteSpace(project.RawContent.Rd3dText)
             ? Fallback()
@@ -67,6 +103,7 @@ public sealed class ProjectTextRegenerator
 
     public void RegenerateGameDataText(IslandProject project, bool rebuildAllTerrainAreas = false)
     {
+        SceneryConstructionBlocking.Restore(project);
         string Fallback() => _gameDataWriter.Write(project.GameData);
         var sourceText = string.IsNullOrWhiteSpace(project.RawContent.GameDataText)
             ? Fallback()
@@ -74,15 +111,11 @@ public sealed class ProjectTextRegenerator
         sourceText = Anno1800IslandTool.Pipeline.Services.MineSlotService.RestoreGeneratedSequences(sourceText);
         sourceText = Anno1800IslandTool.Pipeline.Services.IslandGridSynchronization.SynchronizeSpawnText(sourceText, project.Root.MapSize);
         var candidate = UpdateGameDataText(sourceText, project.Metadata.MapSize, project.GameData, project.Root, rebuildAllTerrainAreas);
-        var safeText = GeneratedCoastGeometry.RepairBounds(PseudoXmlSafety.EnsureSingleRootOrFallback(candidate, Fallback));
-        var irrigatedBiome = Anno1800IslandTool.Pipeline.Services.GeneratedRiverService.UsesIrrigation(project);
-        project.RawContent.GameDataText = Anno1800IslandTool.Pipeline.Services.GeneratedRiverService.SynchronizeRiverObjects(
-            safeText,
-            irrigatedBiome);
-        project.RawContent.GameDataText = Anno1800IslandTool.Pipeline.Services.GeneratedRiverService.SynchronizeRiverCoverage(
-            project.RawContent.GameDataText,
-            Math.Max(1, project.Root.MapSize),
-            irrigatedBiome);
+        var safeText = PseudoXmlSafety.EnsureSingleRootOrFallback(candidate, Fallback);
+        var irrigatedBiome = GeneratedRiverService.UsesIrrigation(project);
+        project.RawContent.GameDataText = GeneratedRiverService.SynchronizeTerrainGameData(
+            safeText, Math.Max(1, project.Root.MapSize), irrigatedBiome);
+        SceneryConstructionBlocking.Apply(project);
     }
 
     public void RegenerateMaterialSetText(IslandProject project)
@@ -557,6 +590,7 @@ public sealed class ProjectTextRegenerator
         }
 
         var sb = new StringBuilder(levelsBody.Length);
+        LevelBounds? previous = null;
         var last = 0;
         for (var lod = 0; lod < ranges.Count; lod++)
         {
@@ -564,7 +598,7 @@ public sealed class ProjectTextRegenerator
             sb.Append(levelsBody, last, range.ContentStart - last);
 
             var block = levelsBody.Substring(range.ContentStart, range.ContentLength);
-            block = ReplaceRd3dSingleLevelBounds(block, heightMap);
+            block = ReplaceRd3dSingleLevelBounds(block, heightMap, ref previous);
 
             sb.Append(block);
             last = range.ContentStart + range.ContentLength;
@@ -574,7 +608,9 @@ public sealed class ProjectTextRegenerator
         return ReplaceRange(text, levelsRange.Value.ContentStart, levelsRange.Value.ContentStart + levelsRange.Value.ContentLength, sb.ToString());
     }
 
-    private static string ReplaceRd3dSingleLevelBounds(string levelBody, CoarseHeightMap heightMap)
+    private sealed record LevelBounds(int NodeSize, int Width, int Height, int[] Mins, int[] Maxs);
+
+    private static string ReplaceRd3dSingleLevelBounds(string levelBody, CoarseHeightMap heightMap, ref LevelBounds? previous)
     {
         var minBody = ReadBalancedBlock(levelBody, "MinYArray");
         var maxBody = ReadBalancedBlock(levelBody, "MaxYArray");
@@ -591,7 +627,8 @@ public sealed class ProjectTextRegenerator
         }
 
         var nodeSize = ReadIntTag(levelBody, "NodeSizeWS") ?? 0;
-        var (mins, maxs) = BuildRd3dLevelMinMaxArrays(heightMap, width, height, nodeSize);
+        var (mins, maxs) = GetLevelBounds(heightMap, width, height, nodeSize, previous);
+        previous = new LevelBounds(nodeSize, width, height, mins, maxs);
         levelBody = ReplaceTagValue(levelBody, "LevelSizeX", width.ToString(CultureInfo.InvariantCulture));
         levelBody = ReplaceTagValue(levelBody, "LevelSizeZ", height.ToString(CultureInfo.InvariantCulture));
 
@@ -609,13 +646,11 @@ public sealed class ProjectTextRegenerator
     }
 
     private static string FormatRd3dCoarseHeightMap(CoarseHeightMap heightMap)
-        => string.Join(" ", heightMap.Samples
-            .Take(heightMap.Width * heightMap.Height)
-            .Select(sample => FormatRd3dFineHeightSample(heightMap, sample)));
+        => FormatHeightGrid(heightMap, Math.Clamp(heightMap.Width * heightMap.Height, 0, heightMap.Samples.Length), true);
 
-    private static string FormatRd3dFineHeightSample(CoarseHeightMap heightMap, float sample)
+    private static string FormatRd3dFineHeightSample(TerrainHeightSampleEncoding encoding, float sample)
     {
-        var world = TerrainHeightEncoding.CoarseSampleToWorldHeight(heightMap, sample);
+        var world = TerrainHeightEncoding.SampleToWorldHeight(sample, encoding);
         if (!float.IsFinite(world))
         {
             world = Rd3dCoarseHeightMinimumWorld;
@@ -627,6 +662,42 @@ public sealed class ProjectTextRegenerator
         world = Math.Clamp(world, Rd3dCoarseHeightMinimumWorld, short.MaxValue / 256f);
         var fine = (int)Math.Round(world * 256f, MidpointRounding.AwayFromZero);
         return fine.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static (int[] Mins, int[] Maxs) GetLevelBounds(
+        CoarseHeightMap map, int width, int height, int nodeSize, LevelBounds? previous)
+    {
+        // Every aligned parent covers precisely the union of its children, including
+        // shared boundary samples and the shorter final row/column. Taking extrema
+        // of the padded child bounds preserves the original floor/ceil and margin.
+        static long CellCount(int samples, int node) => (samples - 1L + 2L * node - 1) / (2L * node);
+        if (map.SampleEncoding != TerrainHeightSampleEncoding.GameDataRawUInt16 ||
+            previous is null || previous.NodeSize <= 0 || nodeSize <= previous.NodeSize ||
+            nodeSize % previous.NodeSize != 0 || width != CellCount(map.Width, nodeSize) ||
+            height != CellCount(map.Height, nodeSize) || previous.Width != CellCount(map.Width, previous.NodeSize) ||
+            previous.Height != CellCount(map.Height, previous.NodeSize))
+            return BuildRd3dLevelMinMaxArrays(map, width, height, nodeSize);
+
+        int ratio = nodeSize / previous.NodeSize;
+        var mins = new int[width * height];
+        var maxs = new int[mins.Length];
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+        {
+            int min = int.MaxValue, max = int.MinValue;
+            int right = (int)Math.Min((x + 1L) * ratio, previous.Width);
+            int bottom = (int)Math.Min((y + 1L) * ratio, previous.Height);
+            for (int sy = y * ratio; sy < bottom; sy++)
+            for (int sx = x * ratio; sx < right; sx++)
+            {
+                int i = sy * previous.Width + sx;
+                min = Math.Min(min, previous.Mins[i]);
+                max = Math.Max(max, previous.Maxs[i]);
+            }
+            mins[y * width + x] = min;
+            maxs[y * width + x] = max;
+        }
+        return (mins, maxs);
     }
 
     private static (int[] Mins, int[] Maxs) BuildRd3dLevelMinMaxArrays(CoarseHeightMap heightMap, int levelWidth, int levelHeight, int nodeSize = 0)
@@ -719,14 +790,15 @@ public sealed class ProjectTextRegenerator
             var depth = 1;
             while (cursor < text.Length)
             {
-                var nextOpen = text.IndexOf(openTag, cursor, StringComparison.OrdinalIgnoreCase);
                 var nextClose = text.IndexOf(closeTag, cursor, StringComparison.OrdinalIgnoreCase);
                 if (nextClose < 0)
                 {
                     return results;
                 }
 
-                if (nextOpen >= 0 && nextOpen < nextClose)
+                // Only an opening tag before this closing tag can increase the nesting depth.
+                var nextOpen = text.IndexOf(openTag, cursor, nextClose - cursor, StringComparison.OrdinalIgnoreCase);
+                if (nextOpen >= 0)
                 {
                     depth++;
                     cursor = nextOpen + openTag.Length;
@@ -753,23 +825,33 @@ public sealed class ProjectTextRegenerator
     {
         text = ReplaceTagValue(text, "WorldSize", $"{mapSize} {mapSize}");
         text = ReplaceSimpleRectTag(text, "PlayableArea", gameData.PlayableArea);
-        var formattedHeightMap = string.Join(" ", gameData.TerrainHeightMap.Samples.Select(v => FormatGameDataHeightSample(v, gameData.TerrainHeightMap)));
+        var heightMap = gameData.TerrainHeightMap;
+        bool sameRawHeights = false;
 
         var terrainBody = ReadBalancedBlock(text, "TerrainManager");
-        var previousHeightMap = new Anno1800IslandTool.Formats.Readers.GameDataReader().ReadHeightMap(text);
+        var previousText = text;
         if (!string.IsNullOrWhiteSpace(terrainBody))
         {
             var outerHeightMapBody = ReadBalancedBlock(terrainBody, "HeightMap");
             if (!string.IsNullOrWhiteSpace(outerHeightMapBody))
             {
-                var updatedOuterHeightMapBody = ReplaceTagValue(outerHeightMapBody, "Width", gameData.TerrainHeightMap.Width.ToString(CultureInfo.InvariantCulture));
-                updatedOuterHeightMapBody = ReplaceTagValue(updatedOuterHeightMapBody, "Height", gameData.TerrainHeightMap.Height.ToString(CultureInfo.InvariantCulture));
-                updatedOuterHeightMapBody = ReplaceTagValue(updatedOuterHeightMapBody, "HeightMap", formattedHeightMap);
-                var updatedTerrainBody = ReplaceBalancedBlock(terrainBody, "HeightMap", updatedOuterHeightMapBody);
-                text = ReplaceBalancedBlock(text, "TerrainManager", updatedTerrainBody);
+                // The preceding synchronization may already have written these exact
+                // native samples. Verify the shape and every word in the original XML
+                // before reusing it as the baseline for gameplay area ownership.
+                sameRawHeights = MatchesNativeHeightMap(outerHeightMapBody, heightMap);
+                if (!sameRawHeights)
+                {
+                    var formattedHeightMap = FormatHeightGrid(heightMap, heightMap.Samples.Length, false);
+                    var updatedOuterHeightMapBody = ReplaceTagValue(outerHeightMapBody, "Width", gameData.TerrainHeightMap.Width.ToString(CultureInfo.InvariantCulture));
+                    updatedOuterHeightMapBody = ReplaceTagValue(updatedOuterHeightMapBody, "Height", gameData.TerrainHeightMap.Height.ToString(CultureInfo.InvariantCulture));
+                    updatedOuterHeightMapBody = ReplaceTagValue(updatedOuterHeightMapBody, "HeightMap", formattedHeightMap);
+                    var updatedTerrainBody = ReplaceBalancedBlock(terrainBody, "HeightMap", updatedOuterHeightMapBody);
+                    text = ReplaceBalancedBlock(text, "TerrainManager", updatedTerrainBody);
+                }
             }
             else
             {
+                var formattedHeightMap = FormatHeightGrid(heightMap, heightMap.Samples.Length, false);
                 var generatedHeightMap = $"<HeightMap>{Environment.NewLine}      <Width>{gameData.TerrainHeightMap.Width}</Width>{Environment.NewLine}      <Height>{gameData.TerrainHeightMap.Height}</Height>{Environment.NewLine}      <HeightMap>{formattedHeightMap}</HeightMap>{Environment.NewLine}    </HeightMap>";
                 text = ReplaceBalancedBlock(text, "TerrainManager", terrainBody + Environment.NewLine + "    " + generatedHeightMap);
             }
@@ -791,16 +873,49 @@ public sealed class ProjectTextRegenerator
         // - AreaIDs : zones modifiées recalculées, identifiants de propriétaires conservés.
         // - RegrowManager/TreeMap : conservation des arbres existants uniquement sur terrain valide.
         // - StreetMap : conservation des routes existantes uniquement sur terrain constructible.
-        text = SynchronizeGameDataTerrainMaps(text, gameData.TerrainHeightMap, mapSize, root, previousHeightMap, rebuildAllTerrainAreas);
+        text = SynchronizeGameDataTerrainMaps(text, gameData.TerrainHeightMap, mapSize, root, previousText, rebuildAllTerrainAreas, sameRawHeights);
 
         return text;
+    }
+
+    private static bool MatchesNativeHeightMap(string outer, CoarseHeightMap map)
+    {
+        if (map.SampleEncoding != TerrainHeightSampleEncoding.GameDataRawUInt16 ||
+            map.Width <= 0 || map.Height <= 0 || map.Samples.Length != (long)map.Width * map.Height)
+            return false;
+
+        if (!HasIntegerTag(outer, "Width", map.Width) || !HasIntegerTag(outer, "Height", map.Height) ||
+            FindBalancedTagRange(outer, "HeightMap") is not { } payload) return false;
+
+        var words = outer.AsSpan(payload.ContentStart, payload.ContentLength);
+        int at = 0;
+        for (int i = 0; i < map.Samples.Length; i++)
+        {
+            if (i > 0 && (at == words.Length || words[at++] != ' ')) return false;
+            int start = at;
+            int word = 0;
+            while (at < words.Length && char.IsAsciiDigit(words[at]))
+            {
+                word = word * 10 + (words[at++] - '0');
+                if (word > ushort.MaxValue) return false;
+            }
+            if (at == start || (at - start > 1 && words[start] == '0') || map.Samples[i] != word) return false;
+        }
+        return at == words.Length;
+    }
+
+    private static bool HasIntegerTag(string text, string name, int value)
+    {
+        var range = FindBalancedTagRange(text, name);
+        return range is { } r && text.AsSpan(r.ContentStart, r.ContentLength)
+            .SequenceEqual(value.ToString(CultureInfo.InvariantCulture));
     }
 
     private static string _fallbackGameData(GameDataDefinition gameData, int mapSize)
         => new GameDataWriter().Write(gameData);
 
 
-    private static string SynchronizeGameDataTerrainMaps(string text, CoarseHeightMap heightMap, int mapSize, IslandRootDefinition root, CoarseHeightMap previousHeightMap, bool rebuildAllTerrainAreas)
+    private static string SynchronizeGameDataTerrainMaps(string text, CoarseHeightMap heightMap, int mapSize, IslandRootDefinition root, string previousText, bool rebuildAllTerrainAreas, bool sameRawHeights)
     {
         if (string.IsNullOrWhiteSpace(text) ||
             heightMap.Width <= 1 ||
@@ -811,12 +926,25 @@ public sealed class ProjectTextRegenerator
             return text;
         }
 
-        text = ReplaceWorldManagerWaterMask(text, heightMap, mapSize, root);
-        text = ReplaceAreaIdsFromTerrain(text, heightMap, mapSize, root, previousHeightMap, rebuildAllTerrainAreas);
-        text = SanitizeRegrowTreeMapFromTerrain(text, heightMap, mapSize, root);
-        text = SanitizeStreetMapFromTerrain(text, heightMap, mapSize, root);
+        var masksBySize = new Dictionary<(int Width, int Height), GameDataTerrainMasks>();
+        GameDataTerrainMasks GetMasks(int width, int height, IReadOnlyList<GeneratedBeachZone>? beaches = null)
+        {
+            // Only AreaIDs extends buildability over authored beaches.
+            if (beaches is { Count: > 0 })
+                return BuildGameDataTerrainMasks(heightMap, width, height, mapSize, root, beaches);
+            if (!masksBySize.TryGetValue((width, height), out var masks))
+                masksBySize[(width, height)] = masks = BuildGameDataTerrainMasks(heightMap, width, height, mapSize, root);
+            return masks;
+        }
+
+        text = ReplaceWorldManagerWaterMask(text, mapSize, GetMasks);
+        text = ReplaceAreaIdsFromTerrain(text, heightMap, mapSize, root, previousText, rebuildAllTerrainAreas, sameRawHeights, GetMasks);
+        text = SanitizeRegrowTreeMapFromTerrain(text, mapSize, GetMasks);
+        text = SanitizeStreetMapFromTerrain(text, mapSize, GetMasks);
         return text;
     }
+
+    private delegate GameDataTerrainMasks MaskLookup(int width, int height, IReadOnlyList<GeneratedBeachZone>? beaches = null);
 
     private sealed class GameDataTerrainMasks
     {
@@ -890,11 +1018,8 @@ public sealed class ProjectTextRegenerator
         var cellCount = width * height;
         var active = new bool[cellCount];
         var land = new bool[cellCount];
-        var baseLand = new bool[cellCount];
         var buildable = new bool[cellCount];
         var treeAllowed = new bool[cellCount];
-        var heights = new float[cellCount];
-        var slopes = new float[cellCount];
 
         var activeGrid = root?.ActiveMapGrid ?? default;
         var activeMask = activeGrid.X > 0 && activeGrid.Y > 0
@@ -907,7 +1032,7 @@ public sealed class ProjectTextRegenerator
         var sampleStepX = (heightMap.Width - 1) / Math.Max(1.0, width);
         var sampleStepY = (heightMap.Height - 1) / Math.Max(1.0, height);
 
-        for (var y = 0; y < height; y++)
+        void FillRow(int y)
         {
             var sampleY = (y + 0.5) * sampleStepY;
             for (var x = 0; x < width; x++)
@@ -922,43 +1047,21 @@ public sealed class ProjectTextRegenerator
                 var isActive = !hasActiveMask || ActiveMapGridMaskCodec.IsRootPointActive(activeMask, activeGrid, rootX, rootY);
 
                 active[idx] = isActive;
-                heights[idx] = h;
-                slopes[idx] = slope;
-                baseLand[idx] = isActive && h > GameDataBaseLandThresholdWorld;
-                land[idx] = baseLand[idx];
+                land[idx] = isActive && h > GameDataBaseLandThresholdWorld;
+                buildable[idx] = land[idx] && h >= GameDataBuildableMinWorld && slope <= GameDataBuildableMaxSlope;
+                if (isActive && beaches is { Count: > 0 } && h >= GameDataBuildableMinWorld)
+                {
+                    var point = new System.Numerics.Vector2((float)rootX, (float)rootY);
+                    foreach (var beach in beaches)
+                        if (beach.Contains(point) && h <= beach.Height + .1f) { buildable[idx] = true; break; }
+                }
+                treeAllowed[idx] = land[idx] && h >= GameDataTreeMinWorld && h <= GameDataTreeMaxWorld && slope <= GameDataTreeMaxSlope;
             }
         }
-
-        for (var i = 0; i < cellCount; i++)
-        {
-            var h = heights[i];
-            var slope = slopes[i];
-
-            // Couche 32 observée dans les îles vanilla : zones basses/plates exploitables.
-            // v28.5 : elle doit inclure la bordure côtière peu profonde, sinon le chantier de
-            // port n'est plus proposé depuis le bateau sur les plages éditées.
-            buildable[i] =
-                land[i] &&
-                h >= GameDataBuildableMinWorld &&
-                slope <= GameDataBuildableMaxSlope;
-
-            // A harbor straddles land and shallow water. AreaIDs layer 32 must
-            // cover the full generated shore strip, not stop at the dry-land bit.
-            if (active[i] && beaches is { Count: > 0 } && h >= GameDataBuildableMinWorld)
-            {
-                var point = new System.Numerics.Vector2(
-                    (float)((i % width + .5) / width * rootWidth),
-                    (float)((i / width + .5) / height * rootHeight));
-                if (beaches.Any(b => b.Contains(point) && h <= b.Height + .1f))
-                    buildable[i] = true;
-            }
-
-            treeAllowed[i] =
-                baseLand[i] &&
-                h >= GameDataTreeMinWorld &&
-                h <= GameDataTreeMaxWorld &&
-                slope <= GameDataTreeMaxSlope;
-        }
+        if (cellCount >= 65536)
+            Parallel.For(0, height, new ParallelOptions { MaxDegreeOfParallelism = 8 }, FillRow);
+        else
+            for (int y = 0; y < height; y++) FillRow(y);
 
         return new GameDataTerrainMasks
         {
@@ -1056,7 +1159,7 @@ public sealed class ProjectTextRegenerator
         return MathF.Sqrt((dx * dx) + (dy * dy));
     }
 
-    private static string ReplaceWorldManagerWaterMask(string text, CoarseHeightMap heightMap, int mapSize, IslandRootDefinition root)
+    private static string ReplaceWorldManagerWaterMask(string text, int mapSize, MaskLookup getMasks)
     {
         var body = ReadBalancedBlock(text, "Water");
         if (string.IsNullOrWhiteSpace(body))
@@ -1071,34 +1174,36 @@ public sealed class ProjectTextRegenerator
             return text;
         }
 
-        var masks = BuildGameDataTerrainMasks(heightMap, width, height, mapSize, root);
+        var masks = getMasks(width, height);
         var updated = ReplaceTagValue(body, "x", masks.Width.ToString(CultureInfo.InvariantCulture));
         updated = ReplaceTagValue(updated, "y", masks.Height.ToString(CultureInfo.InvariantCulture));
         updated = ReplaceTagValue(updated, "bits", FormatIntList(PackBitsAlignedRows(masks.Land, masks.Width, masks.Height)));
         return ReplaceBalancedBlock(text, "Water", updated);
     }
 
-    private static string ReplaceAreaIdsFromTerrain(string text, CoarseHeightMap heightMap, int mapSize, IslandRootDefinition root, CoarseHeightMap previousHeightMap, bool rebuildAllTerrainAreas)
+    private static string ReplaceAreaIdsFromTerrain(string text, CoarseHeightMap heightMap, int mapSize, IslandRootDefinition root, string previousText, bool rebuildAllTerrainAreas, bool sameRawHeights, MaskLookup getMasks)
     {
         var body=ReadBalancedBlock(text,"AreaIDs");
         bool missing = string.IsNullOrWhiteSpace(body);
         if (missing)
         {
-            var document = System.Xml.Linq.XDocument.Parse(text);
+            var document = Anno1800IslandTool.Pipeline.Services.NativeGameDataXml.Parse(text);
             var session = document.Descendants("GameSessionManager").FirstOrDefault();
             if (session?.Element("AreaManagerData") is null) return text;
             var empty = new Anno1800IslandTool.Pipeline.Services.GameplayGrid(mapSize, mapSize, 2, new byte[checked(mapSize * mapSize * 2)], true);
             session.Add(Anno1800IslandTool.Pipeline.Services.GameplayGridCodec.Write("AreaIDs", empty));
-            text = document.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+            text = Anno1800IslandTool.Pipeline.Services.NativeGameDataXml.Write(document);
             body = ReadBalancedBlock(text, "AreaIDs");
         }
         var element=System.Xml.Linq.XElement.Parse("<AreaIDs>"+body+"</AreaIDs>");
         if(element.Element("val") is null && element.Element("block") is null) return text;
         var grid=Anno1800IslandTool.Pipeline.Services.GameplayGridCodec.Read(element,2);
-        var changed=Anno1800IslandTool.Pipeline.Services.TerrainAreaGridSync.ChangedCells(previousHeightMap,heightMap,grid.Width,grid.Height);
+        var changed = missing || rebuildAllTerrainAreas || sameRawHeights ? new bool[grid.Width * grid.Height]
+            : TerrainAreaGridSync.ChangedCells(new Anno1800IslandTool.Formats.Readers.GameDataReader().ReadHeightMap(previousText), heightMap, grid.Width, grid.Height);
         if (missing || rebuildAllTerrainAreas) Array.Fill(changed, true);
         var beaches=GeneratedBeachZones.Parse(text);
-        var masks=BuildGameDataTerrainMasks(heightMap,grid.Width,grid.Height,mapSize,root,beaches);
+        var masks = getMasks(grid.Width, grid.Height, beaches);
+        if (beaches.Count > 0)
         for(int i=0;i<changed.Length;i++)
         {
             var point=new System.Numerics.Vector2((i%grid.Width+.5f)/grid.Width*mapSize,(i/grid.Width+.5f)/grid.Height*mapSize);
@@ -1115,7 +1220,7 @@ public sealed class ProjectTextRegenerator
         return ReplaceBalancedBlock(text,"AreaIDs",updated.ToString(),wholeBlock:true);
     }
 
-    private static string SanitizeRegrowTreeMapFromTerrain(string text, CoarseHeightMap heightMap, int mapSize, IslandRootDefinition root)
+    private static string SanitizeRegrowTreeMapFromTerrain(string text, int mapSize, MaskLookup getMasks)
     {
         var body = ReadBalancedBlock(text, "TreeMap");
         if (string.IsNullOrWhiteSpace(body) || !body.Contains("<bits>", StringComparison.OrdinalIgnoreCase))
@@ -1138,7 +1243,7 @@ public sealed class ProjectTextRegenerator
 
         var cellCount = width * height;
         var existing = UnpackBits(values, cellCount);
-        var masks = BuildGameDataTerrainMasks(heightMap, width, height, mapSize, root);
+        var masks = getMasks(width, height);
         for (var i = 0; i < existing.Length && i < masks.TreeAllowed.Length; i++)
         {
             existing[i] = existing[i] && masks.TreeAllowed[i];
@@ -1150,7 +1255,7 @@ public sealed class ProjectTextRegenerator
         return ReplaceBalancedBlock(text, "TreeMap", updated);
     }
 
-    private static string SanitizeStreetMapFromTerrain(string text, CoarseHeightMap heightMap, int mapSize, IslandRootDefinition root)
+    private static string SanitizeStreetMapFromTerrain(string text, int mapSize, MaskLookup getMasks)
     {
         var streetMapBody = ReadBalancedBlock(text, "StreetMap");
         if (string.IsNullOrWhiteSpace(streetMapBody))
@@ -1171,14 +1276,21 @@ public sealed class ProjectTextRegenerator
             return text;
         }
 
-        var values = ReadIntListTag(streetIdBody, "val");
         var cellCount = width * height;
+        // Imported canvases often have no streets. Filtering an all-zero grid
+        // can only preserve it; noncanonical headers or values still need rewriting.
+        if (HasIntegerTag(streetIdBody, "x", width) && HasIntegerTag(streetIdBody, "y", height) &&
+            FindBalancedTagRange(streetIdBody, "val") is { } range &&
+            IntegerGridText.IsRepeated(streetIdBody.AsSpan(range.ContentStart, range.ContentLength), "0", cellCount))
+            return text;
+
+        var values = ReadIntListTag(streetIdBody, "val");
         if (values.Count < cellCount)
         {
             return text;
         }
 
-        var masks = BuildGameDataTerrainMasks(heightMap, width, height, mapSize, root);
+        var masks = getMasks(width, height);
         var updatedValues = values.ToArray();
         for (var i = 0; i < cellCount && i < updatedValues.Length; i++)
         {
@@ -1513,14 +1625,15 @@ public sealed class ProjectTextRegenerator
         var index = start;
         while (index < text.Length)
         {
-            var nextOpen = text.IndexOf(openTag, index, StringComparison.OrdinalIgnoreCase);
             var nextClose = text.IndexOf(closeTag, index, StringComparison.OrdinalIgnoreCase);
             if (nextClose < 0)
             {
                 break;
             }
 
-            if (nextOpen >= 0 && nextOpen < nextClose)
+            // Only an opening tag before this closing tag can increase the nesting depth.
+            var nextOpen = text.IndexOf(openTag, index, nextClose - index, StringComparison.OrdinalIgnoreCase);
+            if (nextOpen >= 0)
             {
                 depth++;
                 index = nextOpen + openTag.Length;
@@ -1585,11 +1698,42 @@ public sealed class ProjectTextRegenerator
         return HeightMapSampleConvention.RawUInt16;
     }
 
-    private static string FormatPackedMaterialArray(IEnumerable<uint> values)
-        => string.Join(" ", values.Select(TerrainMaterialPackEncoding.FormatPacked));
+    private static string FormatPackedMaterialArray(uint[] values)
+    {
+        // Each run of identical palette or alpha values needs a single decimal conversion.
+        var text = new StringBuilder();
+        Span<char> digits = stackalloc char[10];
+        int length = 0;
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (i == 0 || values[i] != values[i - 1])
+                values[i].TryFormat(digits, out length, provider: CultureInfo.InvariantCulture);
+            if (i > 0) text.Append(' ');
+            text.Append(digits[..length]);
+        }
+        return text.ToString();
+    }
 
-    private static string FormatGameDataHeightSample(float value, CoarseHeightMap map)
-        => TerrainHeightEncoding.FormatRawUInt16(TerrainHeightEncoding.CoarseSampleToGameDataRaw(map, value));
+    private static string FormatHeightGrid(CoarseHeightMap map, int count, bool fine)
+    {
+        var text = new StringBuilder(count);
+        var encoding = TerrainHeightEncoding.ResolveCoarseHeightMapEncoding(map);
+        float previous = 0;
+        string token = string.Empty;
+        for (int i = 0; i < count; i++)
+        {
+            float sample = map.Samples[i];
+            if (i == 0 || sample != previous)
+            {
+                token = fine ? FormatRd3dFineHeightSample(encoding, sample)
+                    : TerrainHeightEncoding.FormatRawUInt16(TerrainHeightEncoding.CoarseSampleToGameDataRaw(encoding, sample));
+                previous = sample;
+            }
+            if (i > 0) text.Append(' ');
+            text.Append(token);
+        }
+        return text.ToString();
+    }
 
     private static string InsertSimpleTagAfterFirstAvailableAnchor(string text, string tag, string value, params string[] anchorTags)
     {
@@ -1777,14 +1921,15 @@ public sealed class ProjectTextRegenerator
         var depth = 1;
         while (scan < text.Length)
         {
-            var nextOpen = text.IndexOf(openTag, scan, StringComparison.OrdinalIgnoreCase);
             var nextClose = text.IndexOf(closeTag, scan, StringComparison.OrdinalIgnoreCase);
             if (nextClose < 0)
             {
                 return null;
             }
 
-            if (nextOpen >= 0 && nextOpen < nextClose)
+            // Only an opening tag before this closing tag can increase the nesting depth.
+            var nextOpen = text.IndexOf(openTag, scan, nextClose - scan, StringComparison.OrdinalIgnoreCase);
+            if (nextOpen >= 0)
             {
                 depth++;
                 scan = nextOpen + openTag.Length;

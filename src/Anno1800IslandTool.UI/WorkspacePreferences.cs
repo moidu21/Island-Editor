@@ -1,3 +1,4 @@
+using Anno1800IslandTool.Core;
 using System.IO;
 using System.Text.Json;
 
@@ -16,10 +17,9 @@ internal sealed class WorkspacePreferences
     public bool Rivers { get; set; } = true;
     public bool Guides { get; set; }
     public static WorkspacePreferences Current { get; } = Load();
-    private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Anno1800IslandTool", "workspace.json");
     private static WorkspacePreferences Load()
     {
-        try { return JsonSerializer.Deserialize<WorkspacePreferences>(File.ReadAllText(FilePath)) ?? new(); }
+        try { return PortablePreferences.Default.Get<WorkspacePreferences>("Display") ?? new(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return new(); }
     }
     public static double ClampWidth(double value, double fallback) => double.IsFinite(value) ? Math.Clamp(value, 310, 560) : fallback;
@@ -27,11 +27,9 @@ internal sealed class WorkspacePreferences
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath + ".tmp", JsonSerializer.Serialize(this));
-            File.Move(FilePath + ".tmp", FilePath, overwrite: true);
+            PortablePreferences.Default.Set("Display", this);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         { System.Diagnostics.Trace.WriteLine(Anno1800IslandTool.Core.Localization.TextCatalog.T("Préférences d’affichage non enregistrées : ") + ex.Message); }
     }
 }

@@ -112,7 +112,11 @@ public static class TerrainHeightEncoding
 
     public static int CoarseSampleToGameDataRaw(CoarseHeightMap map, float sample)
     {
-        var encoding = ResolveCoarseHeightMapEncoding(map);
+        return CoarseSampleToGameDataRaw(ResolveCoarseHeightMapEncoding(map), sample);
+    }
+
+    public static int CoarseSampleToGameDataRaw(TerrainHeightSampleEncoding encoding, float sample)
+    {
         if (encoding == TerrainHeightSampleEncoding.GameDataRawUInt16)
         {
             return ClampUInt16(sample);

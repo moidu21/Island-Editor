@@ -1,4 +1,4 @@
-﻿namespace Anno1800IslandTool.Core.Terrain;
+namespace Anno1800IslandTool.Core.Terrain;
 
 /// <summary>
 /// Règles de peinture basées uniquement sur les variations locales du relief.
@@ -6,6 +6,28 @@
 /// </summary>
 public sealed class TerrainTopologyMaterialOptions
 {
+    internal SeededBiomeSurface? SeededSurface { get; set; }
+    public void UseSurfaceFrom(TerrainTopologyMaterialOptions profile)
+    {
+        SeededSurface = profile.SeededSurface;
+        GroundOnlyPlains = profile.GroundOnlyPlains;
+        BareSoilMaterialId = profile.BareSoilMaterialId;
+        MudMaterialId = profile.MudMaterialId;
+        SnowPatchMaterialId = profile.SnowPatchMaterialId;
+        BlendClearingsIntoPlain = profile.BlendClearingsIntoPlain;
+        FlatTilingMaterialId = profile.FlatTilingMaterialId;
+        FlatTileContrast = profile.FlatTileContrast;
+        CellRecipes.Clear();
+        foreach (var pair in profile.CellRecipes) CellRecipes.Add(pair.Key, pair.Value);
+    }
+    public bool NaturalGroundEnabled { get; set; }
+    public bool GroundOnlyPlains { get; set; }
+    public int SurfaceSeed { get; set; } = 1;
+    // Resolved by texture name, never assumed to be slot/ID 8 in custom sets.
+    public int? BareSoilMaterialId { get; set; }
+    public int? MudMaterialId { get; set; }
+    public int? SnowPatchMaterialId { get; set; }
+    public bool BlendClearingsIntoPlain { get; set; }
     public float WorldWidth { get; set; }
     public float WorldHeight { get; set; }
     public bool OnlyEmergedLand { get; set; }

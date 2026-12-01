@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Core.Common;
+using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Enums;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
@@ -34,6 +34,7 @@ public sealed class IslandProjectEditor
         var sizeChanged = edits.MapSize != project.Root.MapSize;
         if (sizeChanged)
         {
+            SceneryConstructionBlocking.Restore(project);
             IslandCanvasResizer.Resize(project, edits.MapSize);
             if (edits.ActiveMapGrid.Equals(project.Root.ActiveMapGrid))
             {
@@ -42,7 +43,7 @@ public sealed class IslandProjectEditor
             }
         }
         var oldInternalName = project.Metadata.IslandInternalName;
-        project.Metadata.IslandInternalName = edits.IslandInternalName?.Trim() ?? string.Empty;
+        project.Metadata.IslandInternalName = edits.IslandInternalName?.Trim().ToLowerInvariant() ?? string.Empty;
         project.Root.MapSize = edits.MapSize;
         project.Root.ActiveMapGrid = edits.ActiveMapGrid;
         project.Root.ActiveMapRect = edits.ActiveMapRect;
@@ -65,7 +66,7 @@ public sealed class IslandProjectEditor
         project.EffectiveMaterialSetName = _materialResolver.ResolveEffectiveName(project.Rd3d);
         project.Metadata.UsesDefaultMaterialSet = string.IsNullOrWhiteSpace(project.Rd3d.MaterialSetFileName);
 
-        if (!string.IsNullOrWhiteSpace(project.Metadata.IslandInternalName) && !string.Equals(oldInternalName, project.Metadata.IslandInternalName, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(project.Metadata.IslandInternalName) && !string.Equals(oldInternalName, project.Metadata.IslandInternalName, StringComparison.Ordinal))
         {
             project.Metadata.RootIslandFileName = RemapInternalNameInPath(project.Metadata.RootIslandFileName, oldInternalName, project.Metadata.IslandInternalName);
             project.AnnoEditorLevelFilePath = RemapInternalNameInPath(project.AnnoEditorLevelFilePath, oldInternalName, project.Metadata.IslandInternalName);
@@ -107,6 +108,15 @@ public sealed class IslandProjectEditor
         project.ValidationReport = _validator.Validate(project);
     }
 
+    public void AddExistingRiverSlot(IslandProject project, long riverId, GeneratedRiverSlotDefinition slot)
+    {
+        project.RawContent.GameDataText = GeneratedRiverService.AddExistingRiverSlot(project, riverId, slot);
+        _regenerator.RegenerateRootText(project);
+        project.GameData = _gameDataReader.Read(project.RawContent.GameDataText);
+        MarkDirty(project, "Root", "GameData", "RiverSlots");
+        project.ValidationReport = _validator.Validate(project);
+    }
+
     public long AddGeneratedRiver(IslandProject project, GeneratedRiverDefinition river)
     {
         var generated = GeneratedRiverService.Add(project, river);
@@ -139,26 +149,40 @@ public sealed class IslandProjectEditor
     }
 
     public void ReplaceCoarseHeightMap(IslandProject project, CoarseHeightMap heightMap)
+        => ReplaceCoarseHeightMap(project, heightMap, validate: true);
+
+    public void ReplaceCoarseHeightMap(IslandProject project, CoarseHeightMap heightMap, bool validate)
     {
         project.GameData.TerrainHeightMap = heightMap;
         _regenerator.RegenerateGameDataText(project);
         MarkDirty(project, "GameData", "HeightMap");
-        project.ValidationReport = _validator.Validate(project);
+        if (validate) project.ValidationReport = _validator.Validate(project);
+    }
+
+    // During World Machine import the ocean pass needs these samples in memory.
+    // The subsequent dependency synchronization writes the complete GameData.
+    public void StageWorldMachineHeights(IslandProject project, CoarseHeightMap heightMap)
+    {
+        project.GameData.TerrainHeightMap = heightMap;
+        MarkDirty(project, "GameData", "HeightMap");
     }
 
     public TerrainDependencySyncReport ReplaceCoarseHeightMapAndSyncTerrainDependencies(IslandProject project, CoarseHeightMap heightMap, RectI? dirtySampleBounds = null)
+        => ReplaceCoarseHeightMapAndSyncTerrainDependencies(project, heightMap, dirtySampleBounds, validate: true);
+
+    public TerrainDependencySyncReport ReplaceCoarseHeightMapAndSyncTerrainDependencies(IslandProject project, CoarseHeightMap heightMap, RectI? dirtySampleBounds, bool validate)
     {
         project.GameData.TerrainHeightMap = heightMap;
         var report = _terrainDependencySynchronizer.SynchronizeHeightDependentData(project, heightMap, dirtySampleBounds);
         _regenerator.RegenerateRootText(project);
-        _regenerator.RegenerateRd3dText(project);
+        _regenerator.RegenerateRd3dText(project, validate: false);
         _regenerator.RegenerateGameDataText(project);
         MarkDirty(project, "GameData", "HeightMap", "RD3D", "TerrainDependencies");
         if (report.RootSlotPositionsAdjusted > 0 || report.RawRootPositionsAdjusted > 0)
         {
             MarkDirty(project, "Root");
         }
-        project.ValidationReport = _validator.Validate(project);
+        if (validate) project.ValidationReport = _validator.Validate(project);
         return report;
     }
 
@@ -206,6 +230,25 @@ public sealed class IslandProjectEditor
     }
 
     public void ReplaceTerrainMaterialMap(IslandProject project, TerrainMaterialMap materialMap, TerrainMaterialEditState? editState = null)
+        => ReplaceTerrainMaterialMap(project, materialMap, editState, validate: true);
+
+    public void ReplaceTerrainMaterialMap(IslandProject project, TerrainMaterialMap materialMap, TerrainMaterialEditState? editState, bool validate)
+        => ReplaceTerrainMaterialMap(project, materialMap, editState, validate, deferTerrainText: false);
+
+    public void StageWorldMachineOceanMaterials(IslandProject project, TerrainMaterialMap materialMap, TerrainMaterialEditState editState)
+        => StageWorldMachineMaterials(project, materialMap, editState);
+
+    public void StageWorldMachineMaterials(IslandProject project, TerrainMaterialMap materialMap, TerrainMaterialEditState editState)
+        => ReplaceTerrainMaterialMap(project, materialMap, editState, validate: false, deferTerrainText: true);
+
+    // Capture AreaIDs on the full canvas. The final document write uses the coastal footprint.
+    public void PrepareWorldMachineTerrainAreas(IslandProject project)
+    {
+        ProjectTextRegenerator.PrepareTerrainMaterials(project, validate: false);
+        _regenerator.RegenerateGameDataText(project, rebuildAllTerrainAreas: true);
+    }
+
+    private void ReplaceTerrainMaterialMap(IslandProject project, TerrainMaterialMap materialMap, TerrainMaterialEditState? editState, bool validate, bool deferTerrainText)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(materialMap);
@@ -223,11 +266,15 @@ public sealed class IslandProjectEditor
         if (editState is not null)
         {
             project.MaterialEditState = editState;
+            if(editState.NativeMaterialBlending && project.WorldMachineImport is not null)
+                project.WorldMachineImport.NativeMaterialBlending=true;
         }
 
-        _regenerator.RegenerateRd3dText(project);
+        // The following terrain synchronization writes the final RD3D text on a staged import.
+        if (deferTerrainText) ProjectTextRegenerator.PrepareTerrainMaterials(project, validate: false);
+        else _regenerator.RegenerateRd3dText(project, validate: false);
         MarkDirty(project, "RD3D", "MaterialMap", "MaterialPainting");
-        project.ValidationReport = _validator.Validate(project);
+        if (validate) project.ValidationReport = _validator.Validate(project);
     }
 
     /// <summary>
@@ -239,6 +286,9 @@ public sealed class IslandProjectEditor
     /// UsedMaterialBits et prépare les mesh pages touchées pour l'export.
     /// </summary>
     public int ResynchronizeMeshUsedMaterialBitsFromMaterialMap(IslandProject project)
+        => ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project, validate: true);
+
+    public int ResynchronizeMeshUsedMaterialBitsFromMaterialMap(IslandProject project, bool validate)
     {
         ArgumentNullException.ThrowIfNull(project);
 
@@ -271,56 +321,56 @@ public sealed class IslandProjectEditor
             .GroupBy(w => w.TargetPath, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
 
-        var changedPages = 0;
-        foreach (var pair in project.MeshPages.OrderBy(p => p.Key.Lod).ThenBy(p => p.Key.Y).ThenBy(p => p.Key.X))
+        uint allowedMask = 0;
+        if (project.MaterialSet is { } materialSet)
+            foreach (var material in materialSet.Materials)
+                if (material.Id is >= 0 and < 32) allowedMask |= 1u << material.Id;
+
+        var pages = project.MeshPages
+            .Where(pair => pair.Key.Lod <= 8 && pair.Value.Clusters.Count > 0 && !string.IsNullOrWhiteSpace(pair.Value.OriginalRelativePath))
+            .OrderBy(pair => pair.Key.Lod).ThenBy(pair => pair.Key.Y).ThenBy(pair => pair.Key.X).ToArray();
+        var masksChanged = new bool[pages.Length];
+        void RefreshPage(int i)
         {
-            var key = pair.Key;
-            if (key.Lod > 8)
-            {
-                continue;
-            }
-
-            var page = pair.Value;
-            if (page.Clusters.Count == 0 || string.IsNullOrWhiteSpace(page.OriginalRelativePath))
-            {
-                continue;
-            }
-
-            var pageChanged = false;
+            var (key, page) = pages[i];
             for (var clusterIndex = 0; clusterIndex < page.Clusters.Count; clusterIndex++)
             {
                 var cluster = page.Clusters[clusterIndex];
                 var recomputed = cluster.Vertices.Count > 0
-                    ? RecomputeUsedMaterialBitsFromMaterialMap(project, cluster.Vertices, cluster.UsedMaterialBits, paletteIndex)
-                    : RecomputeUsedMaterialBitsFromMaterialMap(project, key, page, clusterIndex, cluster.UsedMaterialBits, paletteIndex);
+                    ? RecomputeUsedMaterialBitsFromMaterialMap(project, cluster.Vertices, cluster.UsedMaterialBits, paletteIndex, allowedMask)
+                    : RecomputeUsedMaterialBitsFromMaterialMap(project, key, page, clusterIndex, cluster.UsedMaterialBits, paletteIndex, allowedMask);
                 if (recomputed == cluster.UsedMaterialBits)
                 {
                     continue;
                 }
 
                 cluster.UsedMaterialBits = recomputed;
-                pageChanged = true;
+                masksChanged[i] = true;
             }
+        }
+        int workers = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >= (16L << 30) ? 4 : 2;
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Min(workers, Environment.ProcessorCount) };
+        if (project.WorldMachineImport?.CleanImport == true && project.Root.MapSize >= 768)
+            Parallel.For(0, pages.Length, options, RefreshPage);
+        else
+            for (int i = 0; i < pages.Length; i++) RefreshPage(i);
 
-            if (!pageChanged)
+        var changedPages = pages.Where((_, i) => masksChanged[i]).Select(pair => pair.Value).ToList();
+        var writes = new RegeneratedMeshPageWrite[changedPages.Count];
+        Parallel.For(0, writes.Length, options, i =>
+        {
+            var page = changedPages[i];
+            writes[i] = new RegeneratedMeshPageWrite(page, _meshPageXmlWriter.WriteFullPageFromModel(page))
             {
-                continue;
-            }
-
-            changedPages++;
-            var targetPath = page.OriginalRelativePath.Replace('\\', '/');
-            existingWrites[targetPath] = new RegeneratedMeshPageWrite
-            {
-                Key = key,
-                TargetPath = targetPath,
-                XmlText = _meshPageXmlWriter.WriteFullPageFromModel(page),
-                Summary = key.Lod < MeshPageClassifier.FirstEditableGeometryLod
+                TargetPath = page.OriginalRelativePath.Replace('\\', '/'),
+                Summary = page.Key.Lod < MeshPageClassifier.FirstEditableGeometryLod
                     ? Anno1800IslandTool.Core.Localization.TextCatalog.T("v44.4 material window : UsedMaterialBits LOD0/LOD1 metadata resynchronisés depuis MaterialMap ; Indices/Vertices restent vides/inchangés")
                     : Anno1800IslandTool.Core.Localization.TextCatalog.T("v43.6 material window : UsedMaterialBits resynchronisés depuis MaterialMap ; vertices/indices inchangés")
             };
-        }
+        });
+        foreach (var write in writes) existingWrites[write.TargetPath] = write;
 
-        if (changedPages > 0)
+        if (changedPages.Count > 0)
         {
             project.LocalRegeneration.GeneratedMeshPageWrites = existingWrites.Values
                 .OrderBy(w => w.Key.Lod)
@@ -330,11 +380,11 @@ public sealed class IslandProjectEditor
             MarkDirty(project, "LocalDerivatives", "MeshUsedMaterialBits", "MaterialPainting");
         }
 
-        project.ValidationReport = _validator.Validate(project);
-        return changedPages;
+        if (validate) project.ValidationReport = _validator.Validate(project);
+        return changedPages.Count;
     }
 
-    private static int RecomputeUsedMaterialBitsFromMaterialMap(IslandProject project, IReadOnlyList<MeshVertex> vertices, int originalBits, TerrainMaterialMaskIndex paletteIndex)
+    private static int RecomputeUsedMaterialBitsFromMaterialMap(IslandProject project, IReadOnlyList<MeshVertex> vertices, int originalBits, TerrainMaterialMaskIndex paletteIndex, uint allowedMask)
     {
         if (vertices.Count == 0 || project.Rd3d.MaterialMap.Width <= 0 || project.Rd3d.MaterialMap.Height <= 0 || !project.Rd3d.MaterialMap.HasAnyData)
         {
@@ -348,15 +398,19 @@ public sealed class IslandProjectEditor
             ? project.Rd3d.GridHeight
             : Math.Max(1, (project.GameData.TerrainHeightMap.Height - 1) * 16);
 
-        var minRawX = vertices.Min(v => v.X);
-        var maxRawX = vertices.Max(v => v.X);
-        var minRawZ = vertices.Min(v => v.Z);
-        var maxRawZ = vertices.Max(v => v.Z);
+        int minRawX = vertices[0].X, maxRawX = minRawX;
+        int minRawZ = vertices[0].Z, maxRawZ = minRawZ;
+        for (int i = 1; i < vertices.Count; i++)
+        {
+            var vertex = vertices[i];
+            minRawX = Math.Min(minRawX, vertex.X); maxRawX = Math.Max(maxRawX, vertex.X);
+            minRawZ = Math.Min(minRawZ, vertex.Z); maxRawZ = Math.Max(maxRawZ, vertex.Z);
+        }
 
-        return RecomputeUsedMaterialBitsFromMaterialMap(project, minRawX, maxRawX, minRawZ, maxRawZ, gridWidth, gridHeight, originalBits, paletteIndex);
+        return RecomputeUsedMaterialBitsFromMaterialMap(project, minRawX, maxRawX, minRawZ, maxRawZ, gridWidth, gridHeight, originalBits, paletteIndex, allowedMask);
     }
 
-    private static int RecomputeUsedMaterialBitsFromMaterialMap(IslandProject project, TerrainPageKey key, MeshPage page, int clusterIndex, int originalBits, TerrainMaterialMaskIndex paletteIndex)
+    private static int RecomputeUsedMaterialBitsFromMaterialMap(IslandProject project, TerrainPageKey key, MeshPage page, int clusterIndex, int originalBits, TerrainMaterialMaskIndex paletteIndex, uint allowedMask)
     {
         if (project.Rd3d.MaterialMap.Width <= 0 || project.Rd3d.MaterialMap.Height <= 0 || !project.Rd3d.MaterialMap.HasAnyData)
         {
@@ -392,21 +446,11 @@ public sealed class IslandProjectEditor
         var minRawZ = Math.Clamp(pageMinZ + (row * clusterHeight), 0.0, gridHeight);
         var maxRawZ = Math.Clamp(pageMinZ + ((row + 1) * clusterHeight), 0.0, gridHeight);
 
-        return RecomputeUsedMaterialBitsFromMaterialMap(project, minRawX, maxRawX, minRawZ, maxRawZ, gridWidth, gridHeight, originalBits, paletteIndex);
+        return RecomputeUsedMaterialBitsFromMaterialMap(project, minRawX, maxRawX, minRawZ, maxRawZ, gridWidth, gridHeight, originalBits, paletteIndex, allowedMask);
     }
 
-    private static int RecomputeUsedMaterialBitsFromMaterialMap(IslandProject project, double minRawX, double maxRawX, double minRawZ, double maxRawZ, int gridWidth, int gridHeight, int originalBits, TerrainMaterialMaskIndex paletteIndex)
+    private static int RecomputeUsedMaterialBitsFromMaterialMap(IslandProject project, double minRawX, double maxRawX, double minRawZ, double maxRawZ, int gridWidth, int gridHeight, int originalBits, TerrainMaterialMaskIndex paletteIndex, uint allowedMask)
     {
-        var knownMaterialIds = project.MaterialSet?.Materials.Select(material => material.Id).ToHashSet();
-        uint allowedMask = 0;
-        if (knownMaterialIds is { Count: > 0 })
-        {
-            foreach (var id in knownMaterialIds.Where(id => id is >= 0 and < 32))
-            {
-                allowedMask |= 1u << id;
-            }
-        }
-
         // v46.63 : les pages vanilla prouvent que ce masque est local et volontairement
         // conservateur (des centaines de valeurs différentes sur un même LOD). Le remplacer
         // par l'union globale faisait perdre l'organisation/palette locale attendue par le
@@ -432,6 +476,22 @@ public sealed class IslandProjectEditor
 
 
     public MaterialSetEnvironmentSyncReport ReplaceMaterialSet(IslandProject project, string displayFileName, string text, string? sourcePath = null, bool updateRd3dReference = true)
+        => ReplaceMaterialSet(project, displayFileName, text, sourcePath, updateRd3dReference, validate: true);
+
+    public MaterialSetEnvironmentSyncReport ReplaceMaterialSet(IslandProject project, string displayFileName, string text,
+        string? sourcePath, bool updateRd3dReference, bool validate)
+        => ReplaceMaterialSet(project, displayFileName, text, sourcePath, updateRd3dReference, validate, newCanvas: false);
+
+    public void PrepareWorldMachineCanvas(IslandProject project, WorldMachinePackage package, string islandName,
+        string materialSetName, string materialSetText)
+    {
+        WorldMachineCleanImport.PrepareCanvasForMaterialSet(project, package, islandName);
+        ReplaceMaterialSet(project, materialSetName, materialSetText, sourcePath: null,
+            updateRd3dReference: true, validate: false, newCanvas: true);
+    }
+
+    private MaterialSetEnvironmentSyncReport ReplaceMaterialSet(IslandProject project, string displayFileName, string text,
+        string? sourcePath, bool updateRd3dReference, bool validate, bool newCanvas)
     {
         ArgumentNullException.ThrowIfNull(project);
         if (string.IsNullOrWhiteSpace(text))
@@ -456,17 +516,23 @@ public sealed class IslandProjectEditor
             previousMaterialSet,
             project.MaterialSet,
             legacyMaterialSet);
-        // The canvas may have just been resized in memory (World Machine import).
-        // Persist its current heights before the environment edits re-read GameData.
-        // Otherwise that read restores the previous island's heightmap dimensions.
-        _regenerator.RegenerateGameDataText(project);
+        // Existing islands can have unsaved heights. A clean World Machine canvas
+        // already has those grids, but Enbesa needs its irrigation manager before conversion.
+        if (!newCanvas)
+            _regenerator.RegenerateGameDataText(project);
+        else if (GeneratedRiverService.UsesIrrigation(project))
+            project.RawContent.GameDataText = GeneratedRiverService.SynchronizeRiverCoverage(
+                project.RawContent.GameDataText, project.Root.MapSize, irrigatedBiome: true);
         var environmentReport = _materialSetEnvironmentSynchronizer.Synchronize(project, previousMaterialSet, project.MaterialSet);
         project.RawContent.GameDataText = SynchronizeSessionSettings(
             project.RawContent.GameDataText ?? string.Empty,
             environmentReport.TargetBiome);
+        bool irrigated = GeneratedRiverService.UsesIrrigation(project);
         project.RawContent.GameDataText = GeneratedRiverService.SynchronizeRiverObjects(
-            project.RawContent.GameDataText ?? string.Empty,
-            GeneratedRiverService.UsesIrrigation(project));
+            project.RawContent.GameDataText ?? string.Empty, irrigated);
+        if (newCanvas)
+            project.RawContent.GameDataText = GeneratedRiverService.SynchronizeRiverCoverage(
+                project.RawContent.GameDataText, Math.Max(1, project.Root.MapSize), irrigated);
         project.GameData = _gameDataReader.Read(project.RawContent.GameDataText);
         if (environmentReport.HasGroundObjectChanges)
         {
@@ -475,15 +541,16 @@ public sealed class IslandProjectEditor
 
         // Sérialise les masques transposés après les éventuelles écritures GroundObjects,
         // puis ajoute les matériaux réellement présents sans effacer la couverture vanilla.
-        ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project);
+        ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project, validate: false);
 
-        _regenerator.RegenerateGameDataText(project);
-        // La régénération conservatrice peut devoir reconstruire un document incomplet.
-        // Réappliquer les marqueurs de session en dernier garantit qu'ils ne retombent
-        // jamais sur Moderate après une conversion de biome.
-        project.RawContent.GameDataText = SynchronizeSessionSettings(
-            project.RawContent.GameDataText ?? string.Empty,
-            environmentReport.TargetBiome);
+        // A newly cleared canvas already has its complete gameplay grids and has no
+        // placed objects to convert. Existing islands still need the post-conversion write.
+        if (!newCanvas)
+        {
+            _regenerator.RegenerateGameDataText(project);
+            project.RawContent.GameDataText = SynchronizeSessionSettings(
+                project.RawContent.GameDataText ?? string.Empty, environmentReport.TargetBiome);
+        }
         MarkDirty(project, "GameData", "Rivers", "RiverRendering", "EnvironmentAssets");
 
         if (updateRd3dReference)
@@ -496,7 +563,7 @@ public sealed class IslandProjectEditor
             // mais seulement quand la case d'inscription n'est pas utilisée.
             project.Rd3d.MaterialSetFileName = BuildMaterialSetGamePath(fileName);
             project.Metadata.UsesDefaultMaterialSet = false;
-            _regenerator.RegenerateRd3dText(project);
+            _regenerator.RegenerateRd3dText(project, validate: false);
             MarkDirty(project, "MaterialSet", "RD3D", "MaterialSetSelection");
         }
         else
@@ -507,7 +574,7 @@ public sealed class IslandProjectEditor
 
         if (environmentReport.HasPropGridChanges)
         {
-            _regenerator.RegenerateRd3dText(project);
+            _regenerator.RegenerateRd3dText(project, validate: false);
             MarkDirty(project, "RD3D", "PropGrid", "EnvironmentAssets");
         }
 
@@ -516,7 +583,7 @@ public sealed class IslandProjectEditor
             MarkDirty(project, "LocalDerivatives", "GroundObjects", "EnvironmentAssets");
         }
 
-        project.ValidationReport = _validator.Validate(project);
+        if (validate) project.ValidationReport = _validator.Validate(project);
         return environmentReport;
     }
 
@@ -597,45 +664,49 @@ public sealed class IslandProjectEditor
             return targetById.ContainsKey(sourceId) ? sourceId : fallbackId;
         }
 
-        for (var blockY = 0; blockY < map.BlockHeight; blockY++)
+        var transition = Enumerable.Range(0, 32).Select(MapId).ToArray();
+        // Adjacent blocks usually have the same palette. Bound the cache to one
+        // block so even hand-painted islands with many palettes use constant space.
+        uint previousPalette = 0, newPalette = 0;
+        var slotMap = new int[TerrainMaterialPackEncoding.SlotCount];
+        var blockWidth = map.BlockWidth;
+        for (int by = 0; by < map.BlockHeight; by++)
+        for (int bx = 0; bx < blockWidth; bx++)
         {
-            for (var blockX = 0; blockX < map.BlockWidth; blockX++)
+            int block = by * blockWidth + bx;
+            uint palette = map.PackedMaterialIds[block];
+            if (block == 0 || previousPalette != palette)
             {
-                var oldIds = map.GetMaterialIdBlock(blockX, blockY);
-                var mappedIds = oldIds.Select(MapId).ToArray();
-                var unique = mappedIds.Distinct().ToList();
-                foreach (var candidate in targetMaterials.Select(material => material.Id))
+                var mapped = TerrainMaterialPackEncoding.DecodeMaterialIds(palette).Select(id => transition[id]).ToArray();
+                var unique = mapped.Distinct().ToList();
+                foreach (var material in targetMaterials)
                 {
-                    if (unique.Count >= TerrainMaterialPackEncoding.SlotCount) break;
-                    if (!unique.Contains(candidate)) unique.Add(candidate);
+                    if (unique.Count == slotMap.Length) break;
+                    if (!unique.Contains(material.Id)) unique.Add(material.Id);
                 }
-                while (unique.Count < TerrainMaterialPackEncoding.SlotCount) unique.Add(fallbackId);
-                var newIds = unique.Take(TerrainMaterialPackEncoding.SlotCount).ToArray();
-
-                var startX = blockX * map.MaterialIdBlockSize;
-                var startY = blockY * map.MaterialIdBlockSize;
-                var endX = Math.Min(map.Width, startX + map.MaterialIdBlockSize);
-                var endY = Math.Min(map.Height, startY + map.MaterialIdBlockSize);
-                var remappedAlphas = new Dictionary<(int X, int Y), int[]>();
-                for (var y = startY; y < endY; y++)
+                while (unique.Count < slotMap.Length) unique.Add(fallbackId);
+                newPalette = TerrainMaterialPackEncoding.EncodeMaterialIds(unique);
+                for (int slot = 0; slot < slotMap.Length; slot++) slotMap[slot] = unique.IndexOf(mapped[slot]);
+                previousPalette = palette;
+            }
+            map.PackedMaterialIds[block] = newPalette;
+            int startY = by * map.MaterialIdBlockSize, startX = bx * map.MaterialIdBlockSize;
+            int endY = Math.Min(map.Height, startY + map.MaterialIdBlockSize);
+            int endX = Math.Min(map.Width, startX + map.MaterialIdBlockSize);
+            for (int y = startY; y < endY; y++)
+            for (int x = startX; x < endX; x++)
+            {
+                int i = y * map.Width + x;
+                uint old = map.PackedMaterialAlphas[i], next = 0;
+                for (int slot = 0; slot < slotMap.Length; slot++)
                 {
-                    for (var x = startX; x < endX; x++)
-                    {
-                        var oldAlphas = map.GetCellAlphaWeights(x, y);
-                        var next = new int[TerrainMaterialPackEncoding.SlotCount];
-                        for (var slot = 0; slot < TerrainMaterialPackEncoding.SlotCount; slot++)
-                        {
-                            var newSlot = Array.IndexOf(newIds, mappedIds[slot]);
-                            if (newSlot >= 0)
-                                next[newSlot] = Math.Min(TerrainMaterialPackEncoding.MaxPackedSlotValue, next[newSlot] + oldAlphas[slot]);
-                        }
-                        if (!next.Any(value => value > 0)) next[0] = TerrainMaterialPackEncoding.MaxPackedSlotValue;
-                        remappedAlphas[(x, y)] = next;
-                    }
+                    int alpha = TerrainMaterialPackEncoding.GetSlotValue(old, slot);
+                    if (alpha == 0) continue;
+                    int dest = slotMap[slot];
+                    next = TerrainMaterialPackEncoding.SetSlotValue(next, dest,
+                        TerrainMaterialPackEncoding.GetSlotValue(next, dest) + alpha);
                 }
-
-                map.SetMaterialIdBlock(blockX, blockY, newIds);
-                foreach (var pair in remappedAlphas) map.SetCellAlphaWeights(pair.Key.X, pair.Key.Y, pair.Value);
+                map.PackedMaterialAlphas[i] = next == 0 ? TerrainMaterialPackEncoding.MaxPackedSlotValue : next;
             }
         }
     }
@@ -723,11 +794,9 @@ public sealed class IslandProjectEditor
 
             if (!pageChanged || string.IsNullOrWhiteSpace(page.OriginalRelativePath)) continue;
             var targetPath = page.OriginalRelativePath.Replace('\\', '/');
-            existingWrites[targetPath] = new RegeneratedMeshPageWrite
+            existingWrites[targetPath] = new RegeneratedMeshPageWrite(page, _meshPageXmlWriter.WriteFullPageFromModel(page))
             {
-                Key = pair.Key,
                 TargetPath = targetPath,
-                XmlText = _meshPageXmlWriter.WriteFullPageFromModel(page),
                 Summary = Anno1800IslandTool.Core.Localization.TextCatalog.T("v46.63 MaterialSet : UsedMaterialBits locaux transposés ; géométrie/indices inchangés")
             };
         }
@@ -765,8 +834,8 @@ public sealed class IslandProjectEditor
         var values = biome switch
         {
             "Colony02" => (Ambient: "Colony_02", Vegetation: "Colony02"),
-            "Arctic" => (Ambient: "Arctic_01", Vegetation: "Arctic"),
-            "Jungle" => (Ambient: "Colony_01", Vegetation: "Colony01"),
+            "Arctic" => (Ambient: "DLC03_01", Vegetation: "Arctic"),
+            "Jungle" => (Ambient: "south_america_caribic_01", Vegetation: "Colony"),
             "Moderate" => (Ambient: "Moderate_01", Vegetation: "Moderate"),
             _ => default
         };
@@ -1047,12 +1116,15 @@ public sealed class IslandProjectEditor
     }
 
     public void RegenerateAllTexts(IslandProject project, Action<string>? trace = null, bool rebuildAllTerrainAreas = false)
+        => RegenerateAllTexts(project, trace, rebuildAllTerrainAreas, validate: true);
+
+    public void RegenerateAllTexts(IslandProject project, Action<string>? trace, bool rebuildAllTerrainAreas, bool validate)
     {
         _regenerator.RegenerateRootText(project);
         trace?.Invoke("Texts Root ready");
         _regenerator.RegenerateAnnoEditorLevelText(project);
         trace?.Invoke("Texts Editor level ready");
-        _regenerator.RegenerateRd3dText(project);
+        _regenerator.RegenerateRd3dText(project, validate: false);
         trace?.Invoke("Texts RD3D ready");
         _regenerator.RegenerateGameDataText(project, rebuildAllTerrainAreas);
         trace?.Invoke("Texts GameData ready");
@@ -1063,8 +1135,11 @@ public sealed class IslandProjectEditor
         }
 
         MarkDirty(project, "Root", "RD3D", "GameData", "AnnoEditorLevel", "MaterialSet");
-        project.ValidationReport = _validator.Validate(project);
-        trace?.Invoke("Texts Validation ready");
+        if (validate)
+        {
+            project.ValidationReport = _validator.Validate(project);
+            trace?.Invoke("Texts Validation ready");
+        }
     }
 
     private void SyncDerivedDimensions(IslandProject project)

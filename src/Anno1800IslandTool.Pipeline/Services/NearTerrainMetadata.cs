@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Core.Models;
+using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
 namespace Anno1800IslandTool.Pipeline.Services;
 public static class NearTerrainMetadata
@@ -22,6 +22,8 @@ public static class NearTerrainMetadata
         var mask=ActiveMapGridMaskCodec.Decode(p.Root.ActiveMapGrid,p.Root.ActiveMapGridBits,p.Root.ActiveMapRect);
         if(!ActiveMapGridMaskCodec.HasAnyActiveCell(mask))return 0;
         var writes=new List<RegeneratedMeshPageWrite>();
+        var writer = new MeshPageXmlWriter();
+        var uniformPages = new Dictionary<(int Width, int Height, int MaterialBits), string>();
         for(int lod=0;lod<2;lod++){
             var template=p.MeshPages.Values.FirstOrDefault(v=>v.Key.Lod==lod&&!string.IsNullOrWhiteSpace(v.OriginalRelativePath));
             if(template==null)continue;
@@ -42,7 +44,21 @@ public static class NearTerrainMetadata
                     page.Clusters.Add(new MeshCluster{UsedMaterialBits=unchecked((int)bits)});
                 }
                 p.MeshPages.Add(key,page);
-                writes.Add(new RegeneratedMeshPageWrite{Key=key,TargetPath=page.OriginalRelativePath,XmlText=new MeshPageXmlWriter().WriteFullPageFromModel(page),Summary=Anno1800IslandTool.Core.Localization.TextCatalog.T("UsedMaterialBits : nouvelle page proche, sans vertices, indices ni GroundObjects clones")});
+                // New metadata pages contain only empty clusters. The XML includes the
+                // dimensions and cluster masks. Each page still has its own editable model.
+                int firstBits = page.Clusters[0].UsedMaterialBits;
+                string xml;
+                if (page.Clusters.All(cluster => cluster.UsedMaterialBits == firstBits))
+                {
+                    var shape = (cw, ch, firstBits);
+                    if (!uniformPages.TryGetValue(shape, out xml))
+                    {
+                        xml = writer.WriteFullPageFromModel(page);
+                        uniformPages.Add(shape, xml);
+                    }
+                }
+                else xml = writer.WriteFullPageFromModel(page);
+                writes.Add(new RegeneratedMeshPageWrite(page, xml){TargetPath=page.OriginalRelativePath,Summary=Anno1800IslandTool.Core.Localization.TextCatalog.T("UsedMaterialBits : nouvelle page proche, sans vertices, indices ni GroundObjects clones")});
             }
         }
         if(writes.Count>0){p.LocalRegeneration??=new TerrainLocalRegenerationState();p.LocalRegeneration.GeneratedMeshPageWrites.AddRange(writes);}

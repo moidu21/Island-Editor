@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using Anno1800IslandTool.Core.Localization;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -264,7 +265,7 @@ public partial class TerrainMaterialMapWindow : Window
         }
         _materialsById = (_project.MaterialSet?.Materials ?? new List<MaterialDefinition>())
             .GroupBy(m => m.Id)
-            .ToDictionary(g => g.Key, g => g.First());
+            .ToDictionary(g => g.Key, g => g.FirstOrDefault(m => m.IsPaintableSurface()) ?? g.First());
         _paletteRows = BuildPaletteRows().ToList();
 
         var selectedId = PaintMaterialComboBox.SelectedItem is MaterialPaletteRow current ? current.Id : (int?)null;
@@ -298,7 +299,7 @@ public partial class TerrainMaterialMapWindow : Window
     }
 
     internal string GetMaterialSetStatusForLargeWindow()
-        => Anno1800IslandTool.Core.Localization.TextCatalog.F($"{BuildMaterialSetPathStatus()} ({_materialsById.Count} matériaux, {_paletteRows.Count(r => r.IsTerrain)} terrain Type=0)");
+        => Anno1800IslandTool.Core.Localization.TextCatalog.F($"{BuildMaterialSetPathStatus()} · {_paletteRows.Count(r => r.IsTerrain)} textures de sol sur {_paletteRows.Count} entrées");
 
     private void InvalidateCoastTransitionBase()
     {
@@ -364,7 +365,7 @@ public partial class TerrainMaterialMapWindow : Window
             var status = LoadMaterialSetFromFile(dialog.FileName, updateRd3d);
             PaintStatusTextBlock.Text = status;
             CellDetailsTextBox.Text = status;
-            MessageBox.Show(this, status, "Materialset", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, status, TextCatalog.T("Jeu de matériaux"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -401,7 +402,7 @@ public partial class TerrainMaterialMapWindow : Window
             ? Anno1800IslandTool.Core.Localization.TextCatalog.F($"Materialset chargé : {fileName}. rd3d.xml pointera vers {gameMaterialSetPath} à l'export.")
             : Anno1800IslandTool.Core.Localization.TextCatalog.F($"Materialset chargé : {fileName}. rd3d.xml n'a pas été modifié.");
 
-        return Anno1800IslandTool.Core.Localization.TextCatalog.F($"{message} {terrainCount} matériau(x) terrain Type=0 disponible(s), {objectCount} autre(s). Les palettes de peinture et de topologie sont actualisées. {environmentReport}");
+        return Anno1800IslandTool.Core.Localization.TextCatalog.F($"{message} {terrainCount} textures de sol disponibles et {objectCount} autres entrées. {environmentReport}");
         });
     }
 
@@ -534,9 +535,13 @@ public partial class TerrainMaterialMapWindow : Window
             {
             fixedZeroCoverage = TerrainMaterialMapCoverageSanitizer.EnsureNoZeroCoverageTexels(_workingMap);
             usedBitsPages = BusyWork.Run(this, () => {
+                bool upgradeTint = _editState.NativeMaterialBlending && _editState.HasEdits &&
+                    _project.WorldMachineImport is { Biome: "OW" or "NW" or "AR" or "EN", RegionalReliefTint: false } &&
+                    _project.SurfaceDetails?.TintDetails is null && !_project.PreserveManualGlobalTintBaseTextureData;
+                if (upgradeTint) _project.WorldMachineImport!.RegionalReliefTint = true;
                 _editor.ReplaceTerrainMaterialMap(_project, _workingMap.Clone(), _editState);
                 var pages = _editor.ResynchronizeMeshUsedMaterialBitsFromMaterialMap(_project);
-                TerrainTintMapExportSynchronizer.ApplyToProject(_project);
+                TerrainTintMapExportSynchronizer.ApplyToProject(_project, upgradeTint);
                 IslandPreviewImages.Refresh(_project);
                 return pages;
             });
@@ -953,6 +958,7 @@ public partial class TerrainMaterialMapWindow : Window
                 result.Messages.Add(FormatTopologyText(Anno1800IslandTool.Core.Localization.TextCatalog.T("{0} texel(s) sans couverture corrigé(s) après peinture topologique."), fixedZeroCoverage));
             }
             _editState = new TerrainMaterialEditState();
+            _editState.NativeMaterialBlending=options.UseNativeCells && options.NaturalGroundEnabled;
             _editState.AddGeneratedOperation(result, Anno1800IslandTool.Core.Localization.TextCatalog.T("Peinture automatique par topologie depuis vue agrandie"));
             RefreshMaterialMapDisplay(refreshTables: true);
             status = FormatTopologyText(Anno1800IslandTool.Core.Localization.TextCatalog.T("Appliqué à la copie : {0} cellule(s), {1} bloc(s). {2}"), result.CellsChanged, result.BlocksChanged, BuildTopologyStatsText(stats));
@@ -1261,9 +1267,8 @@ public partial class TerrainMaterialMapWindow : Window
     {
         options.FlatTilingEnabled=false; options.UseBlend=false; options.Strength=31;
         options.WorldWidth=options.WorldHeight=_project.Root.MapSize;
-        options.CellRecipes.Clear();
-        foreach(var recipe in TerrainTopologyProfile.Create(_project.MaterialSet).Options.CellRecipes)
-            options.CellRecipes.Add(recipe.Key,recipe.Value);
+        var profile=TerrainTopologyProfile.Create(_project.MaterialSet).Options;
+        options.UseSurfaceFrom(profile);
     }
     internal string TopologyProfileLabel => TerrainTopologyProfile.Create(_project.MaterialSet).Label;
 
@@ -1277,6 +1282,8 @@ public partial class TerrainMaterialMapWindow : Window
         SetCoastComboById(TopologyHollowMaterialComboBox, options.HollowMaterialId);
         RockDetailCheckBox.IsChecked=options.RockDetailEnabled;
         RockDetailStrengthSlider.Value=options.RockDetailStrength;
+        NaturalGroundCheckBox.IsChecked=options.NaturalGroundEnabled;
+        SurfaceSeedTextBox.Text=options.SurfaceSeed.ToString(CultureInfo.InvariantCulture);
         NativeCellsCheckBox.IsChecked=options.UseNativeCells;
         EmergedOnlyCheckBox.IsChecked=options.OnlyEmergedLand;
         TopologyFlatSlopeTextBox.Text = options.FlatSlopeMaximum.ToString("0.###", CultureInfo.InvariantCulture);
@@ -1292,6 +1299,14 @@ public partial class TerrainMaterialMapWindow : Window
         return materials is null || materials.FindIndex(m=>m.Id==overlayId)>materials.FindIndex(m=>m.Id==baseId);
     }
 
+    private void RandomizeSurfaceSeed_Click(object sender, RoutedEventArgs e)
+    {
+        SurfaceSeedTextBox.Text=Random.Shared.Next().ToString(CultureInfo.InvariantCulture);
+        NaturalGroundCheckBox.IsChecked=true;
+        NativeCellsCheckBox.IsChecked=true;
+        ApplyTopologyButton_Click(sender,e);
+    }
+
     private TerrainTopologyMaterialOptions ReadTopologyOptions()
     {
         var options = new TerrainTopologyMaterialOptions
@@ -1300,6 +1315,8 @@ public partial class TerrainMaterialMapWindow : Window
             RockDetailEnabled=false,
             RockDetailMaterialId=SelectedCoastMaterialId(RockDetailMaterialComboBox,16),
             RockDetailStrength=(int)RockDetailStrengthSlider.Value,
+            NaturalGroundEnabled=NaturalGroundCheckBox.IsChecked==true,
+            SurfaceSeed=ParseIntTextBox(SurfaceSeedTextBox,1),
             UseNativeCells=NativeCellsCheckBox.IsChecked==true,
             OnlyEmergedLand=EmergedOnlyCheckBox.IsChecked==true,
             FlatMaterialId = SelectedCoastMaterialId(TopologyFlatMaterialComboBox, 2),
@@ -1383,6 +1400,7 @@ public partial class TerrainMaterialMapWindow : Window
                 result.Messages.Add(FormatTopologyText(Anno1800IslandTool.Core.Localization.TextCatalog.T("{0} texel(s) sans couverture corrigé(s) après peinture topologique."), fixedZeroCoverage));
             }
             _editState = new TerrainMaterialEditState();
+            _editState.NativeMaterialBlending=options.UseNativeCells && options.NaturalGroundEnabled;
             _editState.AddGeneratedOperation(result, Anno1800IslandTool.Core.Localization.TextCatalog.T("Peinture automatique par topologie"));
             RefreshMaterialMapDisplay(refreshTables: true);
             TopologyStatusTextBlock.Text = FormatTopologyText(Anno1800IslandTool.Core.Localization.TextCatalog.T("Appliqué à la copie : {0} cellule(s). {1}"), result.CellsChanged, BuildTopologyStatsText(stats));
@@ -1474,7 +1492,7 @@ public partial class TerrainMaterialMapWindow : Window
         sb.AppendLine($"MaterialIDBlockSize : {map.MaterialIdBlockSize}");
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"MaterialIDs2 : {map.PackedMaterialIds.Length} valeurs, attendu {map.ExpectedPackedMaterialIdCount}"));
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"MaterialAlphas2 : {map.PackedMaterialAlphas.Length} valeurs, attendu {map.ExpectedPackedAlphaCount}"));
-        sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"MaterialSet : {project.MaterialSet?.FileName ?? project.Rd3d.MaterialSetFileName ?? Anno1800IslandTool.Core.Localization.TextCatalog.T("terra_01.xml implicite")} ({_materialsById.Count} matériaux lus, {_paletteRows.Count(r => r.IsTerrain)} terrain Type=0)"));
+        sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"MaterialSet : {project.MaterialSet?.FileName ?? project.Rd3d.MaterialSetFileName ?? Anno1800IslandTool.Core.Localization.TextCatalog.T("terra_01.xml implicite")} · {_paletteRows.Count(r => r.IsTerrain)} textures de sol sur {_paletteRows.Count} entrées"));
         sb.AppendLine(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Peinture copie de travail : opérations={editState.TotalPaintOperations}, cellules={editState.TotalCellsChanged}, blocs MaterialIDs2={editState.TotalBlocksChanged}"));
         if (editState.AffectedBounds is not null)
         {
@@ -1497,10 +1515,10 @@ public partial class TerrainMaterialMapWindow : Window
             yield return new MaterialPaletteRow
             {
                 Id = material.Id,
-                Type = material.Type ?? "?",
+                Type = TerrainDisplayNames.MaterialType(material.Type),
                 Label = label,
-                ComboLabel = $"ID {material.Id} | Type {material.Type ?? "?"} | {label}",
-                IsTerrain = string.Equals(material.Type?.Trim(), "0", StringComparison.OrdinalIgnoreCase),
+                ComboLabel = TerrainDisplayNames.PaletteEntry(material, label),
+                IsTerrain = material.IsPaintableSurface(),
                 Brush = new SolidColorBrush(color),
                 ColorHex = ColorToHex(color)
             };
@@ -1521,7 +1539,7 @@ public partial class TerrainMaterialMapWindow : Window
             yield return new DominantMaterialRow
             {
                 Id = pair.Key,
-                Type = GetMaterial(pair.Key)?.Type ?? "?",
+                Type = TerrainDisplayNames.MaterialType(GetMaterial(pair.Key)?.Type),
                 Count = pair.Value,
                 PercentText = (pair.Value * 100.0 / total).ToString("0.00", CultureInfo.InvariantCulture) + " %",
                 Label = GetMaterialLabel(pair.Key),
@@ -1593,12 +1611,7 @@ public partial class TerrainMaterialMapWindow : Window
             return sb.ToString();
         }
 
-        sb.AppendLine($"Type : {material.Type}");
-        sb.AppendLine($"Texture : {material.FileName}");
-        sb.AppendLine($"GroundType : {material.GroundType}");
-        sb.AppendLine($"ObjectFileName : {material.ObjectFileName}");
-        sb.AppendLine($"Repetition : {material.Repetition}");
-        sb.AppendLine($"AlphaSharpness : {material.AlphaSharpness}");
+        TerrainDisplayNames.AppendMaterialDetails(sb, material);
         return sb.ToString();
     }
 
@@ -1623,7 +1636,7 @@ public partial class TerrainMaterialMapWindow : Window
                 : $"Material {material.Id}";
 
     private Dictionary<int, int> GetSurfaceDrawOrder() => (_project.MaterialSet?.Materials ?? new())
-        .Where(m => m.Type == "0").Select((m, i) => (m.Id, Order: i))
+        .Where(m => m.IsPaintableSurface()).Select((m, i) => (m.Id, Order: i))
         .GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.Last().Order);
 
     internal BitmapSource? BuildDominantMaterialBitmap(TerrainMaterialMap map, Func<int, int, bool>? activeCellPredicate = null)

@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
@@ -12,6 +12,53 @@ namespace Anno1800IslandTool.Tests;
 
 public class MineSlotTests
 {
+    [Theory]
+    [InlineData(0)][InlineData(90)][InlineData(180)][InlineData(270)]
+    public void MountainLowerEnvelopeMeetsSlopeWithoutFloating(float degrees)
+    {
+        float a=degrees*MathF.PI/180;
+        var offsets=new[]{new Float3(-2,-1,-2),new Float3(2,0,-2),new Float3(-2,-.5f,2),new Float3(2,1,2)}
+            .Select(p=>new Float3(p.X*MathF.Cos(a)+p.Z*MathF.Sin(a),p.Y,-p.X*MathF.Sin(a)+p.Z*MathF.Cos(a))).ToArray();
+        Float3 Ground(double x,double z)=>new((float)x,10+(float)x*.5f+(float)z*.25f,(float)z);
+        var anchor=new Float3(10,99,10);var attached=MineSlotService.AttachMountain(anchor,offsets,Ground);
+        Assert.Equal(anchor.X,attached.X);Assert.Equal(anchor.Z,attached.Z);
+        var gaps=offsets.Select(p=>attached.Y+p.Y-Ground(attached.X+p.X,attached.Z+p.Z).Y).ToArray();
+        Assert.All(gaps,g=>Assert.True(g<=.00001f));Assert.Contains(gaps,g=>Math.Abs(g)<.00001f);
+        Assert.Equal(attached,MineSlotService.AttachMountain(attached,offsets,Ground));
+    }
+    [Fact]public void MountainAttachmentWithoutModelUsesTerrainAtAnchor()
+    {
+        var p=MineSlotService.AttachMountain(new(10,99,20),Array.Empty<Float3>(),(x,z)=>new((float)x,5,(float)z));
+        Assert.Equal(new Float3(10,5,20),p);
+    }
+    [Theory]
+    [InlineData("&#x19;")]
+    [InlineData("&#25;")]
+    public void NativeControlReferencesSurviveOpeningMinePlacementAndSequenceRepair(string reference)
+    {
+        var p=Project();
+        p.RawContent.GameDataText=p.RawContent.GameDataText.Replace("<Unknown>keep</Unknown>","<Unknown>A"+reference+"B</Unknown>");
+        var original=p.RawContent.GameDataText;
+        new ProjectTextRegenerator().RegenerateRootText(p);
+        Assert.Equal(original,p.RawContent.GameDataText);
+        MineSlotService.Add(p,new[]{Placement()});
+        p.RawContent.GameDataText=p.RawContent.GameDataText.Replace("<CurrentSequenceID>1000</CurrentSequenceID>","");
+        var result=MineSlotService.RestoreGeneratedSequences(p.RawContent.GameDataText);
+        using var reader=System.Xml.XmlReader.Create(new StringReader(result),new System.Xml.XmlReaderSettings{CheckCharacters=false});
+        var doc=XDocument.Load(reader);
+        Assert.Equal("A"+(char)25+"B",doc.Descendants("Unknown").Single().Value);
+        Assert.Contains("<CurrentSequenceID>1000</CurrentSequenceID>",result);
+        Assert.DoesNotContain("<?xml",result);
+        Assert.DoesNotContain(((char)25).ToString(),result,StringComparison.Ordinal);
+    }
+    [Fact]
+    public void MalformedGameDataStillFailsInsteadOfDiscardingContent()
+    {
+        var p=Project();p.RawContent.GameDataText="<GameSessionManager><broken></GameSessionManager>";
+        Assert.Throws<System.Xml.XmlException>(()=>MineSlotService.RepairGeneratedSlots(p));
+        p.RawContent.GameDataText="<!DOCTYPE root [<!ENTITY value 'test'>]><root>&value;</root>";
+        Assert.Throws<System.Xml.XmlException>(()=>MineSlotService.RepairGeneratedSlots(p));
+    }
     [Theory]
     [InlineData(0,10.5f,16.5f)]
     [InlineData(90,16.5f,10.5f)]

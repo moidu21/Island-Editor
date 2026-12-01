@@ -1,6 +1,4 @@
-﻿using System.Collections.Concurrent;
-
-namespace Anno1800IslandTool.Core.Terrain;
+﻿namespace Anno1800IslandTool.Core.Terrain;
 
 /// <summary>
 /// Index spatial léger pour les coups de pinceau 3D.
@@ -11,13 +9,13 @@ namespace Anno1800IslandTool.Core.Terrain;
 /// </summary>
 public sealed class TerrainBrushSpatialIndex
 {
-    private readonly Dictionary<long, List<TerrainBrushVertexReference>> _cells;
+    private readonly Dictionary<(int X, int Z), List<TerrainBrushVertexReference>> _cells;
     private readonly double _cellSize;
 
     private TerrainBrushSpatialIndex(
         int lod,
         double cellSize,
-        Dictionary<long, List<TerrainBrushVertexReference>> cells,
+        Dictionary<(int X, int Z), List<TerrainBrushVertexReference>> cells,
         int pageCount,
         int vertexCount)
     {
@@ -39,32 +37,49 @@ public sealed class TerrainBrushSpatialIndex
         ArgumentNullException.ThrowIfNull(pages);
         var pageList = pages.Where(page => page.HasEditablePayload).ToList();
         var cellSize = Math.Max(8.0, preferredCellSize);
-        var cells = new ConcurrentDictionary<long, ConcurrentBag<TerrainBrushVertexReference>>();
-        var vertexCount = 0;
-
-        Parallel.ForEach(pageList, page =>
+        var pageCells = new Dictionary<(int X, int Z), List<TerrainBrushVertexReference>>[pageList.Count];
+        var vertexCounts = new int[pageList.Count];
+        Parallel.For(0, pageList.Count, i =>
         {
+            var page = pageList[i];
+            var cells = new Dictionary<(int X, int Z), List<TerrainBrushVertexReference>>();
+            pageCells[i] = cells;
+            var previousKey = (-1, -1);
+            List<TerrainBrushVertexReference>? bucket = null;
+            int pageVertices = 0;
             foreach (var cluster in page.Clusters)
             {
+                pageVertices += cluster.Vertices.Count;
                 foreach (var vertex in cluster.Vertices)
                 {
                     var cx = ToCell(vertex.X, cellSize);
                     var cz = ToCell(vertex.Z, cellSize);
-                    var key = MakeKey(cx, cz);
-                    cells.GetOrAdd(key, _ => new ConcurrentBag<TerrainBrushVertexReference>())
-                        .Add(new TerrainBrushVertexReference(page, vertex));
-                    Interlocked.Increment(ref vertexCount);
+                    var key = (cx, cz);
+                    if (key != previousKey || bucket is null)
+                    {
+                        if (!cells.TryGetValue(key, out bucket))
+                            cells.Add(key, bucket = new List<TerrainBrushVertexReference>());
+                        previousKey = key;
+                    }
+                    bucket.Add(new TerrainBrushVertexReference(page, vertex));
                 }
             }
+            vertexCounts[i] = pageVertices;
         });
 
-        var compact = new Dictionary<long, List<TerrainBrushVertexReference>>(cells.Count);
-        foreach (var pair in cells)
+        var compact = new Dictionary<(int X, int Z), List<TerrainBrushVertexReference>>();
+        for (int i = pageCells.Length - 1; i >= 0; i--)
         {
-            compact[pair.Key] = pair.Value.ToList();
+            foreach (var (key, vertices) in pageCells[i])
+            {
+                // Visit the most recently inserted vertices first within each page,
+                // as before. Touch shared cells only once when joining page borders.
+                vertices.Reverse();
+                if (compact.TryGetValue(key, out var shared)) shared.AddRange(vertices);
+                else compact.Add(key, vertices);
+            }
         }
-
-        return new TerrainBrushSpatialIndex(lod, cellSize, compact, pageList.Count, vertexCount);
+        return new TerrainBrushSpatialIndex(lod, cellSize, compact, pageList.Count, vertexCounts.Sum());
     }
 
     public List<TerrainBrushVertexHit> QueryCircle(double centerX, double centerZ, double radius)
@@ -72,6 +87,18 @@ public sealed class TerrainBrushSpatialIndex
         var result = new List<TerrainBrushVertexHit>();
         QueryCircle(centerX, centerZ, radius, result);
         return result;
+    }
+
+    // X/Z is immutable during a height edit. Coincident skirt vertices can have different heights.
+    public bool TryGetColumnSurfaceHeight(int x, int z, out float height)
+    {
+        height = float.NegativeInfinity;
+        var key = (ToCell(x, _cellSize), ToCell(z, _cellSize));
+        if (_cells.TryGetValue(key, out var vertices))
+            foreach (var entry in vertices)
+                if (entry.Vertex.X == x && entry.Vertex.Z == z)
+                    height = Math.Max(height, entry.Vertex.WorldHeight);
+        return float.IsFinite(height);
     }
 
     public void QueryCircle(double centerX, double centerZ, double radius, List<TerrainBrushVertexHit> result)
@@ -89,7 +116,7 @@ public sealed class TerrainBrushSpatialIndex
         {
             for (var cx = minCellX; cx <= maxCellX; cx++)
             {
-                if (!_cells.TryGetValue(MakeKey(cx, cz), out var vertices))
+                if (!_cells.TryGetValue((cx, cz), out var vertices))
                 {
                     continue;
                 }
@@ -133,7 +160,7 @@ public sealed class TerrainBrushSpatialIndex
         {
             for (var cx = minCellX; cx <= maxCellX; cx++)
             {
-                if (!_cells.TryGetValue(MakeKey(cx, cz), out var vertices))
+                if (!_cells.TryGetValue((cx, cz), out var vertices))
                 {
                     continue;
                 }
@@ -169,7 +196,7 @@ public sealed class TerrainBrushSpatialIndex
         {
             for (var cx = minCellX; cx <= maxCellX; cx++)
             {
-                if (!_cells.TryGetValue(MakeKey(cx, cz), out var vertices))
+                if (!_cells.TryGetValue((cx, cz), out var vertices))
                 {
                     continue;
                 }
@@ -210,7 +237,7 @@ public sealed class TerrainBrushSpatialIndex
         {
             for (var cx = minCellX; cx <= maxCellX; cx++)
             {
-                if (!_cells.TryGetValue(MakeKey(cx, cz), out var vertices))
+                if (!_cells.TryGetValue((cx, cz), out var vertices))
                 {
                     continue;
                 }
@@ -240,6 +267,16 @@ public sealed class TerrainBrushSpatialIndex
     public bool TrySampleWorldHeightFromNearest(double centerX, double centerZ, double radius, out double worldHeight)
     {
         radius = Math.Max(1.0, radius);
+        // Four hits inside a smaller circle are also the four nearest in the full circle.
+        // Both passes visit cells in the same order, including equal-distance vertices.
+        var localRadius = _cellSize / 4;
+        if (localRadius < radius && TrySampleNearestFour(centerX, centerZ, localRadius, true, out worldHeight))
+            return true;
+        return TrySampleNearestFour(centerX, centerZ, radius, false, out worldHeight);
+    }
+
+    private bool TrySampleNearestFour(double centerX, double centerZ, double radius, bool requireFour, out double worldHeight)
+    {
         var radiusSq = radius * radius;
         var minCellX = ToCell(centerX - radius, _cellSize);
         var maxCellX = ToCell(centerX + radius, _cellSize);
@@ -259,7 +296,7 @@ public sealed class TerrainBrushSpatialIndex
         {
             for (var cx = minCellX; cx <= maxCellX; cx++)
             {
-                if (!_cells.TryGetValue(MakeKey(cx, cz), out var vertices))
+                if (!_cells.TryGetValue((cx, cz), out var vertices))
                 {
                     continue;
                 }
@@ -301,6 +338,12 @@ public sealed class TerrainBrushSpatialIndex
             }
         }
 
+        if (requireFour && double.IsPositiveInfinity(best3Dist))
+        {
+            worldHeight = 0;
+            return false;
+        }
+
         double sum = 0.0;
         double weightSum = 0.0;
         AccumulateNearest(best0Dist, best0Height, ref sum, ref weightSum);
@@ -337,7 +380,7 @@ public sealed class TerrainBrushSpatialIndex
         {
             for (var cx = minCellX; cx <= maxCellX; cx++)
             {
-                if (!_cells.TryGetValue(MakeKey(cx, cz), out var vertices))
+                if (!_cells.TryGetValue((cx, cz), out var vertices))
                 {
                     continue;
                 }
@@ -383,9 +426,6 @@ public sealed class TerrainBrushSpatialIndex
 
     private static int ToCell(double coordinate, double cellSize)
         => (int)Math.Floor(coordinate / Math.Max(1.0, cellSize));
-
-    private static long MakeKey(int x, int z)
-        => ((long)x << 32) ^ (uint)z;
 }
 
 public readonly record struct TerrainBrushVertexReference(MeshPage Page, MeshVertex Vertex);

@@ -65,6 +65,9 @@ public sealed class LocalTerrainDerivativeRegenerator
         ArgumentNullException.ThrowIfNull(project);
 
         HashSet<TerrainPageKey>? filter = keys is null ? null : new HashSet<TerrainPageKey>(keys);
+        // Keep large World Machine snapshots ordered while compressing independent pages concurrently.
+        int workers = project.WorldMachineImport is not null && project.Root.MapSize >= 768 &&
+            GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >= (16L << 30) ? 4 : 2;
         return project.MeshPages.Values
             .Where(page => filter is null || filter.Contains(page.Key))
             .Where(page => MeshPageClassifier.CanEditGeometry(page) ||
@@ -74,12 +77,10 @@ public sealed class LocalTerrainDerivativeRegenerator
             .ThenBy(page => page.Key.Y)
             .AsParallel()
             .AsOrdered()
-            .WithDegreeOfParallelism(Math.Clamp(Environment.ProcessorCount, 1, 2))
-            .Select(page => new RegeneratedMeshPageWrite
+            .WithDegreeOfParallelism(Math.Clamp(Environment.ProcessorCount, 1, workers))
+            .Select(page => new RegeneratedMeshPageWrite(page, BuildMeshPageXmlFromModel(page))
             {
-                Key = page.Key,
                 TargetPath = page.OriginalRelativePath,
-                XmlText = BuildMeshPageXmlFromModel(page),
                 Summary = $"snapshot mesh direct : clusters={page.Clusters.Count}, vtx={page.Clusters.Sum(c => c.Vertices.Count)}, idx={page.Clusters.Sum(c => c.Indices.Count)}"
             })
             .Where(write => write.HasContent)
@@ -604,8 +605,10 @@ public sealed class LocalTerrainDerivativeRegenerator
         height = sampleHeight;
     }
 
-    private static Func<double, double, float>? BuildHeightSampler(IslandProject project, CoarseHeightMap map, TerrainLocalRegenerationState? state)
+    private static Func<double, double, float>? BuildHeightSampler(IslandProject project, CoarseHeightMap map, TerrainLocalRegenerationState? state,
+        out NormalMapHeightEncoder.SampleLattice? sampleLattice)
     {
+        sampleLattice = null;
         if (state?.UseCoarseHeightMap == true) return null;
         var anchorLod = state?.AnchorMeshLod ?? -1;
         if (anchorLod < 0 && state?.ResolvedEditableMeshAnchor is not null)
@@ -628,6 +631,53 @@ public sealed class LocalTerrainDerivativeRegenerator
             return null;
         }
 
+        if (project.WorldMachineImport?.Relief is { } reliefState)
+        {
+            var relief = WorldMachineRelief.FromState(reliefState);
+            int size = project.WorldMachineImport.Size;
+            var geometry = relief.Level(relief.GeometryLod(size, anchorLod));
+            double extent = size * 32d;
+            sampleLattice = (xs, zs, width, height, spacing, values) =>
+            {
+                int lod = Math.Max(0, (int)Math.Floor(Math.Log2(Math.Max(1, spacing / 32 / (size / (double)(reliefState.Width - 1))))));
+                var level = relief.Level(lod + 2);
+                bool fullDetail = ReferenceEquals(relief, level);
+                var quantized = geometry.QuantizedHeights();
+                var geometryX = new (int Index, float Fraction)[width];
+                var columns = new int[width];
+                var detailX = new WorldMachineRelief.AxisTap[width];
+                var levelX = fullDetail ? detailX : new WorldMachineRelief.AxisTap[width];
+                var heights = new float[width];
+                for (int x = 0; x < width; x++)
+                {
+                    double u = xs[x] / extent;
+                    geometryX[x] = WorldMachineRelief.MeshTap(u, geometry.State.Width);
+                    columns[x] = MeshBackedHeightSampler.BucketColumn(xs[x]);
+                    detailX[x] = WorldMachineRelief.Tap(u, relief.State.Width);
+                    if (!fullDetail) levelX[x] = WorldMachineRelief.Tap(u, level.State.Width);
+                }
+                for (int y = 0; y < height; y++)
+                {
+                    double v = zs[y] / extent;
+                    var geometryY = WorldMachineRelief.MeshTap(v, geometry.State.Height);
+                    int row = geometryY.Index * geometry.State.Width;
+                    var detailY = WorldMachineRelief.Tap(v, relief.State.Height);
+                    var levelY = fullDetail ? detailY : WorldMachineRelief.Tap(v, level.State.Height);
+                    meshSampler.SampleRow(xs, columns, width, zs[y], heights);
+                    for (int x = 0; x < width; x++)
+                    {
+                        float detail = relief.Sample(detailX[x], detailY);
+                        float h = float.IsNaN(heights[x]) ? SampleWorldHeightAtWorld(project, map, xs[x], zs[y])
+                            : detail + heights[x] - WorldMachineRelief.InterpolateMesh(quantized, geometry.State.Width, row + geometryX[x].Index, geometryX[x].Fraction, geometryY.Fraction);
+                        float filtered = fullDetail ? detail : level.Sample(levelX[x], levelY);
+                        values[y * width + x] = TerrainHeightEncoding.WorldHeightToNormalPageRaw(h + filtered - detail);
+                    }
+                }
+            };
+            return (x, z) => meshSampler.TrySample(x, z, out float h)
+                ? relief.Sample(x / extent, z / extent) + h - geometry.SampleQuantizedMesh(x / extent, z / extent)
+                : SampleWorldHeightAtWorld(project, map, x, z);
+        }
         return (worldX, worldZ) =>
             meshSampler.TrySample(worldX, worldZ, out var meshHeight)
                 ? meshHeight
@@ -672,6 +722,9 @@ public sealed class LocalTerrainDerivativeRegenerator
             return result;
         }
 
+        WorldMachineRelief? relief=project.WorldMachineImport?.Relief is { } reliefState?WorldMachineRelief.FromState(reliefState):null;
+        int geometryLod=relief?.GeometryLod(project.WorldMachineImport!.Size,sourceLod) ?? 0;
+        if(relief is not null)_=relief.Level(geometryLod);
         var bounds = updateBounds ?? new RectI(0, 0, result.Width - 1, result.Height - 1);
         bounds = ClampRect(bounds, result);
         var gridWidth = project.Rd3d.GridWidth > 0 ? project.Rd3d.GridWidth : Math.Max(1, result.Width - 1);
@@ -685,6 +738,7 @@ public sealed class LocalTerrainDerivativeRegenerator
                 var worldX = (sx / (double)Math.Max(1, result.Width - 1)) * gridWidth;
                 if (sampler.TrySample(worldX, worldZ, out var meshHeight))
                 {
+                    if(relief is not null){double u=worldX/gridWidth,v=worldZ/gridHeight;meshHeight+=relief.Sample(u,v)-relief.BaselineMesh(u,v,geometryLod);}
                     result.Samples[(sy * result.Width) + sx] = TerrainHeightEncoding.WorldHeightToGameDataRaw(meshHeight);
                 }
             }
@@ -1013,15 +1067,21 @@ public sealed class LocalTerrainDerivativeRegenerator
             return state.GeneratedNormalMapWrites;
         }
 
-        var heightSampler = BuildHeightSampler(project, workingMap, state);
+        var heightSampler = BuildHeightSampler(project, workingMap, state, out var sampleLattice);
 
+        // A 768 island has many independent 528-square native height pages.
+        // Keep the existing worker limit on smaller-memory machines and large custom pages.
+        bool standardPages = pageInputs.All(input => input.Page.DownsampledWidth <= 528 && input.Page.DownsampledHeight <= 528 &&
+            input.Page.DeltaLevels.All(level => level.Width <= 528 && level.Height <= 528));
+        int workerLimit = standardPages && project.WorldMachineImport is not null &&
+            GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >= (16L << 30) ? 16 : 8;
         var writes = pageInputs
             .AsParallel()
             .AsOrdered()
-            .WithDegreeOfParallelism(Math.Clamp(Environment.ProcessorCount, 1, 2))
+            .WithDegreeOfParallelism(Math.Clamp(Environment.ProcessorCount, 1, workerLimit))
             .Select(input =>
             {
-                var xml = BuildInterpretedNormalMapXml(project, input.Page, workingMap, input.Bounds, heightSampler);
+                var xml = BuildInterpretedNormalMapXml(project, input.Page, workingMap, input.Bounds, heightSampler, sampleLattice);
                 var mode = input.ForcedFullRebuild ? "full-height-page-sync" : "affected-height-page-sync";
                 return new RegeneratedNormalMapWrite
                 {
@@ -1053,14 +1113,20 @@ public sealed class LocalTerrainDerivativeRegenerator
         return writes;
     }
 
-    private static string BuildInterpretedNormalMapXml(IslandProject project, NormalMapPage page, CoarseHeightMap map, RectI bounds, Func<double, double, float>? heightSampler)
+    private static string BuildInterpretedNormalMapXml(IslandProject project, NormalMapPage page, CoarseHeightMap map, RectI bounds, Func<double, double, float>? heightSampler,
+        NormalMapHeightEncoder.SampleLattice? sampleLattice)
     {
         if (page.DownsampledWidth <= 0 || page.DownsampledHeight <= 0)
             return page.RawUnknownFields.GetValueOrDefault("__raw", string.Empty);
         // Keep the lattice in mesh coordinates: the gameplay grid is too coarse to
         // represent an eight-unit gutter, and truncated far pages still have full UVs.
         var encoded = NormalMapHeightEncoder.Encode(page, heightSampler ??
-            ((x, z) => SampleWorldHeightAtWorld(project, map, x, z)));
+            ((x, z) => SampleWorldHeightAtWorld(project, map, x, z)), null, sampleLattice);
+        if (!encoded.RawUnknownFields.TryGetValue("__raw", out var raw) || string.IsNullOrWhiteSpace(raw))
+        {
+            var generated = new NormalMapPageWriter().WriteGeneratedSamples(encoded);
+            return generated;
+        }
         var downsampledMap = string.Join(" ", encoded.DownsampledSamples);
         var deltaMaps = encoded.DeltaLevels.Select(level => string.Join(" ", level.QuantizedSamples)).ToList();
 
@@ -1611,7 +1677,7 @@ public IReadOnlyList<RegeneratedMeshPageWrite> GenerateMeshPageWrites(
         meshPageInputs.Add((affected, page));
     }
 
-    var heightSampler = BuildHeightSampler(project, workingMap, state);
+    var heightSampler = BuildHeightSampler(project, workingMap, state, out _);
 
     writes = meshPageInputs
         .AsParallel()
@@ -3371,7 +3437,9 @@ private static string BuildMeshPageXmlFromModel(MeshPage page, List<List<float>>
     {
         var cluster = page.Clusters[i];
         sb.AppendLine("      <None>");
-        sb.AppendLine($"        <Indices>{string.Join(" ", cluster.Indices)}</Indices>");
+        sb.Append("        <Indices>");
+        MeshInt16Text.AppendIndices(sb, cluster.Indices);
+        sb.AppendLine("</Indices>");
         sb.Append("        <Vertices>");
         var firstValue = true;
         void AppendValue(float value)
@@ -3383,11 +3451,7 @@ private static string BuildMeshPageXmlFromModel(MeshPage page, List<List<float>>
         if (targetValues is not null)
             foreach (var value in targetValues[i]) AppendValue(value);
         else
-            foreach (var v in cluster.Vertices)
-            {
-                AppendValue(v.Raw0); AppendValue(v.Raw1); AppendValue(v.Raw2); AppendValue(v.Raw3);
-                AppendValue(v.Raw4); AppendValue(v.Raw5); AppendValue(v.Raw6); AppendValue(v.Raw7);
-            }
+            MeshInt16Text.AppendVertices(sb, cluster.Vertices);
         sb.AppendLine("</Vertices>");
         sb.AppendLine($"        <UsedMaterialBits>{cluster.UsedMaterialBits}</UsedMaterialBits>");
         if (cluster.GroundObjects.Count == 0)
@@ -3416,7 +3480,7 @@ private static string BuildMeshPageXmlFromModel(MeshPage page, List<List<float>>
     sb.AppendLine("  </Meshes>");
     sb.Append("</Content>");
     var xml = sb.ToString();
-    return PseudoXmlSafety.EnsureSingleRootOrFallback(xml, xml);
+    return PseudoXmlSafety.NormalizeLineEndings(xml);
 }
 
 private static (List<List<float>> valuesByCluster, MeshPageComparison comparison) BuildMeshVertexRewriteData(IslandProject project, MeshPage page, CoarseHeightMap map, RectI bounds, Func<double, double, float>? heightSampler, MeshRegenerationOptions? options)

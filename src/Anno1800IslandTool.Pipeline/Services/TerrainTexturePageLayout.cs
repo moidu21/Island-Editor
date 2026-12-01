@@ -1,3 +1,4 @@
+using Anno1800IslandTool.Core.Localization;
 using System.Xml.Linq;
 
 namespace Anno1800IslandTool.Pipeline.Services;
@@ -19,10 +20,10 @@ public static class TerrainTexturePageLayout
             int height = (int?)flags.Element("height") ?? 0;
             var map = flags.Element("map");
             if (width <= 0 || height <= 0 || map is null)
-                throw new InvalidDataException("Invalid World Machine tint page flags.");
+                throw new InvalidDataException(TextCatalog.T("Invalid World Machine tint page flags."));
             var values = map.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (values.Length != checked(width * height))
-                throw new InvalidDataException("Invalid World Machine tint page flag dimensions.");
+                throw new InvalidDataException(TextCatalog.T("Invalid World Machine tint page flag dimensions."));
             if (values.All(v => v == "1")) continue;
             map.Value = string.Join(" ", Enumerable.Repeat("1", values.Length));
             changed = true;
@@ -54,7 +55,7 @@ public static class TerrainTexturePageLayout
                 if (oldWidth == newWidth && oldHeight == newHeight) continue;
                 var values = flags.Element("map")?.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                 if (oldWidth <= 0 || oldHeight <= 0 || values?.Length != (long)oldWidth * oldHeight)
-                    throw new InvalidDataException($"{name}: invalid texture page flags at LOD {lod - 1}.");
+                    throw new InvalidDataException(TextCatalog.F($"{name}: invalid texture page flags at LOD {lod - 1}."));
                 var result = Enumerable.Repeat("0", checked(newWidth * newHeight)).ToArray();
                 for (int y = 0; y < Math.Min(oldHeight, newHeight); y++)
                     Array.Copy(values, y * oldWidth, result, y * newWidth, Math.Min(oldWidth, newWidth));

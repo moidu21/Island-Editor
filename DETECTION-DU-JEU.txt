@@ -1,0 +1,5 @@
+Detection automatique d Anno 1800 - 16 novembre 2026
+Au demarrage, le chemin memorise valide est prioritaire. Sinon, recherche dans les installations Steam et Ubisoft : registre Windows 32/64 bits, bibliotheques Steam et manifestes, dossiers standards et bibliotheques usuelles sur les disques fixes.
+Une detection automatique exige les archives data*.rda et l executable Anno1800.exe. Aucun balayage recursif de tous les disques.
+Une installation trouvee lance directement la preparation des ressources. Le cache et le chemin sont reutilises ensuite. Si rien n est trouve, le choix manuel du dossier du jeu ou de maindata est propose. Le bouton Choisir le dossier du jeu reste disponible en cas d echec. La recherche et la preparation peuvent etre annulees.
+Validation : compilation Release ; 8 tests de detection reussis (Steam principal/secondaire, anciens/nouveaux VDF, candidat Ubisoft, chemin memorise, absence, annulation, manifeste invalide). Detection reelle reussie sur cette machine sans chemin memorise. Le parcours complet de premiere extraction n a pas ete rejoue.

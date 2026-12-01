@@ -76,7 +76,7 @@ jobs:
             throw "Le tag contient un caractère non autorisé. Exemple accepté : v46.19"
           }
 
-      - name: Install .NET
+      - name: Install the .NET SDK on the build runner
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
@@ -101,13 +101,13 @@ jobs:
           --no-restore
           --logger "trx;LogFileName=test-results.trx"
 
-      - name: Publish the self-contained Windows application
+      - name: Publish the framework-dependent Windows application
         shell: pwsh
         run: >-
           dotnet publish $env:APP_PROJECT
           --configuration $env:CONFIGURATION
           --runtime $env:RUNTIME
-          --self-contained true
+          --self-contained false
           --output $env:PUBLISH_DIR
           -p:PublishSingleFile=false
           -p:DebugType=None
@@ -143,6 +143,12 @@ jobs:
 
           "zip_path=$zipPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Verify the release ZIP uses the shared .NET runtime
+        shell: pwsh
+        env:
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+        run: ./.github/scripts/Test-ReleasePackage.ps1 -Path $env:ZIP_PATH
 
       - name: Keep the ZIP as a workflow artifact
         uses: actions/upload-artifact@v4

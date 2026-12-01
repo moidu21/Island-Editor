@@ -1,7 +1,8 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Numerics;
 using System.Xml.Linq;
 using Anno1800IslandTool.Core.Models;
+using Anno1800IslandTool.Core.Terrain;
 
 namespace Anno1800IslandTool.Pipeline.Services;
 
@@ -32,7 +33,7 @@ public static class GeneratedRiverService
     private const long LastGeneratedRiverSlotId = long.MinValue + 6_000_000;
 
     /// <summary>
-    /// Arrondit les changements de direction par subdivision de Chaikin. Les deux
+    /// Arrondit les changements de direction par des raccords quadratiques tangents. Les deux
     /// extrémités restent fixes, tandis que les angles intermédiaires deviennent une
     /// suite dense et régulière utilisable à la fois par le lit et la courbe d'eau.
     /// </summary>
@@ -48,21 +49,31 @@ public static class GeneratedRiverService
             .ToArray();
         if (current.Length < 2) return current;
 
-        for (var pass = 0; pass < Math.Clamp(passes, 0, 4); pass++)
+        if (passes<=0) return current;
+        int steps=1<<Math.Clamp(passes,1,4);
+        var result=new List<GeneratedRiverPoint> {current[0]};
+        float Distance(GeneratedRiverPoint a,GeneratedRiverPoint b) => Vector2.Distance(new(a.X,a.Z),new(b.X,b.Z));
+        void LineTo(GeneratedRiverPoint end)
         {
-            var next = new List<GeneratedRiverPoint>(current.Length * 2) { current[0] };
-            for (var index = 1; index < current.Length; index++)
-            {
-                var a = current[index - 1];
-                var b = current[index];
-                next.Add(Lerp(a, b, .25f));
-                next.Add(Lerp(a, b, .75f));
-            }
-            next.Add(current[^1]);
-            current = next.ToArray();
+            var start=result[^1];
+            for(int j=1;j<=steps;j++)result.Add(j==steps ? end : Lerp(start,end,j/(float)steps));
         }
-
-        return current;
+        for(int i=1;i<current.Length-1;i++)
+        {
+            var a=current[i-1]; var corner=current[i]; var b=current[i+1];
+            float before=Distance(a,corner), after=Distance(corner,b);
+            // Equal distances either side of a bend keep a short final segment from making a kink.
+            float trim=.45f*Math.Min(before,after);
+            var entry=Lerp(corner,a,trim/before); var exit=Lerp(corner,b,trim/after);
+            LineTo(entry);
+            for(int j=1;j<=steps;j++)
+            {
+                float t=j/(float)steps;
+                result.Add(Lerp(Lerp(entry,corner,t),Lerp(corner,exit,t),t));
+            }
+        }
+        LineTo(current[^1]);
+        return result.ToArray();
     }
 
     /// <summary>
@@ -94,11 +105,53 @@ public static class GeneratedRiverService
         if (river.RiverSlots is { Count: > 0 })
             AddRiverSlotObjects(project, gameData, river.RiverSlots);
         UpdateRiverGrid(gameData, Math.Max(1, project.Root.MapSize), points, Math.Max(.5f, river.Width));
+        ApplyBridgeApproaches(gameData, Math.Max(1,project.Root.MapSize),points,river.Width);
         if (irrigatedBiome)
             UpdateIrrigationGrid(gameData, Math.Max(1, project.Root.MapSize), points,
                 Math.Max(Math.Max(.5f, river.Width) * .55f, river.IrrigationRadius));
         ApplyWaterFlow(rd3d, points, Math.Max(.5f, river.Width), river.FlowStrength, Math.Max(1, project.Root.MapSize));
-        return (gameData.ToString(SaveOptions.DisableFormatting), rd3d.ToString(SaveOptions.DisableFormatting), id);
+        return (NativeGameDataXml.Write(gameData), rd3d.ToString(SaveOptions.DisableFormatting), id);
+    }
+
+    public sealed record ExistingRiver(long Id, GeneratedRiverPoint[] Points, float Width);
+
+    public static ExistingRiver[] ReadExistingRivers(IslandProject project)
+    {
+        if (string.IsNullOrWhiteSpace(project.RawContent.GameDataText)) return [];
+        var doc = NativeGameDataXml.Parse(project.RawContent.GameDataText);
+        var result = new List<ExistingRiver>();
+        foreach (var obj in doc.Descendants("None").Where(IsRiverObject))
+        {
+            if (!long.TryParse(obj.Element("ID")?.Value, out var id)) continue;
+            // Reuse the renderer's Bezier sampling so handles and curved vanilla rivers match.
+            var vertices = PreviewSceneReader.Rivers(NativeGameDataXml.Write(new XDocument(new XElement("GameData",new XElement(obj)))));
+            var points = new List<GeneratedRiverPoint>();
+            for (int i = 0; i + 5 < vertices.Length; i += 6)
+            {
+                var a = (vertices[i].Position + vertices[i + 2].Position) * .5f;
+                var b = (vertices[i + 1].Position + vertices[i + 5].Position) * .5f;
+                if (points.Count == 0) points.Add(new(a.X, a.Y, a.Z));
+                points.Add(new(b.X, b.Y, b.Z));
+            }
+            if (points.Count > 1) result.Add(new(id, points.ToArray(),
+                obj.Descendants("BezierCurve").Elements("None").Select(n => Number(n.Element("w")?.Value, 4)).Average()));
+        }
+        return result.ToArray();
+    }
+
+    public static string AddExistingRiverSlot(IslandProject project, long riverId, GeneratedRiverSlotDefinition slot)
+    {
+        if (!ReadExistingRivers(project).Any(r => r.Id == riverId)) throw new InvalidOperationException(global::Anno1800IslandTool.Core.Localization.TextCatalog.T("Rivière introuvable."));
+        var p = slot.RiverPoint; var w = slot.WorkAreaPoint;
+        if (!new[] { p.X, p.Height, p.Z, w.X, w.Height, w.Z }.All(float.IsFinite) ||
+            w.X < 0 || w.Z < 0 || w.X >= project.Root.MapSize || w.Z >= project.Root.MapSize)
+            throw new InvalidOperationException(global::Anno1800IslandTool.Core.Localization.TextCatalog.T("La berge doit être dans les limites de l’île."));
+        if (project.Root.SlotObjects.Any(s => s.ObjectGuid == "117741" &&
+            Vector2.Distance(new(s.Position.X, s.Position.Z), new(p.X, p.Z)) < 8))
+            throw new InvalidOperationException("Une accroche existe déjà près de cet emplacement.");
+        var doc = Parse(project.RawContent.GameDataText, "GameData");
+        AddRiverSlotObjects(project, doc, [slot]);
+        return NativeGameDataXml.Write(doc);
     }
 
     private static void AddRiverSlotObjects(IslandProject project, XDocument document,
@@ -211,7 +264,7 @@ public static class GeneratedRiverService
         try
         {
             rd3d = XDocument.Parse(rd3dText, LoadOptions.PreserveWhitespace);
-            gameData = XDocument.Parse(gameDataText, LoadOptions.PreserveWhitespace);
+            gameData = NativeGameDataXml.Parse(gameDataText, LoadOptions.PreserveWhitespace);
         }
         catch (System.Xml.XmlException) { return rd3dText; }
 
@@ -222,7 +275,7 @@ public static class GeneratedRiverService
     {
         if (string.IsNullOrWhiteSpace(gameDataText)) return false;
         XDocument gameData;
-        try { gameData = XDocument.Parse(gameDataText, LoadOptions.PreserveWhitespace); }
+        try { gameData = NativeGameDataXml.Parse(gameDataText, LoadOptions.PreserveWhitespace); }
         catch (System.Xml.XmlException) { return false; }
         return ReapplyWaterFlow(rd3d, gameData);
     }
@@ -249,6 +302,17 @@ public static class GeneratedRiverService
         return changed;
     }
 
+    internal static string SynchronizeTerrainGameData(string text, int mapSize, bool irrigatedBiome)
+    {
+        XDocument document;
+        try { document = NativeGameDataXml.Parse(text, LoadOptions.PreserveWhitespace); }
+        catch (System.Xml.XmlException) { return text; }
+        GeneratedCoastGeometry.RepairBounds(document);
+        SynchronizeRiverObjects(document, irrigatedBiome);
+        SynchronizeRiverCoverage(document, mapSize, irrigatedBiome, preserveNative:true);
+        return text.Contains("&#", StringComparison.Ordinal) ? NativeGameDataXml.Write(document) : TerrainDocumentWriter.Write(document);
+    }
+
     /// <summary>
     /// Rebuilds the gameplay coverage used by bridges and, in Enbesa, irrigation
     /// from every vanilla river spline. This also upgrades a temperate island whose
@@ -258,13 +322,22 @@ public static class GeneratedRiverService
     {
         if (string.IsNullOrWhiteSpace(gameDataText)) return gameDataText;
         XDocument document;
-        try { document = XDocument.Parse(gameDataText, LoadOptions.PreserveWhitespace); }
+        try { document = NativeGameDataXml.Parse(gameDataText, LoadOptions.PreserveWhitespace); }
         catch (System.Xml.XmlException) { return gameDataText; }
 
+        SynchronizeRiverCoverage(document, mapSize, irrigatedBiome);
+        return NativeGameDataXml.Write(document);
+    }
+
+    private static void SynchronizeRiverCoverage(XDocument document, int mapSize, bool irrigatedBiome, bool preserveNative=false)
+    {
         var rivers = document.Descendants("None").Where(IsRiverObject).ToArray();
         mapSize = Math.Max(1, mapSize);
         var grid = document.Descendants("WorldManager").Elements("RiverGrid").FirstOrDefault();
-        if (grid is not null)
+        bool keepNative=preserveNative && (rivers.Length==0 || rivers.Any(r=>!IsGeneratedRiverObject(r))) &&
+            (int?)grid?.Element("x")==mapSize && (int?)grid?.Element("y")==mapSize &&
+            grid?.Element("bits")?.Value.Any(c=>c is >= '1' and <= '9')==true;
+        if (grid is not null && !keepNative)
         {
             grid.SetElementValue("x", mapSize);
             grid.SetElementValue("y", mapSize);
@@ -285,12 +358,13 @@ public static class GeneratedRiverService
             if (points.Length < 2) continue;
             var widths = nodes.Select(node => Number(node.Element("w")?.Value, 4f)).ToArray();
             var width = Math.Max(.5f, widths.Length == 0 ? 4f : widths.Average());
-            UpdateRiverGrid(document, mapSize, points, width);
+            bool generated=IsGeneratedRiverObject(river);
+            if(!keepNative || generated) UpdateRiverGrid(document, mapSize, points, width);
+            if(generated) ApplyBridgeApproaches(document,mapSize,points,width);
             if (irrigatedBiome)
                 UpdateIrrigationGrid(document, mapSize, points, Math.Max(width * .55f, 10f));
         }
 
-        return document.ToString(SaveOptions.DisableFormatting);
     }
 
     /// <summary>
@@ -303,9 +377,14 @@ public static class GeneratedRiverService
     {
         if (string.IsNullOrWhiteSpace(gameDataText)) return gameDataText;
         XDocument document;
-        try { document = XDocument.Parse(gameDataText, LoadOptions.PreserveWhitespace); }
+        try { document = NativeGameDataXml.Parse(gameDataText, LoadOptions.PreserveWhitespace); }
         catch (System.Xml.XmlException) { return gameDataText; }
 
+        return SynchronizeRiverObjects(document, irrigatedBiome) ? NativeGameDataXml.Write(document) : gameDataText;
+    }
+
+    private static bool SynchronizeRiverObjects(XDocument document, bool irrigatedBiome)
+    {
         var objects = document.Descendants("None")
             .Where(node => node.Element("guid")?.Value.Trim() == "1001608" && node.Element("River") is not null)
             .ToArray();
@@ -358,7 +437,7 @@ public static class GeneratedRiverService
             }
         }
 
-        return changed ? document.ToString(SaveOptions.DisableFormatting) : gameDataText;
+        return changed;
     }
 
     public static bool IsGeneratedRiverObject(XElement node)
@@ -370,7 +449,7 @@ public static class GeneratedRiverService
     {
         var result = new List<(GeneratedRiverPoint[], float, float)>();
         if (string.IsNullOrWhiteSpace(project.RawContent.GameDataText)) return result;
-        var doc = XDocument.Parse(project.RawContent.GameDataText);
+        var doc = NativeGameDataXml.Parse(project.RawContent.GameDataText);
         foreach (var obj in doc.Descendants("None").Where(IsGeneratedRiverObject))
         {
             var nodes = obj.Descendants("BezierCurve").Elements("None").ToArray();
@@ -395,7 +474,7 @@ public static class GeneratedRiverService
     private static XDocument Parse(string? text, string name)
     {
         if (string.IsNullOrWhiteSpace(text)) throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Le document {name} est absent."));
-        try { return XDocument.Parse(text, LoadOptions.PreserveWhitespace); }
+        try { return name=="GameData" ? NativeGameDataXml.Parse(text, LoadOptions.PreserveWhitespace) : XDocument.Parse(text, LoadOptions.PreserveWhitespace); }
         catch (System.Xml.XmlException ex) { throw new InvalidOperationException(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Le document {name} n’est pas lisible : {ex.Message}"), ex); }
     }
 
@@ -419,7 +498,7 @@ public static class GeneratedRiverService
         var curve = new XElement("BezierCurve");
         for (var i = 0; i < points.Count; i++)
         {
-            // Les points ont déjà été densifiés par Chaikin. Des tangentes Catmull
+            // Le tracé associe des droites et des raccords quadratiques échantillonnés. Des tangentes Catmull
             // longues pouvaient alors sortir latéralement du lit ou dépasser sa
             // hauteur entre deux points. Des poignées nulles gardent chaque segment
             // strictement dans l'enveloppe du tracé creusé, tout en restant visuellement
@@ -451,6 +530,14 @@ public static class GeneratedRiverService
             new XElement("BezierPath", new XElement("Path",
                 new XElement("Minimum", Vec(min)), new XElement("Maximum", Vec(max)), curve)),
             riverProperties));
+    }
+
+    private static void ApplyBridgeApproaches(XDocument document,int size,IReadOnlyList<GeneratedRiverPoint> points,float width)
+    {
+        if (!document.Descendants("AreaIDs").Any() || !document.Descendants("WorldManager").Elements("Water").Any())return;
+        var cells=new bool[checked(size*size)];
+        Rasterize(points,Math.Max(.6f,width*.55f),size,size,(x,z,_)=>cells[z*size+x]=true);
+        RiverBridgeCoverage.Apply(document,size,cells,(int)Math.Ceiling(width*1.6f+2));
     }
 
     private static void UpdateRiverGrid(XDocument document, int mapSize, IReadOnlyList<GeneratedRiverPoint> points, float width)

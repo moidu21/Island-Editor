@@ -1,0 +1,28 @@
+Vue 2D — marchands nommés — 15 novembre 2026
+
+Choisir un marchand par son nom, puis cliquer sur Ajouter. Répéter pour
+ajouter plusieurs marchands différents, dans chacun des quatre biomes.
+Liste : Sir Archibald Blake, Eli Bleakworth, Madame Kahina, Isabel Sarmento,
+Nate (Le Trésor englouti) et Ketema (Terre des lions).
+Les îles DLC nécessitent le contenu correspondant.
+
+Glisser les îles pour les déplacer ; Appliquer la disposition conserve les
+positions dans le projet et dans le manifeste. Sélectionner une île de
+marchand puis Retirer l’emplacement sélectionné permet de la supprimer.
+Un même marchand ne peut être ajouté deux fois. Annuler abandonne les changements.
+Les anciennes quantités de marchands sont converties en sélections nommées
+à l’ouverture de la vue 2D. Les emplacements ordinaires restent retirables.
+
+L’export utilise les îles natives fixes, et non un tirage dans le pool régional.
+Les emprises vérifiées sont 128 pour Blake, Eli, Kahina, Isabel et Nate ;
+320 pour Ketema. Le placement respecte les limites et les marges de navigation.
+Aucun profil de personnage ni script de quête vanilla n’est modifié.
+La disponibilité des services et l’apparition effective des personnages hors
+leur région habituelle n’ont pas été vérifiées en jeu.
+
+Les pirates restent une option de pool liée au biome (Ancien/Nouveau Monde).
+Les paramètres de partie doivent autoriser les pirates.
+
+Validation : compilation et 62 tests ciblés réussis, dont sélection multiple,
+export fixe dans les quatre biomes, positions conservées, copies indépendantes,
+sérialisation et refus des identifiants inconnus ou dupliqués.

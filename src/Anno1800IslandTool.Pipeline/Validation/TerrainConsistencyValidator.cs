@@ -484,8 +484,8 @@ public sealed class TerrainConsistencyValidator : IValidator<IslandProject>
             return;
         }
 
-        var idUnique = map.PackedMaterialIds.Distinct().Count();
-        var alphaUnique = map.PackedMaterialAlphas.Distinct().Count();
+        var idUnique = CountDistinctWords(map.PackedMaterialIds);
+        var alphaUnique = CountDistinctWords(map.PackedMaterialAlphas);
         var cells = Math.Max(0, map.Width * map.Height);
         var blocks = Math.Max(0, map.BlockWidth * map.BlockHeight);
         report.Add(
@@ -510,6 +510,14 @@ public sealed class TerrainConsistencyValidator : IValidator<IslandProject>
                 Anno1800IslandTool.Core.Localization.TextCatalog.F($"MaterialMap peu variée : MaterialIDs2 uniques={idUnique}, MaterialAlphas2 uniques={alphaUnique}. Sur une île flatten large, vérifie que la peinture ne vient pas d'un pattern unique répété."),
                 project.Rd3dFilePath ?? "rd3d.xml");
         }
+    }
+
+    private static int CountDistinctWords(uint[] words)
+    {
+        var distinct = new HashSet<uint>();
+        for (int i = 0; i < words.Length; i++)
+            if (i == 0 || words[i] != words[i - 1]) distinct.Add(words[i]);
+        return distinct.Count;
     }
 
     private static void AddProtectedLodWriteDiagnostics(ValidationReport report, IslandProject project)

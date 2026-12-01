@@ -1,0 +1,27 @@
+Vérification des dimensions natives — 14 novembre 2026
+
+Sources : fichiers du jeu extraits des archives RDA installées, sans mods.
+- assets.xml, GUID 2002538, Values/MapGenerator/IslandSizes :
+  Small MaxWidth/MaxHeight = 192 ; Medium = 272 ; Large = 384.
+- 51 fichiers *_l_*.a7minfo examinés : 27 terrains 384 x 384,
+  24 terrains 320 x 320. Maximum constaté : 384 x 384.
+- 93 fichiers de session *.a7tinfo examinés : maximum Size = 2560 2560.
+  Exemple : data/sessions/maps/pool/moderate/moderate_atoll_ll_01/
+  moderate_atoll_ll_01.a7tinfo (PlayableArea 200 200 2360 2360).
+  Huit cartes atteignent 2560 x 2560. Le Nouveau Monde agrandi atteint
+  2368 x 2368 dans les fichiers examinés.
+
+Correction : les emplacements Large ordinaires de la nouvelle région
+réservent 384 x 384. Une île personnalisée conserve sa véritable emprise
+terrain, notamment 768 x 768 pour l’emplacement étendu. Le plafond global
+Large du générateur reste élargi pour autoriser cette île étendue, dont le
+label dédié empêche la sélection dans un emplacement ordinaire.
+Les tailles proposées sont 2048, 2304, 2560, 2816 et 3072, toujours carrées.
+À la demande de l’utilisateur, le plafond dépasse désormais le maximum vanilla.
+Le maximum 3072 est contrôlé par le modèle, le générateur de disposition et l’export.
+Les anciens réglages supérieurs sont ramenés à 3072 lors de l’ouverture
+du choix de région. La disposition est recalculée ; si les réserves du mod
+ne tiennent pas, l’export signale l’erreur sans dépasser le plafond.
+
+L’aperçu montre les emprises maximales réservées, pas les contours côtiers.
+Le plan 2D et la carte exportée utilisent le même calcul.

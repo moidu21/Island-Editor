@@ -8,6 +8,26 @@ namespace Anno1800IslandTool.Tests;
 public class WorldMachineNativeTintTests
 {
     [Fact]
+    public void NeutralPagesRetainTheirOwnDimensionsAndWritableBytes()
+    {
+        var project = TintAllocationTests.Create(48, 19);
+        project.WorldMachineImport = new();
+        var pages = TerrainTintMapExportSynchronizer.BuildAllTintMapReplacements(project, out _);
+        foreach (var source in project.TintMapPages.Values)
+        {
+            var bytes = pages[source.OriginalRelativePath];
+            Assert.Equal(source.Width, BitConverter.ToInt32(bytes, 16));
+            Assert.Equal(source.Height, BitConverter.ToInt32(bytes, 12));
+            Assert.Equal(128 + ((source.Width + 3) / 4) * ((source.Height + 3) / 4) * 8, bytes.Length);
+        }
+        var first = pages.GroupBy(pair => (BitConverter.ToInt32(pair.Value, 16), BitConverter.ToInt32(pair.Value, 12)))
+            .First(group => group.Count() > 1).First();
+        first.Value[128] ^= 0xff;
+        foreach (var pair in pages.Where(pair => pair.Key != first.Key))
+            Assert.Equal((byte)0x10, pair.Value[128]);
+    }
+
+    [Fact]
     public void StreamedAndGlobalTintUseSameNeutralBc1DespiteSourceAlbedo()
     {
         var p = TintAllocationTests.Create(48,32);

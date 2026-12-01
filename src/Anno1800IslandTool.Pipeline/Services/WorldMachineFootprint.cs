@@ -1,3 +1,4 @@
+﻿using Anno1800IslandTool.Core.Localization;
 using System.Numerics;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
@@ -10,13 +11,17 @@ public static class WorldMachineFootprint
     // Clip each triangle at sea level before projecting it: submerged corners
     // must not expand the footprint to the full source ocean rectangle.
     public static bool[] Build(WorldMachinePackage source, Int2 grid)
-        => Build(source.Positions, source.Triangles, source.Minimum, source.Size, source.SeaLevel, grid);
+    {
+        if(source.Relief is null)return Build(source.Positions,source.Triangles,source.Minimum,source.Size,source.SeaLevel,grid);
+        var mesh=source.Relief.Mesh(source.Size,2);
+        return Build(mesh.Positions.Select(p=>new Vector3(p.X/32,p.Y,p.Z/32)).ToArray(),mesh.Triangles,Vector3.Zero,source.Size,0,grid);
+    }
 
     public static bool[] Build(IReadOnlyList<Vector3> positions,
         IEnumerable<(int A, int B, int C)> triangles, Vector3 minimum,
         float size, float seaLevel, Int2 grid)
     {
-        if (grid.X <= 0 || grid.Y <= 0 || size <= 0) throw new ArgumentException("Invalid footprint dimensions");
+        if (grid.X <= 0 || grid.Y <= 0 || size <= 0) throw new ArgumentException(TextCatalog.T("Invalid footprint dimensions"));
         var land = new bool[checked(grid.X * grid.Y)];
         foreach (var (a, b, c) in triangles)
         {
@@ -68,7 +73,7 @@ public static class WorldMachineFootprint
     public static void Apply(IslandProject project, bool[] mask)
     {
         var grid = project.Root.ActiveMapGrid;
-        if (mask.Length != grid.X * grid.Y || !mask.Any(v => v)) throw new ArgumentException("Invalid footprint mask");
+        if (mask.Length != grid.X * grid.Y || !mask.Any(v => v)) throw new ArgumentException(TextCatalog.T("Invalid footprint mask"));
         project.Root.ActiveMapGridBits = ActiveMapGridMaskCodec.Encode(grid, mask);
         project.Metadata.ActiveMapGrid = grid;
         project.Root.ActiveMapRect = project.Metadata.ActiveMapRect = ActiveMapGridMaskCodec.ComputeActiveRect(grid, mask, project.Root.ActiveMapRect);

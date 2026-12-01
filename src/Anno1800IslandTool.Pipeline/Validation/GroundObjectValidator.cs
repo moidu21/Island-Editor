@@ -1,5 +1,6 @@
 ﻿using Anno1800IslandTool.Core.Enums;
 using Anno1800IslandTool.Core.Models;
+using Anno1800IslandTool.Core.Terrain;
 using Anno1800IslandTool.Core.Validation;
 
 namespace Anno1800IslandTool.Pipeline.Validation;
@@ -9,14 +10,15 @@ public sealed class GroundObjectValidator
     public ValidationReport Validate(IslandProject project)
     {
         var report = new ValidationReport();
-        var all = project.MeshPages.Values
-            .SelectMany(page => page.Clusters.SelectMany((cluster, clusterIndex) => cluster.GroundObjects.Select(obj => new
+        var all = new List<(MeshPage Page, int ClusterIndex, GroundObjectInstance Object)>();
+        foreach (var page in project.MeshPages.Values)
+        {
+            for (int i = 0; i < page.Clusters.Count; i++)
             {
-                Page = page,
-                ClusterIndex = clusterIndex,
-                Object = obj
-            })))
-            .ToList();
+                foreach (var obj in page.Clusters[i].GroundObjects)
+                    all.Add((page, i, obj));
+            }
+        }
 
         if (all.Count == 0)
         {

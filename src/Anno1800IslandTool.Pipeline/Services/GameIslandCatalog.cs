@@ -6,12 +6,34 @@ namespace Anno1800IslandTool.Pipeline.Services;
 
 public sealed record GameIslandChoice(string InternalPath)
 {
+    private static readonly Lazy<Dictionary<string,(int Coasts,int Buildings)>> Survey = new(() =>
+    {
+        using var stream = typeof(GameIslandChoice).Assembly.GetManifestResourceStream("Anno1800IslandTool.Pipeline.Resources.NativeIslandSurvey.tsv")!;
+        using var reader = new StreamReader(stream);
+        var entries = new Dictionary<string,(int,int)>(StringComparer.OrdinalIgnoreCase);
+        while (reader.ReadLine() is string row)
+        {
+            var fields = row.Split('\t');
+            entries.Add(Path.ChangeExtension(fields[0], "a7minfo"), (int.Parse(fields[1]),int.Parse(fields[2])));
+        }
+        return entries;
+    });
+    // Populated only when scanning the installed game. Mod copies can have edited coasts and objects.
+    public int? SurveyedCoasts { get; private init; }
+    public int? SurveyedBuildings { get; private init; }
+    internal static bool IsSurveyedVariant(string path) => Survey.Value.ContainsKey(path);
+    internal static GameIslandChoice FromInstallation(string path) =>
+        Survey.Value.TryGetValue(path, out var entry)
+            ? new(path) { SurveyedCoasts=entry.Coasts, SurveyedBuildings=entry.Buildings }
+            : new(path);
+
     public string Name => Path.GetFileNameWithoutExtension(InternalPath);
     public string Variant => Name.Contains("river", StringComparison.OrdinalIgnoreCase) ? Anno1800IslandTool.Core.Localization.TextCatalog.T("Variante rivière") : Anno1800IslandTool.Core.Localization.TextCatalog.T("Variante principale");
     public override string ToString() => Name + " — " + Variant + " — " + InternalPath;
 }
 public sealed class GameIslandCatalog(IslandToolProcess process)
 {
+    public static string CacheFolder => Path.Combine(RdaGameResources.WorkspaceFolder, "native-islands", "catalog");
     public static string[] Archives(string folder)
     {
         if (Directory.Exists(Path.Combine(folder, "maindata"))) folder = Path.Combine(folder, "maindata");
@@ -22,21 +44,19 @@ public sealed class GameIslandCatalog(IslandToolProcess process)
     }
     public async Task<GameIslandChoice[]> ScanAsync(string gameFolder, string cache, IProgress<string>? progress, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var archives = Archives(gameFolder);
         var signature = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", archives.Select(p => p + "|" + new FileInfo(p).Length + "|" + File.GetLastWriteTimeUtc(p).Ticks)))));
         var target = Path.Combine(cache, signature);
         if (!File.Exists(Path.Combine(target, "complete")))
         {
             Directory.CreateDirectory(target);
-            for (int i = 0; i < archives.Length; i++)
-            {
-                progress?.Report(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Lecture des archives : {i + 1}/{archives.Length} — {Path.GetFileName(archives[i])}"));
-                await process.RdaAsync(target, ["extract", "-f", archives[i], "-o", target, "--filter", @"(?i)\.a7minfo$", "-y", "-n"], token);
-            }
+            await process.ExtractGameFilesAsync(archives, target, @"(?i)\.a7minfo$",
+                (current, total, file) => progress?.Report(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Lecture des archives : {current}/{total} — {file}")), token);
             token.ThrowIfCancellationRequested(); File.WriteAllText(Path.Combine(target, "complete"), signature);
         }
         return Directory.GetFiles(target, "*.a7minfo", SearchOption.AllDirectories)
-            .Select(p => new GameIslandChoice(Path.GetRelativePath(target, p).Replace('\\', '/'))).OrderBy(p => p.InternalPath, StringComparer.OrdinalIgnoreCase).ToArray();
+            .Select(p => GameIslandChoice.FromInstallation(Path.GetRelativePath(target, p).Replace('\\', '/'))).OrderBy(p => p.InternalPath, StringComparer.OrdinalIgnoreCase).ToArray();
     }
     public static string ExtractionFilter(GameIslandChoice choice)
     {
@@ -48,11 +68,8 @@ public sealed class GameIslandCatalog(IslandToolProcess process)
     public async Task<string> ExtractAsync(string gameFolder, GameIslandChoice choice, string output, IProgress<string>? progress, CancellationToken token)
     {
         var archives = Archives(gameFolder); Directory.CreateDirectory(output);
-        for (int i = 0; i < archives.Length; i++)
-        {
-            progress?.Report(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Extraction de {choice.Name} : {i + 1}/{archives.Length}"));
-            await process.RdaAsync(output, ["extract", "-f", archives[i], "-o", output, "--filter", ExtractionFilter(choice), "-y", "-n"], token);
-        }
+        await process.ExtractGameFilesAsync(archives, output, ExtractionFilter(choice),
+            (current, total, _) => progress?.Report(Anno1800IslandTool.Core.Localization.TextCatalog.F($"Extraction de {choice.Name} : {current}/{total}")), token);
         var info = SafePath(output, choice.InternalPath);
         if (!File.Exists(info) || !File.Exists(Path.ChangeExtension(info, ".a7m"))) throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Les fichiers de l’île sont incomplets."));
         return info;

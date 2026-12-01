@@ -1,4 +1,4 @@
-﻿using Anno1800IslandTool.Pipeline.Services;
+using Anno1800IslandTool.Pipeline.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -86,7 +86,9 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
         Closed += (_, _) => { _mapPreviewTimer?.Stop(); DisposeMaterial3D(); };
     }
 
-    public void RefreshFromParentData(bool refreshPalette)
+    public void RefreshFromParentData(bool refreshPalette) => RefreshFromParentData(refreshPalette, false);
+
+    private void RefreshFromParentData(bool refreshPalette, bool paintOnly)
     {
         if (_isRefreshing)
         {
@@ -105,7 +107,7 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
                 RefreshMaterialSetStatus();
             }
 
-            RefreshMapImage();
+            RefreshMapImage(paintOnly);
             SummaryTextBox.Text = _ownerWindow.BuildMaterialSummaryForLargeWindow();
         }
         finally
@@ -221,6 +223,8 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
         SetCoastComboItems(TopologyHollowMaterialComboBox, rows, options.HollowMaterialId);
         RockDetailCheckBox.IsChecked=options.RockDetailEnabled;
         RockDetailStrengthSlider.Value=options.RockDetailStrength;
+        NaturalGroundCheckBox.IsChecked=options.NaturalGroundEnabled;
+        SurfaceSeedTextBox.Text=options.SurfaceSeed.ToString(CultureInfo.InvariantCulture);
         NativeCellsCheckBox.IsChecked=options.UseNativeCells;
         EmergedOnlyCheckBox.IsChecked=options.OnlyEmergedLand;
         TopologyProfileTextBlock.Text=_ownerWindow.TopologyProfileLabel;
@@ -237,8 +241,9 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
 
     private bool IsEditablePaintView => CurrentViewMode == LargeViewMode.PaintMap;
 
-    private void RefreshMapImage()
+    private void RefreshMapImage(bool paintOnly = false)
     {
+        paintOnly = paintOnly && _mapPreviewTimer?.IsEnabled != true;
         _mapPreviewTimer?.Stop();
         BrushPreviewEllipse.Visibility = Visibility.Collapsed;
         if (CurrentViewMode == LargeViewMode.CoastThresholds)
@@ -265,7 +270,7 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
 
         MaterialMapImage.Source = _ownerWindow.CreateMaterialMapBitmap();
         ImageHintTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Vue matériaux / peinture : clique pour inspecter, clic droit ou pickup pour prélever, cliquer/glisser peint si le mode peinture est activé. Teinte bleutée : terrain immergé.");
-        RefreshMaterial3DFromCurrentBitmap();
+        if (!paintOnly || !TryRefreshPaintTexture()) RefreshMaterial3DFromCurrentBitmap();
     }
 
     private void MaterialMapImage_MouseMove(object sender, MouseEventArgs e)
@@ -340,9 +345,10 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
 
     private void MaterialMapImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        bool wasPainting = _isPainting;
         _isPainting = false;
         _strokeCell = null;
-        RefreshFromParentData(false);
+        RefreshFromParentData(false, paintOnly: wasPainting);
         if (MaterialMapImage.IsMouseCaptured)
         {
             MaterialMapImage.ReleaseMouseCapture();
@@ -484,7 +490,7 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
         if ((DateTime.UtcNow - _lastPaintRefresh).TotalMilliseconds >= 70)
         {
             _lastPaintRefresh = DateTime.UtcNow;
-            RefreshFromParentData(false);
+            RefreshFromParentData(false, paintOnly: true);
         }
     }
 
@@ -1005,6 +1011,14 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
         return options;
     }
 
+    private void RandomizeSurfaceSeed_Click(object sender, RoutedEventArgs e)
+    {
+        SurfaceSeedTextBox.Text=Random.Shared.Next().ToString(CultureInfo.InvariantCulture);
+        NaturalGroundCheckBox.IsChecked=true;
+        NativeCellsCheckBox.IsChecked=true;
+        ApplyTopologyButton_Click(sender,e);
+    }
+
     private TerrainTopologyMaterialOptions ReadTopologyOptions()
     {
         var options = new TerrainTopologyMaterialOptions
@@ -1013,6 +1027,8 @@ public partial class TerrainMaterialMapLargeWindow : WorkspaceView
             RockDetailEnabled=false,
             RockDetailMaterialId=SelectedCoastMaterialId(RockDetailMaterialComboBox,16),
             RockDetailStrength=(int)RockDetailStrengthSlider.Value,
+            NaturalGroundEnabled=NaturalGroundCheckBox.IsChecked==true,
+            SurfaceSeed=ParseIntTextBox(SurfaceSeedTextBox,1),
             UseNativeCells=NativeCellsCheckBox.IsChecked==true,
             OnlyEmergedLand=EmergedOnlyCheckBox.IsChecked==true,
             FlatMaterialId = SelectedCoastMaterialId(TopologyFlatMaterialComboBox, 2),

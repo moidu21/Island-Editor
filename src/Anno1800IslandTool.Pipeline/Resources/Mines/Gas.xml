@@ -1,0 +1,39 @@
+<None>
+  <guid>112691</guid>
+  <ID>0</ID>
+  <Position>0 0 0</Position>
+  <Direction>0</Direction>
+  <ParticipantID>
+    <id>8</id>
+  </ParticipantID>
+  <Blocking />
+  <Building />
+  <QuestObject>
+    <QuestIDs />
+    <ObjectWasVisible>
+      <None>False</None>
+      <None>False</None>
+    </ObjectWasVisible>
+    <OverwriteVisualParticipant />
+  </QuestObject>
+  <Infolayer>
+    <Icons>
+      <None />
+    </Icons>
+  </Infolayer>
+  <Mesh>
+    <Flags>
+      <flags>1</flags>
+    </Flags>
+    <DyeColor>-1</DyeColor>
+    <DyeColorDetail>255 255 255 255</DyeColorDetail>
+    <SequenceData>
+      <CurrentSequenceID>0</CurrentSequenceID>
+      <CurrentSequenceStartTime>0</CurrentSequenceStartTime>
+      <IdleSequenceID>0</IdleSequenceID>
+    </SequenceData>
+    <Orientation>0 0 0 1</Orientation>
+  </Mesh>
+  <RandomMapObject />
+  <Selection /><SoundEmitter />
+</None>

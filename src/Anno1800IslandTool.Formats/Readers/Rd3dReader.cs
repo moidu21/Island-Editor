@@ -1,8 +1,10 @@
-﻿using System.Linq;
+using Anno1800IslandTool.Core.Common;
+using System.Linq;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
+using Anno1800IslandTool.Formats.PseudoXml;
 
 namespace Anno1800IslandTool.Formats.Readers;
 
@@ -45,37 +47,32 @@ public sealed class Rd3dReader
 
     private static TerrainMaterialMap ReadMaterialMap(string text, int width, int height, int blockSize)
     {
+        int block = blockSize > 0 ? blockSize : 2;
+        long blockCount = ((width + (long)block - 1) / block) * ((height + (long)block - 1) / block);
         return new TerrainMaterialMap
         {
             Width = width,
             Height = height,
-            MaterialIdBlockSize = blockSize > 0 ? blockSize : 2,
-            PackedMaterialIds = ReadUIntArray(text, "MaterialIDs2"),
-            PackedMaterialAlphas = ReadUIntArray(text, "MaterialAlphas2")
+            MaterialIdBlockSize = block,
+            PackedMaterialIds = ReadUIntArray(text, "MaterialIDs2", blockCount),
+            PackedMaterialAlphas = ReadUIntArray(text, "MaterialAlphas2", (long)width * height)
         };
     }
 
-    private static uint[] ReadUIntArray(string text, string tag)
+    private static uint[] ReadUIntArray(string text, string tag, long count)
     {
-        var body = ReadBlock(text, tag);
-        if (string.IsNullOrWhiteSpace(body))
-        {
-            return Array.Empty<uint>();
-        }
-
-        var matches = Regex.Matches(body, @"\d+");
-        if (matches.Count == 0)
-        {
-            return Array.Empty<uint>();
-        }
-
-        var result = new uint[matches.Count];
-        for (var i = 0; i < matches.Count; i++)
-        {
-            result[i] = uint.Parse(matches[i].Value, CultureInfo.InvariantCulture);
-        }
-
-        return result;
+        var open = $"<{tag}>";
+        int start = text.IndexOf(open, StringComparison.OrdinalIgnoreCase);
+        if (start < 0) return [];
+        start += open.Length;
+        int end = text.IndexOf($"</{tag}>", start, StringComparison.OrdinalIgnoreCase);
+        if (end < 0) return [];
+        var body = text.AsSpan(start, end - start);
+        if (IntegerGridText.TryReadUnsigned(body, count, out uint[] words)) return words;
+        var values = new List<uint>();
+        foreach (var match in Regex.EnumerateMatches(body, @"\d+"))
+            values.Add(uint.Parse(body.Slice(match.Index, match.Length), CultureInfo.InvariantCulture));
+        return values.ToArray();
     }
 
     private static PropGridDefinition ReadPropGrid(string text)
@@ -152,7 +149,6 @@ public sealed class Rd3dReader
             var cursor = openIndex + openTag.Length;
             while (cursor < text.Length)
             {
-                var nextOpen = text.IndexOf(openTag, cursor, StringComparison.OrdinalIgnoreCase);
                 var nextClose = text.IndexOf(closeTag, cursor, StringComparison.OrdinalIgnoreCase);
                 if (nextClose < 0)
                 {
@@ -160,7 +156,9 @@ public sealed class Rd3dReader
                     break;
                 }
 
-                if (nextOpen >= 0 && nextOpen < nextClose)
+                // Only an opening tag before this closing tag can increase the nesting depth.
+                var nextOpen = text.IndexOf(openTag, cursor, nextClose - cursor, StringComparison.OrdinalIgnoreCase);
+                if (nextOpen >= 0)
                 {
                     depth++;
                     cursor = nextOpen + openTag.Length;
@@ -215,8 +213,8 @@ public sealed class Rd3dReader
 
     private static string? ReadBlock(string text, string tag)
     {
-        var match = Regex.Match(text, $@"<{tag}>(?<body>.*?)</{tag}>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        return match.Success ? match.Groups["body"].Value : null;
+        var value = PseudoXmlParser.ReadFlatTag(text, tag, out int consumed, StringComparison.OrdinalIgnoreCase);
+        return consumed != 0 ? value.ToString() : null;
     }
 
     private readonly record struct TagRange(int OpenTagStart, int ContentStart, int ContentLength, int CloseTagEnd);

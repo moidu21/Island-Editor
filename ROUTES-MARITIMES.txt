@@ -1,0 +1,22 @@
+Voies maritimes aller/retour séparées — 14 novembre 2026
+
+Les liaisons créées pour une région personnalisée utilisent maintenant deux
+tracés distincts. Chaque sens est décalé de 0,12 unité de worldmap par rapport
+au tracé central (écart nominal total 0,24). Dans les passages contraints,
+l’écartement est réduit pour garder les deux tracés en mer et hors des
+comptoirs. S’il est impossible de séparer les voies en sécurité, l’éditeur
+signale le problème au lieu d’exporter une route traversant les terres.
+Les deux voies se raccordent progressivement au point maritime du comptoir.
+Elles sont visibles dans l’aperçu 3D et écrites séparément dans l’export.
+La durée de référence repose sur la longueur moyenne des deux voies.
+
+Cette séparation concerne les liaisons générées par l’éditeur, y compris
+celles vers les sessions détectées dans les mods. Les liaisons existantes
+entre deux autres sessions ne sont pas réécrites.
+Il faut réexporter le mod pour obtenir les nouveaux tracés.
+
+Validation : 106 tests ciblés réussis, contrôle des deux sens sur la worldmap
+native pour 21 destinations dont quatre sessions de mods. Les segments sont
+vérifiés contre la grille terrestre et les emprises des comptoirs.
+Le comportement visuel avec plusieurs navires reste à confirmer en jeu ;
+les points d’entrée aux comptoirs restent communs.

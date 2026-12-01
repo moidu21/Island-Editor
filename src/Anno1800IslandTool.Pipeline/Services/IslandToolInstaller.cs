@@ -15,11 +15,14 @@ public sealed class IslandToolInstaller
         {
             toolsFolder = Path.GetFullPath(toolsFolder);
             Directory.CreateDirectory(toolsFolder);
-            var rda = await Install("RdaConsole-1.2", "https://github.com/anno-mods/RdaConsole/releases/download/v1.2/RdaConsole.zip",
-                "8EDE89E2B24D0E99976C109EAADF0A370ED7872826557267A0B8C503BC662B38", "build/RdaConsole.exe");
+            using var bundledRda = typeof(IslandToolInstaller).Assembly.GetManifestResourceStream(
+                "Anno1800IslandTool.Pipeline.Resources.RdaConsole-win-x64.zip")!;
+            string rdaHash = Convert.ToHexString(SHA256.HashData(bundledRda));
+            bundledRda.Position = 0;
+            var rda = await Install("RdaConsole-1.2-net8-x64", null, rdaHash, "RdaConsole.exe", bundledRda);
             var fdb = await Install("FileDBReader-3.0.3", "https://github.com/anno-mods/FileDBReader/releases/download/v3.0.3/FileDBReader.zip",
                 "0712661A54C9F28D8F3B85CAE587B3E1304EE0DA1B5359ED2A4296BC5ED57C40", "FileDBReader/FileDBReader.exe");
-            var formats = Path.Combine(toolsFolder, "IslandFormats-46.182");
+            var formats = Path.Combine(toolsFolder, "IslandFormats-46.263");
             Directory.CreateDirectory(formats);
             foreach (var name in new[] { "a7minfo.xml", "tmc.xml", "Island_RD3D.xml", "Island_Gamedata_v3.xml" })
             {
@@ -29,23 +32,31 @@ public sealed class IslandToolInstaller
             File.Copy(Path.Combine(Path.GetDirectoryName(fdb)!, "FileFormats", "ctt.xml"), Path.Combine(formats, "ctt.xml"), true);
             return new(rda, fdb, formats);
 
-            async Task<string> Install(string name, string url, string hash, string executable)
+            async Task<string> Install(string name, string url, string hash, string executable, Stream? bundled = null)
             {
                 var destination = Path.Combine(toolsFolder, name);
                 var exe = Path.Combine(destination, executable);
                 var marker = Path.Combine(destination, "verified.sha256");
                 if (File.Exists(exe) && File.Exists(marker) && File.ReadAllText(marker) == hash) return exe;
-                progress?.Report(Anno1800IslandTool.Core.Localization.TextCatalog.T("Téléchargement : ") + name);
+                if (bundled is null) progress?.Report(Anno1800IslandTool.Core.Localization.TextCatalog.T("Téléchargement : ") + name);
                 var staging = Path.Combine(toolsFolder, ".download-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(staging);
                 try
                 {
                     var zip = Path.Combine(staging, "download.zip");
-                    using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("Anno1800IslandTool/46.182");
-                    using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
-                    response.EnsureSuccessStatusCode();
-                    await using (var output = File.Create(zip)) await response.Content.CopyToAsync(output, token);
+                    if (bundled is not null)
+                    {
+                        await using var output = File.Create(zip);
+                        await bundled.CopyToAsync(output, token);
+                    }
+                    else
+                    {
+                        using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+                        client.DefaultRequestHeaders.UserAgent.ParseAdd("Anno1800IslandTool/46.182");
+                        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+                        response.EnsureSuccessStatusCode();
+                        await using (var output = File.Create(zip)) await response.Content.CopyToAsync(output, token);
+                    }
                     await using (var input = File.OpenRead(zip))
                         if (Convert.ToHexString(await SHA256.HashDataAsync(input, token)) != hash) throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Archive téléchargée non conforme : ") + name);
                     var unpacked = Path.Combine(staging, "unpacked");

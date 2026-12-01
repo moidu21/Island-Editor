@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Validation;
 using Anno1800IslandTool.Pipeline.Abstractions;
+using static Anno1800IslandTool.Formats.PseudoXml.PseudoXmlParser;
 
 namespace Anno1800IslandTool.Pipeline.Validation;
 
@@ -51,14 +52,13 @@ public sealed class Rd3dContractValidator : IValidator<IslandProject>
         if (string.IsNullOrWhiteSpace(text)) return;
         foreach (var (tag, wordsPerBlock) in new[] { ("GritMap2", 8), ("SlushMap", 4) })
         {
-            var match = Regex.Match(text, $@"<{tag}>(?<body>.*?)</{tag}>", RegexOptions.Singleline);
-            if (!match.Success) continue;
-            string body = match.Groups["body"].Value;
+            var body = ReadFlatTag(text, tag, out int consumed);
+            if (consumed == 0) continue;
             int width = ReadIntTag(body, "width") ?? 0, height = ReadIntTag(body, "height") ?? 0;
-            var map = Regex.Match(body, @"<map>(.*?)</map>", RegexOptions.Singleline);
+            var map = ReadFlatTag(body, "map", out _);
             long count = 0;
             bool inToken = false;
-            foreach (char c in map.Groups[1].Value)
+            foreach (char c in map)
             {
                 if (char.IsWhiteSpace(c)) inToken = false;
                 else if (!inToken) { count++; inToken = true; }
@@ -66,7 +66,7 @@ public sealed class Rd3dContractValidator : IValidator<IslandProject>
             long expected = (long)width * height * wordsPerBlock;
             if (width <= 0 || height <= 0 || count != expected)
                 report.Add(ValidationSeverity.Error, ValidationCode.TerrainCoverageDiagnostic,
-                    $"{tag} : données compressées incomplètes ({count} valeurs, attendu {expected} pour {width}x{height}).",
+                    global::Anno1800IslandTool.Core.Localization.TextCatalog.F($"{tag} : données compressées incomplètes ({count} valeurs, attendu {expected} pour {width}x{height})."),
                     project.Rd3dFilePath ?? "rd3d.xml");
         }
     }
@@ -79,10 +79,12 @@ public sealed class Rd3dContractValidator : IValidator<IslandProject>
             return;
         }
 
-        var matches = Regex.Matches(text!, @"<HasMeshArray>(?<body>.*?)</HasMeshArray>", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        for (var lod = 0; lod < matches.Count; lod++)
+        var remaining = text.AsSpan();
+        for (var lod = 0; !remaining.IsEmpty; lod++)
         {
-            var body = matches[lod].Groups["body"].Value;
+            var body = ReadFlatTag(remaining, "HasMeshArray", out int consumed, StringComparison.OrdinalIgnoreCase);
+            if (consumed == 0) break;
+            remaining = remaining[consumed..];
             var width = ReadIntTag(body, "x") ?? 0;
             var height = ReadIntTag(body, "y") ?? 0;
             if (width <= 0 || height <= 0)
@@ -90,7 +92,7 @@ public sealed class Rd3dContractValidator : IValidator<IslandProject>
                 continue;
             }
 
-            var bitCount = ReadIntListTag(body, "bits").Count;
+            var bitCount = CountIntegerValues(body, "bits");
             var expected = Align4((width + 7) / 8) * height;
             if (bitCount == expected)
             {
@@ -110,26 +112,37 @@ public sealed class Rd3dContractValidator : IValidator<IslandProject>
         }
     }
 
-    private static int? ReadIntTag(string text, string tag)
+    private static int? ReadIntTag(ReadOnlySpan<char> text, string tag)
     {
-        var match = Regex.Match(text, $@"<{Regex.Escape(tag)}>\s*(-?\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        return match.Success ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+        string open = $"<{tag}>";
+        int start;
+        while ((start = text.IndexOf(open, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            text = text[(start + open.Length)..].TrimStart();
+            int digits = !text.IsEmpty && text[0] == '-' ? 1 : 0;
+            int end = digits;
+            while (end < text.Length && char.IsDigit(text[end])) end++;
+            if (end > digits) return int.Parse(text[..end], CultureInfo.InvariantCulture);
+        }
+        return null;
     }
 
     private static void ValidateLevelDimensions(ValidationReport report, IslandProject project)
     {
         var text = project.RawContent.Rd3dText;
         if (string.IsNullOrWhiteSpace(text)) return;
-        var levels = Regex.Match(text, @"<Levels>(?<body>.*?)</Levels>", RegexOptions.Singleline);
+        var levels = ReadFlatTag(text, "Levels", out _);
         var lod = 0;
-        foreach (Match level in Regex.Matches(levels.Groups["body"].Value, @"<None>(?<body>.*?)</None>", RegexOptions.Singleline))
+        while (!levels.IsEmpty)
         {
-            var body = level.Groups["body"].Value;
+            var body = ReadFlatTag(levels, "None", out int consumed);
+            if (consumed == 0) break;
+            levels = levels[consumed..];
             var x = ReadIntTag(body, "LevelSizeX");
             var z = ReadIntTag(body, "LevelSizeZ");
             foreach (var tag in new[] { "MinYArray", "MaxYArray", "HasMeshArray" })
             {
-                var array = Regex.Match(body, $@"<{tag}>(?<body>.*?)</{tag}>", RegexOptions.Singleline).Groups["body"].Value;
+                var array = ReadFlatTag(body, tag, out _);
                 var w = ReadIntTag(array, tag == "HasMeshArray" ? "x" : "width");
                 var h = ReadIntTag(array, tag == "HasMeshArray" ? "y" : "height");
                 if ((x.HasValue && w.HasValue && x != w) || (z.HasValue && h.HasValue && z != h))
@@ -149,17 +162,21 @@ public sealed class Rd3dContractValidator : IValidator<IslandProject>
         }
     }
 
-    private static List<int> ReadIntListTag(string text, string tag)
+    private static int CountIntegerValues(ReadOnlySpan<char> text, string tag)
     {
-        var match = Regex.Match(text, $@"<{Regex.Escape(tag)}>\s*(?<values>[^<]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        if (!match.Success)
+        string open = $"<{tag}>";
+        int start = text.IndexOf(open, StringComparison.OrdinalIgnoreCase);
+        if (start < 0) return 0;
+        var values = text[(start + open.Length)..];
+        int end = values.IndexOf('<');
+        if (end >= 0) values = values[..end];
+        int count = 0;
+        foreach (var token in Regex.EnumerateMatches(values, @"-?\d+", RegexOptions.CultureInvariant))
         {
-            return new List<int>();
+            _ = int.Parse(values.Slice(token.Index, token.Length), CultureInfo.InvariantCulture);
+            count++;
         }
-
-        return Regex.Matches(match.Groups["values"].Value, @"-?\d+", RegexOptions.CultureInvariant)
-            .Select(m => int.Parse(m.Value, CultureInfo.InvariantCulture))
-            .ToList();
+        return count;
     }
 
     private static int Align4(int value)

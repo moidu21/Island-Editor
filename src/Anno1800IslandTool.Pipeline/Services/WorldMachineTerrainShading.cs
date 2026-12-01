@@ -12,9 +12,29 @@ public static class WorldMachineTerrainShading
         // A tangent-space detail texture must not replace the geometric vertex basis:
         // the close shader combines that basis with the global height-derived normal.
         var sampler = new WorldMachineSampler(source);
-        var cache = new Dictionary<(int X, int Z), Float3>();
+        var pages = project.MeshPages.Values.Where(p => MeshPageClassifier.IsGeometryCandidateLod(p.Key));
+        if (source.Size >= 768 && project.WorldMachineImport?.CleanImport == true)
+        {
+            // The importer builds separate vertices per page, including the duplicated skirt edges.
+            // Reuse a bounded, page-local sampling cache on each worker.
+            int total = 0;
+            var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount) };
+            Parallel.ForEach(pages, options, () => new Dictionary<(int X, int Z), Float3>(), (page, _, cache) =>
+            {
+                cache.Clear();
+                Interlocked.Add(ref total, ShadePage(page, sampler, cache));
+                return cache;
+            }, _ => { });
+            return total;
+        }
+
+        var samples = new Dictionary<(int X, int Z), Float3>();
+        return pages.Sum(page => ShadePage(page, sampler, samples));
+    }
+
+    private static int ShadePage(MeshPage page, WorldMachineSampler sampler, Dictionary<(int X, int Z), Float3> cache)
+    {
         int count = 0;
-        foreach (var page in project.MeshPages.Values.Where(p => MeshPageClassifier.IsGeometryCandidateLod(p.Key)))
         foreach (var cluster in page.Clusters)
         foreach (var vertex in cluster.Vertices)
         {

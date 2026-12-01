@@ -53,21 +53,17 @@ public static class TerrainMemoryMonitor
             return;
         }
 
-        if (force || ShouldCompact(mode))
+        var memory = GC.GetGCMemoryInfo();
+        bool underPressure = memory.HighMemoryLoadThresholdBytes > 0 &&
+            memory.MemoryLoadBytes >= memory.HighMemoryLoadThresholdBytes * 0.85;
+        if (!force && !underPressure)
         {
-            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: true);
-        }
-    }
-
-    private static bool ShouldCompact(TerrainMemoryMode mode)
-    {
-        if (mode == TerrainMemoryMode.LowMemory)
-        {
-            return true;
+            if (mode == TerrainMemoryMode.LowMemory)
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: false);
+            return;
         }
 
-        var snapshot = Capture();
-        return snapshot.ManagedBytes > 768L * 1024L * 1024L || snapshot.PrivateBytes > 2L * 1024L * 1024L * 1024L;
+        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: true);
     }
 }

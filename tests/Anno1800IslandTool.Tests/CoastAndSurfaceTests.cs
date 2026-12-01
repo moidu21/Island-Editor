@@ -11,6 +11,127 @@ namespace Anno1800IslandTool.Tests;
 public class CoastAndSurfaceTests
 {
     [Fact]
+    public void BrushQueriesIncludeCoincidentVerticesAcrossRunsAndUseCurrentHeights()
+    {
+        var page = FlatProject().MeshPages[new(2, 0, 0)];
+        var vertices = page.Clusters[0].Vertices;
+        for (int i = 0; i < 700; i++)
+            vertices.Add(new() { Raw0 = i % 63, Raw2 = i % 11, Raw1 = i });
+        var index = new TerrainBrushClusterIndex([page], 3);
+        Assert.Equal(new[] { 2, 3 }, index.Lods);
+        vertices[515].Raw1 += 10;
+        var hits = new List<TerrainBrushVertexHit>();
+        index.AppendCircle(2, 11, 5, 4, hits);
+        var expected = vertices.Where(v => Math.Pow(v.X - 11, 2) + Math.Pow(v.Z - 5, 2) <= 16).ToArray();
+        Assert.Equal(expected, hits.Select(h => h.Vertex));
+        Assert.All(hits, h => Assert.Equal(h.Vertex.DecodedHeight, h.OriginalDecoded));
+    }
+
+    [Fact]
+    public void SpatialIndexMergesSharedCellsAndKeepsEveryEditableSource()
+    {
+        var first = FlatProject().MeshPages[new(2, 0, 0)];
+        var second = FlatProject().MeshPages[new(2, 0, 0)];
+        var hidden = FlatProject().MeshPages[new(2, 0, 0)];
+        hidden.HasEditablePayload = false;
+        var upper = first.Clusters[0].Vertices[0];
+        var skirt = second.Clusters[0].Vertices[0];
+        var neighbor = new MeshVertex { Raw0 = 3, Raw2 = 4, Raw1 = 32767 };
+        second.Clusters.Add(new MeshCluster { Vertices = [neighbor] });
+
+        var index = TerrainBrushSpatialIndex.Build([first, hidden, second], 2, 32);
+        Assert.Equal(2, index.PageCount);
+        Assert.Equal(9, index.VertexCount);
+        Assert.Equal(4, index.CellCount);
+        var circle = index.QueryCircle(0, 0, 5);
+        Assert.Equal(3, circle.Count);
+        Assert.Contains(circle, h => h.Page == first && h.Vertex == upper);
+        Assert.Contains(circle, h => h.Page == second && h.Vertex == skirt);
+        Assert.Contains(circle, h => h.Page == second && h.Vertex == neighbor && h.Distance == 5);
+        skirt.Raw1 = MeshVertex.EncodeWorldHeight(6);
+        Assert.True(index.TryGetColumnSurfaceHeight(0, 0, out var height));
+        Assert.Equal(skirt.WorldHeight, height);
+        var rectangle = index.QueryRectangle(0, 0, 1, 1, 3);
+        Assert.Equal(2, rectangle.Count);
+        Assert.Contains(rectangle, h => h.Vertex == skirt && h.OriginalDecoded == skirt.DecodedHeight);
+    }
+
+    [Fact]
+    public void NearestFourMatchAFullSearchIncludingSparseCellsAndTiedHeights()
+    {
+        var page = FlatProject().MeshPages[new(2,0,0)];
+        var vertices = page.Clusters[0].Vertices;
+        vertices.Clear();
+        foreach (var x in new[]{62,64,66})
+        foreach (var z in new[]{62,64,66})
+            vertices.Add(new MeshVertex { Raw0=x, Raw2=z, Raw1=MeshVertex.EncodeWorldHeight(x-z) });
+        vertices.Add(new MeshVertex { Raw0=64, Raw2=64, Raw1=MeshVertex.EncodeWorldHeight(11) });
+        vertices.Add(new MeshVertex { Raw0=94, Raw2=64, Raw1=MeshVertex.EncodeWorldHeight(7) });
+        var index = TerrainBrushSpatialIndex.Build([page],2,32);
+        foreach (var (x,z,radius) in new[]{(64,64,32),(63,63,8),(93,64,40),(94,64,12),(0,0,12)})
+        {
+            var hits = index.QueryCircle(x,z,radius).OrderBy(h=>h.Distance).Take(4).ToArray();
+            Assert.Equal(hits.Length>0,index.TrySampleWorldHeightFromNearest(x,z,radius,out var actual));
+            if (hits.Length==0) continue;
+            double sum=0, weights=0;
+            foreach (var hit in hits)
+            {
+                var dx=(double)hit.Vertex.X-x;
+                var dz=(double)hit.Vertex.Z-z;
+                var squared=dx*dx+dz*dz;
+                var weight=squared<=1e-6?1e6:1/squared;
+                sum+=hit.Vertex.WorldHeight*weight;
+                weights+=weight;
+            }
+            Assert.Equal(sum/weights,actual);
+        }
+    }
+
+    [Fact]
+    public void LiveOverlayTracksOverlappingFacesAndTheHighestVertexOutsideFaces()
+    {
+        var project = FlatProject();
+        var cluster = project.MeshPages[new(2, 0, 0)].Clusters[0];
+        cluster.Indices = new() { 0, 2, 1, 0, 1, 0 };
+        var peak = new MeshVertex { Raw0 = 2048, Raw2 = 2048, Raw1 = MeshVertex.EncodeWorldHeight(7) };
+        cluster.Vertices.Add(peak);
+        var spatial = TerrainBrushSpatialIndex.Build(project.MeshPages.Values, 2, 32);
+        var live = MeshBackedHeightSampler.CreateLive(project, spatial)!;
+        void Check()
+        {
+            var reference = MeshBackedHeightSampler.Create(project, 2)!;
+            Assert.Equal(reference.SampleCount, live.SampleCount);
+            foreach (var (x, z) in new[] { (300, 240), (0, 0), (2048, 2048), (2038, 2040), (4500, 4700) })
+            {
+                Assert.Equal(reference.TrySample(x, z, out var expected), live.TrySample(x, z, out var actual));
+                Assert.Equal(expected, actual);
+            }
+        }
+        Check();
+        cluster.Vertices[0].Raw1 += 300;
+        peak.Raw1 = MeshVertex.EncodeWorldHeight(-3);
+        Check();
+        cluster.Vertices[0].Raw1 -= 300;
+        peak.Raw1 = MeshVertex.EncodeWorldHeight(7);
+        Check();
+    }
+
+    [Fact]
+    public void LocalNormalsMatchEveryVertexOfFullRebuildThroughEditingAndUndo()
+    {
+        Vector3[] vertices = [new(0,0,0), new(1,0,0), new(0,0,1), new(1,0,1), new(2,0,1), new(4,3,2)];
+        int[] indices = [0,2,1, 2,3,1, 1,3,4, 1,1,0];
+        var index = new TerrainMeshNormals(vertices.Length, indices);
+        var normals = TerrainMeshNormals.Compute(vertices, indices);
+        foreach (var (vertex, y) in new[] { (0,-2f), (3,1f), (1,2f), (1,0f), (3,0f), (0,0f), (5,.5f) })
+        {
+            vertices[vertex].Y = y;
+            index.Update(vertices, indices, normals, new[] {vertex});
+            Assert.Equal(TerrainMeshNormals.Compute(vertices, indices), normals);
+        }
+    }
+
+    [Fact]
     public void Quantized_Surface_Duplicate_Must_Not_Delete_A_Mountain_Triangle()
     {
         // Native 2040_test_2_5: this triangle was discarded because another

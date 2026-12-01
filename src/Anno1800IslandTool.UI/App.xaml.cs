@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
@@ -52,12 +52,17 @@ public partial class App : Application
                 UiLocalizationManager.SetStartupPreference(UiLocalizationManager.StartupPreference, save: false);
             }
 
+            if (string.IsNullOrWhiteSpace(UserProfile.Name) && new UserProfileWindow().ShowDialog() != true)
+            {
+                Shutdown(); return;
+            }
+            if (new GameSetupWindow().ShowDialog() != true) { Shutdown(); return; }
             var mainWindow = new MainWindow(Array.Exists(e.Args, arg => string.Equals(arg, "-debug", StringComparison.OrdinalIgnoreCase)));
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             mainWindow.Show();
             if(Anno1800IslandTool.Core.Diagnostics.CrashSession.Current?.RecoveredReports.Count > 0)
-                MessageBox.Show(Anno1800IslandTool.Core.Localization.TextCatalog.T("Une session précédente s’est arrêtée sans fermeture normale. Son journal a été conservé dans le dossier CrashReports à côté du programme. Aucun envoi automatique n’est effectué."),"Diagnostic disponible",MessageBoxButton.OK,MessageBoxImage.Information);
+                MessageBox.Show(Anno1800IslandTool.Core.Localization.TextCatalog.T("Une session précédente s’est arrêtée sans fermeture normale. Son journal a été conservé dans le dossier CrashReports à côté du programme. Aucun envoi automatique n’est effectué."),Anno1800IslandTool.Core.Localization.TextCatalog.T("Diagnostic disponible"),MessageBoxButton.OK,MessageBoxImage.Information);
         }
         catch (Exception ex)
         {

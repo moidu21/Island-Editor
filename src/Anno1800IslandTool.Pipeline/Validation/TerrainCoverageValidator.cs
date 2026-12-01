@@ -42,8 +42,10 @@ public sealed class TerrainCoverageValidator : IValidator<IslandProject>
         AddFamilyCoverageSummary(report, coverage, TerrainPageCoverage.NormalMapFamily);
         AddFamilyCoverageSummary(report, coverage, TerrainPageCoverage.TintMapFamily);
         AddProtectedMeshLodDiagnostics(report, project, coverage);
-        AddMeshNormalOverlapDiagnostics(report, project, coverage);
-        AddTintOverlapDiagnostics(report, project, coverage);
+        var allMeshes = TerrainPageCoverage.GetFamily(coverage, TerrainPageCoverage.MeshFamily);
+        var editableMeshes = allMeshes.Where(p => IsEditableOrProbableMesh(project, p.Key)).ToList();
+        AddMeshNormalOverlapDiagnostics(report, editableMeshes, allMeshes, TerrainPageCoverage.GetFamily(coverage, TerrainPageCoverage.NormalMapFamily));
+        AddTintOverlapDiagnostics(report, editableMeshes, TerrainPageCoverage.GetFamily(coverage, TerrainPageCoverage.TintMapFamily));
 
         return report;
     }
@@ -99,13 +101,9 @@ public sealed class TerrainCoverageValidator : IValidator<IslandProject>
             Anno1800IslandTool.Core.Localization.TextCatalog.F($"[OK] Mesh LOD0/LOD1 : {protectedPages.Count} page(s) traitées comme métadonnées/coverage/ground objects, exclues de la validation mesh éditable. Ground objects sur {withGroundObjects}, vertices ignorés par sécurité sur {withVertices}. Aucune régénération de vertices n'est autorisée sur ces LOD sauf opération explicitement supportée."));
     }
 
-    private static void AddMeshNormalOverlapDiagnostics(ValidationReport report, IslandProject project, IReadOnlyList<TerrainPageBounds> coverage)
+    private static void AddMeshNormalOverlapDiagnostics(ValidationReport report, IReadOnlyList<TerrainPageBounds> meshPages,
+        IReadOnlyList<TerrainPageBounds> allMeshes, IReadOnlyList<TerrainPageBounds> normalPages)
     {
-        var meshPages = TerrainPageCoverage.GetFamily(coverage, TerrainPageCoverage.MeshFamily)
-            .Where(p => IsEditableOrProbableMesh(project, p.Key))
-            .ToList();
-        var normalPages = TerrainPageCoverage.GetFamily(coverage, TerrainPageCoverage.NormalMapFamily);
-
         if (meshPages.Count == 0)
         {
             report.Add(ValidationSeverity.Info, ValidationCode.TerrainCoverageDiagnostic, Anno1800IslandTool.Core.Localization.TextCatalog.T("Mesh/NormalMap : aucune page mesh éditable/probable à vérifier."));
@@ -121,18 +119,18 @@ public sealed class TerrainCoverageValidator : IValidator<IslandProject>
         var missingSameLod = new List<TerrainPageBounds>();
         var coveredByOtherLodOnly = new List<TerrainPageBounds>();
         var totalCoveredSameLod = 0;
+        var normalsByLod = normalPages.ToLookup(page => page.Key.Lod);
+        var meshesByLod = allMeshes.ToLookup(page => page.Key.Lod);
 
         foreach (var mesh in meshPages)
         {
-            var sameLod = TerrainPageCoverage.FindOverlapping(coverage, TerrainPageCoverage.NormalMapFamily, mesh.SampleBounds, mesh.Key.Lod);
-            if (sameLod.Count > 0)
+            if (HasOverlap(mesh, normalsByLod[mesh.Key.Lod]))
             {
                 totalCoveredSameLod++;
                 continue;
             }
 
-            var anyLod = TerrainPageCoverage.FindOverlapping(coverage, TerrainPageCoverage.NormalMapFamily, mesh.SampleBounds);
-            if (anyLod.Count > 0)
+            if (HasOverlap(mesh, normalPages))
             {
                 coveredByOtherLodOnly.Add(mesh);
             }
@@ -177,7 +175,7 @@ public sealed class TerrainCoverageValidator : IValidator<IslandProject>
         }
 
         var normalWithoutMeshSameLod = normalPages
-            .Where(normal => !TerrainPageCoverage.FindOverlapping(coverage, TerrainPageCoverage.MeshFamily, normal.SampleBounds, normal.Key.Lod).Any())
+            .Where(normal => !HasOverlap(normal, meshesByLod[normal.Key.Lod]))
             .Take(24)
             .ToList();
         if (normalWithoutMeshSameLod.Count > 0)
@@ -189,19 +187,22 @@ public sealed class TerrainCoverageValidator : IValidator<IslandProject>
         }
     }
 
-    private static void AddTintOverlapDiagnostics(ValidationReport report, IslandProject project, IReadOnlyList<TerrainPageBounds> coverage)
+    private static bool HasOverlap(TerrainPageBounds page, IEnumerable<TerrainPageBounds> candidates)
     {
-        var meshPages = TerrainPageCoverage.GetFamily(coverage, TerrainPageCoverage.MeshFamily)
-            .Where(p => IsEditableOrProbableMesh(project, p.Key))
-            .ToList();
-        var tintPages = TerrainPageCoverage.GetFamily(coverage, TerrainPageCoverage.TintMapFamily);
+        foreach (var candidate in candidates)
+            if (TerrainPageCoverage.IntersectsInclusive(page.SampleBounds, candidate.SampleBounds)) return true;
+        return false;
+    }
 
+    private static void AddTintOverlapDiagnostics(ValidationReport report, IReadOnlyList<TerrainPageBounds> meshPages,
+        IReadOnlyList<TerrainPageBounds> tintPages)
+    {
         if (meshPages.Count == 0 || tintPages.Count == 0)
         {
             return;
         }
 
-        var covered = meshPages.Count(mesh => TerrainPageCoverage.FindOverlapping(coverage, TerrainPageCoverage.TintMapFamily, mesh.SampleBounds).Any());
+        var covered = meshPages.Count(mesh => HasOverlap(mesh, tintPages));
         report.Add(
             ValidationSeverity.Info,
             ValidationCode.TerrainCoverageDiagnostic,

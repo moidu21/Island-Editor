@@ -9,6 +9,43 @@ using Xunit;
 namespace Anno1800IslandTool.Tests;
 public class Rd3dLevelRepairTests
 {
+    [Theory]
+    [InlineData(5)]
+    [InlineData(4)]
+    public void RawHeightBoundsMatchEverySampleOnPartialAndMisalignedLevels(int firstWidth)
+    {
+        const int sw = 20, sh = 14;
+        var project = new IslandProject();
+        project.Root.MapSize = 0; // Use the declared rectangular levels without resizing.
+        var raw = Enumerable.Range(0, sw * sh).Select(i => (float)((i * 1237 + 32767) % 65536)).ToArray();
+        raw[8 * sw + 8] = 32767;
+        raw[^1] = 65535;
+        project.GameData.TerrainHeightMap = new CoarseHeightMap { Width = sw, Height = sh, Samples = raw,
+            SampleEncoding = TerrainHeightSampleEncoding.GameDataRawUInt16 };
+        var dims = new[] { (firstWidth, 4, 2), (3, 2, 4), (2, 1, 8) };
+        var levels = dims.Select(d => XElement.Parse(Level(d.Item1, d.Item3, d.Item1)));
+        var doc = new XDocument(new XElement("Content", new XElement("Levels", levels)));
+        foreach (var (element, dim) in doc.Descendants("Levels").Single().Elements().Zip(dims))
+            foreach (var height in element.Descendants("height")) height.Value = dim.Item2.ToString();
+        project.RawContent.Rd3dText = doc.ToString(SaveOptions.DisableFormatting);
+        new ProjectTextRegenerator().RegenerateRd3dText(project);
+        var actual = XDocument.Parse(project.RawContent.Rd3dText).Descendants("Levels").First().Elements();
+        foreach (var (element, (w, h, step)) in actual.Zip(dims))
+        {
+            var mins = element.Element("MinYArray")!.Element("map")!.Value.Split(' ').Select(int.Parse).ToArray();
+            var maxs = element.Element("MaxYArray")!.Element("map")!.Value.Split(' ').Select(int.Parse).ToArray();
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                var samples = from sy in Enumerable.Range(y * step * 2, Math.Min(step * 2 + 1, sh - y * step * 2))
+                              from sx in Enumerable.Range(x * step * 2, Math.Min(step * 2 + 1, sw - x * step * 2))
+                              select Math.Max(-8f, TerrainHeightEncoding.GameDataRawToWorldHeight((int)raw[sy * sw + sx]));
+                Assert.Equal(Math.Max(-8, (int)Math.Floor(samples.Min()) - 2), mins[y * w + x]);
+                Assert.Equal((int)Math.Ceiling(samples.Max()) + 2, maxs[y * w + x]);
+            }
+        }
+    }
+
     static string Level(int width,int step,int declared) => $"<None><MinYArray><width>{width}</width><height>{width}</height><map>{string.Join(" ",new int[width*width])}</map></MinYArray><MaxYArray><width>{width}</width><height>{width}</height><map>{string.Join(" ",new int[width*width])}</map></MaxYArray><HasMeshArray><x>{width}</x><y>{width}</y><bits>{string.Join(" ",new int[((width+31)/32)*4*width])}</bits></HasMeshArray><LevelSizeX>{declared}</LevelSizeX><LevelSizeZ>{declared}</LevelSizeZ><NodeSizeWS>{step}</NodeSizeWS></None>";
     [Fact]
     public void Existing1920ProjectRepairsScalarsFarCoverageAndHeightBounds()

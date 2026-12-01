@@ -70,8 +70,15 @@ public static class TerrainVisibilityBounds
                 if (x < 0 || y < 0 || x >= data.W || y >= data.H) continue;
                 int index = y * data.W + x;
                 // Do not clamp to the ocean floor: skirts intentionally extend beneath it.
-                data.Mins[index] = Math.Min(data.Mins[index], (int)Math.Floor(cluster.Vertices.Min(v => v.WorldHeight)) - 1);
-                data.Maxs[index] = Math.Max(data.Maxs[index], (int)Math.Ceiling(cluster.Vertices.Max(v => v.WorldHeight)) + 1);
+                int low = ushort.MaxValue, high = ushort.MinValue;
+                foreach (var vertex in cluster.Vertices)
+                {
+                    int raw = unchecked((ushort)vertex.Raw1);
+                    low = Math.Min(low, raw);
+                    high = Math.Max(high, raw);
+                }
+                data.Mins[index] = Math.Min(data.Mins[index], (int)Math.Floor(TerrainHeightEncoding.MeshRawToWorldHeight(low)) - 1);
+                data.Maxs[index] = Math.Max(data.Maxs[index], (int)Math.Ceiling(TerrainHeightEncoding.MeshRawToWorldHeight(high)) + 1);
             }
         }
         bool changed = false;

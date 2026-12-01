@@ -1,7 +1,7 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 using Anno1800IslandTool.UI;
-namespace Anno1800IslandTool.UI { public class MainWindow : Window { public bool OverlayVisible {get;private set;} internal void SetWorkspaceBusy(bool value)=>OverlayVisible=value; } public static class UiLocalizationManager { public static string T(string s)=>s; } }
+namespace Anno1800IslandTool.UI { public class MainWindow : Window { public bool OverlayVisible {get;private set;} internal void SetWorkspaceBusy(bool value,bool recovery=false)=>OverlayVisible=value; } public static class UiLocalizationManager { public static string T(string s)=>s; } }
 class Program
 {
  [STAThread] static void Main()
@@ -64,6 +64,16 @@ class Program
     try { BusyWork.RunOperation(owner,async()=>{await Task.Delay(20);throw new InvalidOperationException("async expected");}); }
     catch(InvalidOperationException e) when(e.Message=="async expected") {}
     if(!owner.IsEnabled || disabled.IsEnabled || BusyWork.IsBusy)throw new Exception("Async failure restoration failed");
+    bool viewerLoaded=false;
+    var viewer=BusyWork.RunOnUi(owner,()=>new Window {Owner=owner, Width=100,Height=100,ShowInTaskbar=false,Left=-12000,Top=-12000});
+    viewer.Loaded+=(_,_)=>{
+      if(BusyWork.IsBusy)throw new Exception("Preview inherited construction operation");
+      BusyWork.RunOperation(viewer,async()=>{await Task.Delay(20);viewerLoaded=true;});
+      viewer.Dispatcher.BeginInvoke(new Action(()=>viewer.Close()));
+    };
+    viewer.ShowDialog();
+    if(!viewerLoaded || BusyWork.IsBusy || !owner.IsEnabled)throw new Exception("Modal preview load failed");
+    Console.WriteLine("PASS: modal preview starts independent loading after busy construction.");
     Console.WriteLine("PASS: async write/refresh chain awaited, reentry rejected during await, async failure recovered.");
     Console.WriteLine("PASS: composed UI/worker operations, inline overlay, reentrancy blocked, nested failure recovery.");
     Console.WriteLine($"PASS: {ticks} UI heartbeats during work, separate worker, close blocked, disabled state preserved, error propagated, retry successful.");
@@ -73,3 +83,4 @@ class Program
   app.Run();
  }
 }
+

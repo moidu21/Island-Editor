@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Models;
 using Anno1800IslandTool.Core.Terrain;
@@ -17,9 +17,7 @@ public sealed class MaterialSetEnvironmentSynchronizer
     public IReadOnlyList<string> GetCompatibleTreePaths(IslandProject project, out string biomeName)
     {
         ArgumentNullException.ThrowIfNull(project);
-        var biome = project.MaterialSet is not null
-            ? DetectBiome(project.MaterialSet)
-            : DetectBiomeFromName(project.EffectiveMaterialSetName);
+        var biome = Enum.Parse<EnvironmentBiome>(ResolveCurrentBiome(project));
         biomeName = biome.ToString();
         var resolvedBiomeName = biomeName;
         var current = project.Rd3d.PropGrid.FileNames
@@ -298,6 +296,19 @@ public sealed class MaterialSetEnvironmentSynchronizer
     {
         var selected = project.MaterialSet is null ? EnvironmentBiome.Unknown : DetectBiome(project.MaterialSet);
         if (selected != EnvironmentBiome.Unknown) return selected.ToString();
+        // Clean imports rename the material set after the island and may contain no props.
+        foreach (var hint in new[] { project.WorldMachineImport?.Biome, project.Metadata.RegionHint })
+        {
+            var biome = (hint ?? "").Trim().ToUpperInvariant() switch
+            {
+                "EN" or "ENBESA" or "AFRICA" or "COLONY02" => EnvironmentBiome.Colony02,
+                "AR" or "ARCTIC" => EnvironmentBiome.Arctic,
+                "NW" or "COLONY01" or "JUNGLE" => EnvironmentBiome.Jungle,
+                "OW" or "MODERATE" => EnvironmentBiome.Moderate,
+                _ => EnvironmentBiome.Unknown
+            };
+            if (biome != EnvironmentBiome.Unknown) return biome.ToString();
+        }
         foreach (var path in new[] { project.EffectiveMaterialSetName, project.Rd3d.MaterialSetFileName, project.MaterialSetFilePath })
         {
             var biome = DetectBiomeFromName(path);
@@ -322,19 +333,19 @@ public sealed class MaterialSetEnvironmentSynchronizer
             return votes;
         }
 
-        var name = materialSet.FileName.ToLowerInvariant();
-        if (name.Contains("arctic", StringComparison.Ordinal)) return EnvironmentBiome.Arctic;
-        if (name.Contains("colony02", StringComparison.Ordinal) || name.Contains("colony_02", StringComparison.Ordinal)) return EnvironmentBiome.Colony02;
-        if (name.Contains("south", StringComparison.Ordinal) || name.Contains("jungle", StringComparison.Ordinal)) return EnvironmentBiome.Jungle;
-        if (name.Contains("terra", StringComparison.Ordinal) || name.Contains("moderate", StringComparison.Ordinal)) return EnvironmentBiome.Moderate;
-        return EnvironmentBiome.Unknown;
+        var named = DetectBiomeFromName(materialSet.FileName);
+        if (named != EnvironmentBiome.Unknown) return named;
+        // Texture references survive internal-name changes and compiled export/reimport.
+        return materialSet.Materials.Select(m => DetectBiomeFromName(m.FileName))
+            .Where(b => b != EnvironmentBiome.Unknown).GroupBy(b => b)
+            .OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
     }
 
     private static EnvironmentBiome DetectBiomeFromName(string? value)
     {
         var name = (value ?? string.Empty).ToLowerInvariant();
         if (name.Contains("arctic", StringComparison.Ordinal)) return EnvironmentBiome.Arctic;
-        if (name.Contains("colony02", StringComparison.Ordinal) || name.Contains("colony_02", StringComparison.Ordinal)) return EnvironmentBiome.Colony02;
+        if (name.Contains("enbesa", StringComparison.Ordinal) || name.Contains("africa", StringComparison.Ordinal) || name.Contains("colony02", StringComparison.Ordinal) || name.Contains("colony_02", StringComparison.Ordinal)) return EnvironmentBiome.Colony02;
         if (name.Contains("south", StringComparison.Ordinal) || name.Contains("jungle", StringComparison.Ordinal)) return EnvironmentBiome.Jungle;
         if (name.Contains("terra", StringComparison.Ordinal) || name.Contains("moderate", StringComparison.Ordinal)) return EnvironmentBiome.Moderate;
         return EnvironmentBiome.Unknown;

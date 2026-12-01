@@ -1,3 +1,4 @@
+﻿using Anno1800IslandTool.Core.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -188,7 +189,7 @@ public partial class Map2DEditorWindow : WorkspaceView
                         var area = spawn.Row.ToDefinition();
                         if (area.Bounds is { } bounds)
                         {
-                            DrawRect(bounds, Brushes.Orange, new DoubleCollection { 4, 2 }, "Zone d’application", width, height, extent);
+                            DrawRect(bounds, Brushes.Orange, new DoubleCollection { 4, 2 }, Anno1800IslandTool.Core.Localization.TextCatalog.T("Zone d’application"), width, height, extent);
                             // Draw runs rather than thousands of individual cells. No size cutoff.
                             var cells = area.Cells.Where(c => c >= 0 && c < (long)area.GridWidth * area.GridHeight).Distinct().Order().ToArray();
                             for (int i = 0; i < cells.Length; i++)
@@ -269,12 +270,12 @@ public partial class Map2DEditorWindow : WorkspaceView
         }
 
         InfoTextBox.Text =
-            $"MapSize: {_project.Metadata.MapSize}\n" +
-            $"ActiveMapRect: {_project.Metadata.ActiveMapRect}\n" +
-            $"PlayableArea: {ReadPlayableArea()}\n" +
-            $"Slots: {_slots.Count} | Spawns: {_spawns.Count} | GameData objects: {_gameDataObjects.Count}\n" +
-            $"Preview: {_effectivePreviewPath ?? "(fallback coarse heightmap)"}\n" +
-            $"Mode: {_mode}";
+            TextCatalog.F($"Dimensions de la carte : {_project.Metadata.MapSize}") + "\n" +
+            TextCatalog.F($"Rectangle actif : {_project.Metadata.ActiveMapRect}") + "\n" +
+            TextCatalog.F($"Zone jouable : {ReadPlayableArea()}") + "\n" +
+            TextCatalog.F($"Emplacements : {_slots.Count} · Apparitions : {_spawns.Count} · Objets GameData : {_gameDataObjects.Count}") + "\n" +
+            TextCatalog.F($"Aperçu : {_effectivePreviewPath ?? TextCatalog.T("carte des hauteurs à basse résolution")}") + "\n" +
+            CurrentModeText();
     }
 
     private void PreviewSelectorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -316,21 +317,20 @@ public partial class Map2DEditorWindow : WorkspaceView
         UpdateModeText();
     }
 
-    private void UpdateModeText()
+    private void UpdateModeText() => ModeTextBlock.Text = CurrentModeText();
+
+    private string CurrentModeText() => _mode switch
     {
-        ModeTextBlock.Text = _mode switch
-        {
-            MapEditMode.Select => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : sélection"),
-            MapEditMode.MoveSlot => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : déplacer le slot sélectionné"),
-            MapEditMode.MoveSpawn => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : déplacer le spawn sélectionné"),
-            MapEditMode.MoveGameDataObject => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : déplacer l'objet GameData sélectionné"),
-            MapEditMode.AddSlot => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : ajouter un slot"),
-            MapEditMode.AddSpawn => _spawnFirstCorner is null ? "Apparition : cliquez le premier coin de la zone" : Anno1800IslandTool.Core.Localization.TextCatalog.T("Apparition : cliquez le coin opposé"),
-            MapEditMode.SetPlayableTopLeft => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : définir le coin HG de la zone"),
-            MapEditMode.SetPlayableBottomRight => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : définir le coin BD de la zone"),
-            _ => Anno1800IslandTool.Core.Localization.TextCatalog.T("Mode : sélection")
-        };
-    }
+        MapEditMode.Select => TextCatalog.T("Mode : sélection"),
+        MapEditMode.MoveSlot => TextCatalog.T("Mode : déplacer le slot sélectionné"),
+        MapEditMode.MoveSpawn => TextCatalog.T("Mode : déplacer le spawn sélectionné"),
+        MapEditMode.MoveGameDataObject => TextCatalog.T("Mode : déplacer l'objet GameData sélectionné"),
+        MapEditMode.AddSlot => TextCatalog.T("Mode : ajouter un slot"),
+        MapEditMode.AddSpawn => _spawnFirstCorner is null ? TextCatalog.T("Apparition : cliquez le premier coin de la zone") : TextCatalog.T("Apparition : cliquez le coin opposé"),
+        MapEditMode.SetPlayableTopLeft => TextCatalog.T("Mode : définir le coin HG de la zone"),
+        MapEditMode.SetPlayableBottomRight => TextCatalog.T("Mode : définir le coin BD de la zone"),
+        _ => TextCatalog.T("Mode : sélection")
+    };
 
     private void MapCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

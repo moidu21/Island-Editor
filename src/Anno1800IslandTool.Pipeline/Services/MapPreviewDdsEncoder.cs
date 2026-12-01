@@ -1,3 +1,4 @@
+using Anno1800IslandTool.Core.Localization;
 namespace Anno1800IslandTool.Pipeline.Services;
 
 /// <summary>Map previews require alpha and a complete mip chain, unlike terrain tint pages.</summary>
@@ -5,7 +6,7 @@ public static class MapPreviewDdsEncoder
 {
     public static byte[] Encode(int width, int height, byte[] bgra)
     {
-        if(width<=0||height<=0||bgra.Length!=(long)width*height*4)throw new ArgumentException("Invalid preview pixels");
+        if(width<=0||height<=0||bgra.Length!=(long)width*height*4)throw new ArgumentException(TextCatalog.T("Invalid preview pixels"));
         int originalWidth=width, originalHeight=height, mipCount=1;
         for(int d=Math.Max(width,height);d>1;d/=2)mipCount++;
         using var stream=new MemoryStream();using var writer=new BinaryWriter(stream);

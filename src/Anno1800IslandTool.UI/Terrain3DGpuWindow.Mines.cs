@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using System.Windows;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Terrain;
@@ -88,7 +88,7 @@ public partial class Terrain3DGpuWindow
                 : new[]{new Vector3(-22,0,-22),new Vector3(22,0,-22),new Vector3(22,0,22),new Vector3(-22,0,22)};
             for(int i=0;i<4;i++)Segment(c+offsets[i],c+offsets[(i+1)%4]);
         }
-        foreach(var deposit in _pendingDeposits)DepositMarker(deposit.Position,deposit.Kind==DepositKind.Oil);
+        foreach(var deposit in _pendingDeposits)DepositMarker(deposit.Position,deposit.Kind is DepositKind.Oil or DepositKind.Gas);
         foreach(var mine in _pendingMines){Cross(mine.Entrance);Cross(mine.Mountain);Segment(Scene(mine.Entrance),Scene(mine.Mountain));}
         if(_mineEntrance is {} first)Cross(first);
         MinePreviewModel.Geometry=new LineGeometry3D{Positions=positions,Indices=indices};
@@ -99,7 +99,7 @@ public partial class Terrain3DGpuWindow
         var mineGuids=MineSlotService.Catalog.Select(m=>m.Guid).Concat(MineSlotService.Catalog.Select(m=>m.WorkAreaGuid)).ToHashSet();
         foreach(var slot in _project.Root.SlotObjects.Where(s=>mineGuids.Contains(s.ObjectGuid)))Cross(slot.Position);
         foreach(var slot in _project.Root.SlotObjects.Where(s=>DepositSlotService.IsDepositGuid(s.ObjectGuid)))
-            DepositMarker(slot.Position,slot.ObjectGuid is "100849" or "101062" or "102498");
+            DepositMarker(slot.Position,slot.ObjectGuid is "100849" or "101062" or "102498" or "112691" or "113750");
         DepositStatusTextBlock.Text=Anno1800IslandTool.Core.Localization.TextCatalog.T("Clic gauche : puits enregistré immédiatement. Modification et suppression dans Éléments.");
         ExistingMinePreviewModel.Geometry=new LineGeometry3D{Positions=positions,Indices=indices};
         RequestViewportRefresh();

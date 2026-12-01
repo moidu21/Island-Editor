@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Xml.Linq;
 using Anno1800IslandTool.Core.Common;
 using Anno1800IslandTool.Core.Models;
@@ -19,7 +19,7 @@ public static class ResourceElementEditing
         .FirstOrDefault(e => e.PreviousNode is XElement key && key.Value.StartsWith("IslandToolMine_", StringComparison.Ordinal) && e.Element("GameObjects")?.Elements().Any(n => n.Value == id.ToString(CultureInfo.InvariantCulture)) == true);
     public static void Change(IslandProject project, SlotObjectDefinition slot, float x, float z, float degrees, bool delete)
     {
-        if (!float.IsFinite(degrees)) throw new ArgumentException("Rotation invalide.");
+        if (!float.IsFinite(degrees)) throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Rotation invalide."));
         var doc = XDocument.Parse(project.RawContent.GameDataText!);
         var group = Group(doc, slot.ObjectId);
         if (group is null && !DepositSlotService.IsDepositGuid(slot.ObjectGuid))

@@ -1,4 +1,5 @@
-﻿using System;
+using Anno1800IslandTool.Core;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -15,12 +16,6 @@ namespace Anno1800IslandTool.UI;
 
 public static partial class UiLocalizationManager
 {
-    private static readonly string SettingsDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Anno1800IslandTool");
-
-    private static readonly string SettingsPath = Path.Combine(SettingsDirectory, "ui-language.txt");
-
     private static readonly DependencyProperty OriginalContentProperty = DependencyProperty.RegisterAttached(
         "OriginalContentForLocalization", typeof(string), typeof(UiLocalizationManager), new PropertyMetadata(null));
 
@@ -82,8 +77,7 @@ public static partial class UiLocalizationManager
         {
             try
             {
-                Directory.CreateDirectory(SettingsDirectory);
-                File.WriteAllText(SettingsPath, language.ToString());
+                PortablePreferences.Default.Set("Language", CurrentLanguage.ToString());
             }
             catch
             {
@@ -136,7 +130,7 @@ public static partial class UiLocalizationManager
     {
         try
         {
-            if (File.Exists(SettingsPath) && Enum.TryParse<UiLanguage>(File.ReadAllText(SettingsPath).Trim(), out var language))
+            if (Enum.TryParse<UiLanguage>(PortablePreferences.Default.Get("Language", ""), out var language))
             {
                 return language;
             }

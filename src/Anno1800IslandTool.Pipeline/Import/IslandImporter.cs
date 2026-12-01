@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Anno1800IslandTool.Core.Localization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Enums;
 using Anno1800IslandTool.Core.Models;
@@ -112,7 +113,7 @@ public sealed class IslandImporter : IIslandReader
             foreach(var path in state.FilePaths)
             {
                 if(!path.StartsWith(SurfaceDetailExport.TextureRoot+state.Key+"/",StringComparison.Ordinal)||path.Contains(".."))throw new InvalidDataException("Surface detail path");
-                using var stream=(surfaceZip.GetEntry(path)??throw new InvalidDataException("Missing surface texture")).Open();
+                using var stream=(surfaceZip.GetEntry(path)??throw new InvalidDataException(TextCatalog.T("Missing surface texture"))).Open();
                 using var buffer=new MemoryStream();stream.CopyTo(buffer);state.Files[path]=buffer.ToArray();
             }
             SurfaceDetailExport.Restore(project,state);
@@ -135,6 +136,12 @@ public sealed class IslandImporter : IIslandReader
         var riverMetadata = entries.FirstOrDefault(e => e.RelativePath.Replace('\\', '/').Equals("_anno1800islandtool/river-beds.json", StringComparison.OrdinalIgnoreCase));
         if (riverMetadata is not null)
             project.GeneratedRiverBedDepths = System.Text.Json.JsonSerializer.Deserialize<Dictionary<long, float>>(archive.ReadEntryText(riverMetadata.RelativePath)) ?? new();
+        var randomSettings = entries.FirstOrDefault(e => e.RelativePath.Replace('\\', '/').Equals(Anno1800IslandTool.Pipeline.Export.RandomIslandIntegration.SettingsPath, StringComparison.OrdinalIgnoreCase));
+        if (randomSettings is not null)
+            project.RandomIsland = System.Text.Json.JsonSerializer.Deserialize<RandomIslandSettings>(archive.ReadEntryText(randomSettings.RelativePath)) ?? new();
+        var sceneryMetadata = entries.FirstOrDefault(e => e.RelativePath.Replace('\\', '/').Equals(SceneryConstructionBlocking.MetadataPath, StringComparison.OrdinalIgnoreCase));
+        if (sceneryMetadata is not null)
+            project.SceneryBlocking = System.Text.Json.JsonSerializer.Deserialize<SceneryBlockingState>(archive.ReadEntryText(sceneryMetadata.RelativePath)) ?? new();
         return project;
     }
 
@@ -154,8 +161,14 @@ public sealed class IslandImporter : IIslandReader
         // 3) materialset vanilla embarqué dans le programme.
         // Le nom vient toujours de rd3d.xml/MaterialSetFileName ; si absent,
         // DefaultMaterialSetResolver garde le fallback terra_01.xml.
-        var archiveMaterialPath = entries
-            .Where(e => e.RelativePath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+        // The island root and its custom material set commonly share a basename.
+        // Resolve the RD3D resource path before considering basename-only archives.
+        var reference = project.Rd3d.MaterialSetFileName?.Trim().Replace('\\', '/');
+        var archiveMaterialPath = entries.FirstOrDefault(e =>
+            e.RelativePath.Replace('\\', '/').Equals(reference, StringComparison.OrdinalIgnoreCase))?.RelativePath;
+        archiveMaterialPath ??= entries
+            .Where(e => e.RelativePath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+                && !e.RelativePath.Equals(discovered.RootIslandXmlPath, StringComparison.OrdinalIgnoreCase))
             .Select(e => e.RelativePath)
             .FirstOrDefault(p => Path.GetFileName(p).Equals(desiredFileName, StringComparison.OrdinalIgnoreCase));
 
@@ -225,25 +238,11 @@ public sealed class IslandImporter : IIslandReader
             return;
         }
 
-        var batchSize = TerrainMemoryMonitor.ResolvePageImportBatchSize(options.MemoryMode, options.TerrainPageImportBatchSize, pages.Count);
-        var pagesByPath = pages.ToDictionary(item => item.Path, StringComparer.OrdinalIgnoreCase);
-        archive.ProcessEntriesTextBatched(pages.Select(item => item.Path), batchSize, payloads =>
-        {
-            var batch = payloads.Keys.Select(path => pagesByPath[path]).ToList();
-            var parsed = new MeshPage[batch.Count];
-
-            TerrainComputeScheduler.For(0, batch.Count, 16, index =>
-            {
-                var item = batch[index];
-                parsed[index] = new MeshPageReader().Read(item.Path, item.Key, payloads[item.Path], options.RetainRawPageText);
-            });
-
-            for (var index = 0; index < batch.Count; index++)
-            {
-                project.MeshPages[batch[index].Key] = parsed[index];
-            }
-
-        });
+        int batchSize = TerrainMemoryMonitor.ResolvePageImportBatchSize(options.MemoryMode, options.TerrainPageImportBatchSize, pages.Count);
+        var parsed = archive.ReadTextPages(pages.Select(item => item.Path).ToArray(),
+            Math.Min(batchSize, TerrainComputeScheduler.MaxDegreeOfParallelism),
+            (i, text) => _meshPageReader.Read(pages[i].Path, pages[i].Key, text, options.RetainRawPageText));
+        for (int i = 0; i < pages.Count; i++) project.MeshPages[pages[i].Key] = parsed[i];
     }
 
     private void LoadNormalMapPages(
@@ -276,25 +275,13 @@ public sealed class IslandImporter : IIslandReader
             return;
         }
 
-        var batchSize = TerrainMemoryMonitor.ResolvePageImportBatchSize(options.MemoryMode, options.TerrainPageImportBatchSize, pages.Count);
-        var pagesByPath = pages.ToDictionary(item => item.Path, StringComparer.OrdinalIgnoreCase);
-        archive.ProcessEntriesTextBatched(pages.Select(item => item.Path), batchSize, payloads =>
-        {
-            var batch = payloads.Keys.Select(path => pagesByPath[path]).ToList();
-            var parsed = new NormalMapPage[batch.Count];
-
-            TerrainComputeScheduler.For(0, batch.Count, 16, index =>
-            {
-                var item = batch[index];
-                parsed[index] = new NormalMapPageReader().Read(item.Path, item.Key, payloads[item.Path], options.RetainRawPageText);
-            });
-
-            for (var index = 0; index < batch.Count; index++)
-            {
-                project.NormalMapPages[batch[index].Key] = parsed[index];
-            }
-
-        });
+        int batchSize = TerrainMemoryMonitor.ResolvePageImportBatchSize(options.MemoryMode, options.TerrainPageImportBatchSize, pages.Count);
+        var paths = pages.Select(item => item.Path).ToArray();
+        int workers = Math.Min(batchSize, TerrainComputeScheduler.MaxDegreeOfParallelism);
+        var parsed = options.RetainRawPageText
+            ? archive.ReadTextPages(paths, workers, (i, text) => _normalMapPageReader.Read(pages[i].Path, pages[i].Key, text))
+            : archive.ReadTextPageSpans(paths, workers, (i, text) => _normalMapPageReader.ReadSamples(pages[i].Path, pages[i].Key, text));
+        for (int i = 0; i < pages.Count; i++) project.NormalMapPages[pages[i].Key] = parsed[i];
     }
 
     private void LoadTintMapPages(

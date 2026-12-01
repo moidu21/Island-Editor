@@ -28,6 +28,7 @@
                 <ComboBoxItem Padding="8" Content="Ajouter un puits d’argile" />
                 <ComboBoxItem Padding="8" Content="Ajouter un puits de pétrole" />
                 <ComboBoxItem Padding="8" Content="Poser des décors" />
+                <ComboBoxItem Padding="8" Content="Ajouter un gisement de gaz arctique" />
               </ComboBox>
               <Button Content="↔  Déplacer la vue" Tag="0" Click="DirectTool_Click" HorizontalAlignment="Stretch" />
               <TabControl x:Name="ToolCategories" SelectionChanged="ToolCategories_SelectionChanged" Margin="0,4,0,0">
@@ -49,6 +50,7 @@
                 </TabItem>
                 <TabItem Header="Ressources" Padding="5,5">
                   <WrapPanel Margin="3">
+                    <Button Content="♨  Gaz arctique" Tag="15" Click="DirectTool_Click" Padding="7,5" Margin="2" />
                     <Button Content="◆  Mine" Tag="11" Click="DirectTool_Click" Padding="7,5" Margin="2" />
                     <Button Content="◉  Puits d’argile" Tag="12" Click="DirectTool_Click" Padding="7,5" Margin="2" />
                     <Button Content="◈  Puits de pétrole" Tag="13" Click="DirectTool_Click" Padding="7,5" Margin="2" />
@@ -61,6 +63,7 @@
                   </WrapPanel>
                 </TabItem>
                 <TabItem Header="Décors" Padding="5,5"><WrapPanel Margin="3">
+                    <Button Content="Sélectionner et modifier" Click="OpenSceneryEditor" Padding="7,5" Margin="2" />
                     <Button Content="✦  Poser des décors" Tag="14" Click="DirectTool_Click" Padding="7,5" Margin="2" />
                 </WrapPanel></TabItem>
               </TabControl>
@@ -122,6 +125,9 @@
                 </Expander>
                 <Expander x:Name="SceneryExpander" Header="Décors à poser" IsExpanded="False" Margin="0,0,0,10">
                   <StackPanel Margin="6">
+                    <TextBlock Text="Graine des décors du biome" />
+                    <TextBox x:Name="ScenerySeed" Text="1" />
+                    <Button Content="Générer les décors" Click="GenerateScenery_Click" Margin="0,4" ToolTip="Remplace la génération précédente à la validation et conserve les décors manuels. Les décors générés sont destructibles." />
                     <TextBlock Text="Catégorie" />
                     <ComboBox x:Name="SceneryCategory" SelectedIndex="0" SelectionChanged="SceneryCategory_Changed">
                       <ComboBoxItem Content="Rochers" />
@@ -133,26 +139,29 @@
                     <Button Content="Actualiser la liste des décors" Click="RefreshSceneryCatalog_Click" Margin="0,6,0,6" />
                     <TextBlock Text="Rotation (degrés)" />
                     <TextBox x:Name="SceneryRotation" Text="0" TextChanged="PlacementSettings_Changed" />
+                    <TextBlock x:Name="SceneryTiltLabel" Text="Inclinaison cascade (Alt + molette)" />
+                    <TextBox x:Name="SceneryTilt" Text="0" TextChanged="PlacementSettings_Changed" />
                     <TextBlock Text="Échelle" />
                     <TextBox x:Name="SceneryScale" Text="1" TextChanged="PlacementSettings_Changed" />
                     <TextBlock Text="Décalage en hauteur (cascades et glace)" Margin="0,6,0,0"/>
                     <TextBox x:Name="SceneryHeightOffset" Text="0" TextChanged="PlacementSettings_Changed" ToolTip="Hauteur ajoutée au point de pose, en unités du jeu."/>
                     <CheckBox x:Name="SceneryDestructible" Content="Décors destructibles en jeu" IsChecked="False" Margin="0,6" />
                     <TextBlock Text="Molette : zoom. Ctrl + molette : rotation. Shift + molette : taille. Clic gauche : placer. Dans l’onglet Projet, validez le terrain pour enregistrer les placements." TextWrapping="Wrap" Margin="0,6,0,6" />
+                    <CheckBox x:Name="RevealAquaticBed" Content="Voir le fond pendant la pose aquatique" IsChecked="True" Checked="GamePreviewLighting_Changed" Unchecked="GamePreviewLighting_Changed" />
                     <TextBlock x:Name="SceneryPlacementStatus" TextWrapping="Wrap" />
                   </StackPanel>
                 </Expander>
-                <Expander x:Name="DepositsExpander" Header="Puits d’argile et de pétrole" Margin="0,0,0,10" IsExpanded="False">
+                <Expander x:Name="DepositsExpander" Header="Gisements : argile, pétrole et gaz" Margin="0,0,0,10" IsExpanded="False">
                   <StackPanel Margin="8">
-                    <TextBlock Text="Choisissez l’outil Argile ou Pétrole, puis cliquez sur un terrain émergé. Chaque clic ajoute un emplacement. Pour le pétrole, placez plusieurs puits voisins pour former un gisement." TextWrapping="Wrap" />
+                    <TextBlock Text="Choisissez Argile, Pétrole ou Gaz arctique, puis cliquez sur un terrain émergé. Le gaz nécessite le biome Arctique et le DLC Le Passage. Chaque clic ajoute un emplacement. Pour le pétrole, placez plusieurs puits voisins pour former un gisement." TextWrapping="Wrap" />
                     <TextBlock x:Name="DepositStatusTextBlock" Margin="0,8,0,8" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Carré : argile. Losange : pétrole. Jaune : en attente ; gris : enregistré. Dans l’onglet Projet, validez le terrain pour conserver les ajouts. Ctrl+Z / Ctrl+Y : annuler / rétablir. L’activation en jeu dépend des ressources de la session." />
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Carré : argile. Losange : pétrole ou gaz. Jaune : en attente ; gris : enregistré. Dans l’onglet Projet, validez le terrain pour conserver les ajouts. Ctrl+Z / Ctrl+Y : annuler / rétablir. L’activation en jeu dépend des ressources de la session." />
                   </StackPanel>
                 </Expander>
                 <Expander Header="Mines — emplacements de ressource" Margin="0,0,0,10" IsExpanded="False" x:Name="MineSettingsExpander">
                   <StackPanel Margin="8">
                     <ComboBox x:Name="MineAssetComboBox" Margin="0,0,0,8" SelectionChanged="MineAsset_Changed" />
-                    <TextBlock Text="Molette : zoom. Ctrl gauche + molette : rotation. Maj gauche + molette : écartement des deux éléments. Clic gauche : placer la mine. Choisissez une ressource adaptée à la session ; les ressources DLC nécessitent le DLC correspondant." TextWrapping="Wrap" />
+                    <TextBlock Text="Molette : zoom. Ctrl + molette : rotation. Maj + molette : écartement des deux éléments. Clic gauche : placer la mine. Choisissez une ressource adaptée à la session ; les ressources DLC nécessitent le DLC correspondant." TextWrapping="Wrap" />
                     <TextBlock Text="Rotation (degrés)" />
                     <TextBox x:Name="MineRotation" Text="0" TextChanged="PlacementSettings_Changed" />
                     <TextBlock Text="Distance de la zone de travail (cases)" />
@@ -358,6 +367,8 @@
                   <ComboBoxItem Content="Équilibrée (2048)" />
                   <ComboBoxItem Content="Détaillée (4096)" />
                 </ComboBox>
+                <CheckBox x:Name="PreviewGpuLayersCheck" Content="Rendu détaillé sur GPU" IsChecked="True" Checked="GamePreview_Changed" Unchecked="GamePreview_Changed" Margin="0,4,0,4" ToolTip="Textures répétées par matériau, normales du projet et mélange des couches au zoom. Décochez pour le mode léger." />
+                <CheckBox x:Name="PreviewSurfaceDetailsCheck" Content="Détails et brillance du sol" IsChecked="True" Checked="GamePreviewLighting_Changed" Unchecked="GamePreviewLighting_Changed" Margin="0,4,0,8" ToolTip="Utiliser les normales et la brillance des matériaux dans l’aperçu uniquement. Décochez pour comparer le rendu." />
                 <Button x:Name="GamePreviewRefresh" Content="Actualiser les textures" Click="GamePreview_Changed" Height="32" />
                 <TextBlock x:Name="GamePreviewStatus" TextWrapping="Wrap" Margin="0,8,0,10" />
                 <CheckBox x:Name="GamePreviewWater" Content="Afficher l’océan" IsChecked="True" Checked="GamePreviewLighting_Changed" Unchecked="GamePreviewLighting_Changed" />
@@ -411,7 +422,7 @@
           <hx:GroupModel3D x:Name="PendingSceneryGroup" IsHitTestVisible="False" />
           <hx:GroupModel3D x:Name="PreviewSceneryGroup" IsHitTestVisible="False" />
           <hx:MeshGeometryModel3D x:Name="PreviewRiverWaterModel" IsTransparent="True" IsHitTestVisible="False" CullMode="None" FrontCounterClockwise="True" />
-          <hx:MeshGeometryModel3D FrontCounterClockwise="True" x:Name="TerrainModel" IsThrowingShadow="True" CullMode="None" IsHitTestVisible="True" MouseDown3D="TerrainModel_MouseDown3D" />
+          <render:EditableTerrainModel xmlns:render="clr-namespace:Anno1800IslandTool.UI.Rendering" FrontCounterClockwise="True" x:Name="TerrainModel" IsThrowingShadow="True" CullMode="None" IsHitTestVisible="True" MouseDown3D="TerrainModel_MouseDown3D" />
           <hx:MeshGeometryModel3D FrontCounterClockwise="True" x:Name="FootprintHitPlaneModel" CullMode="None" IsHitTestVisible="False" IsTransparent="True" MouseDown3D="TerrainModel_MouseDown3D" />
           <hx:MeshGeometryModel3D FrontCounterClockwise="True" x:Name="BeachPreviewFillModel" CullMode="None" DepthBias="-146" IsHitTestVisible="False" IsTransparent="True" IsRendering="False" />
           <hx:LineGeometryModel3D x:Name="RegisteredCoastsModel" Color="#FF00FFFF" Thickness="6" DepthBias="-165" IsHitTestVisible="False" IsRendering="False" />

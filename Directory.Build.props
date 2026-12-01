@@ -1,8 +1,9 @@
 <Project>
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
-    <Version>46.191.0</Version>
-    <InformationalVersion>46.191</InformationalVersion>
+    <CodePage>65001</CodePage>
+    <Version>46.273.0</Version>
+    <InformationalVersion>46.273</InformationalVersion>
     <Nullable>disable</Nullable>
     <TieredPGO>true</TieredPGO>
     <Platforms>AnyCPU;x64</Platforms>
@@ -18,3 +19,4 @@
     <Optimize>true</Optimize>
   </PropertyGroup>
 </Project>
+

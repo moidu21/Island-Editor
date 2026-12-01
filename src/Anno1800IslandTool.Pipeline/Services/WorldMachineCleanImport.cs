@@ -1,3 +1,5 @@
+using Anno1800IslandTool.Core.Localization;
+using Anno1800IslandTool.Core.Common;
 using System.Xml.Linq;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Models;
@@ -11,11 +13,14 @@ namespace Anno1800IslandTool.Pipeline.Services;
 public static class WorldMachineCleanImport
 {
     public static void RefreshMaterialMetadata(IslandProject project)
+        => RefreshMaterialMetadata(project, validate: true);
+
+    public static void RefreshMaterialMetadata(IslandProject project, bool validate)
     {
         // Material weights are applied after mesh construction. Refresh the per-cluster
         // palettes last, including the binary overrides for geometry-free near pages.
-        CompleteMetadataPages(project);
-        new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project);
+        CompleteMetadataPages(project, writeOverrides: false);
+        new IslandProjectEditor().ResynchronizeMeshUsedMaterialBitsFromMaterialMap(project, validate);
         CompleteMetadataPages(project);
     }
 
@@ -24,33 +29,69 @@ public static class WorldMachineCleanImport
         if (!Regex.IsMatch(name, @"^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_ -]{0,63}$") ||
             Regex.IsMatch(name, "^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$", RegexOptions.IgnoreCase))
             throw new ArgumentException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Nom interne : 1–64 lettres, chiffres, espaces, tirets ou _, sans nom réservé Windows."));
-        return name;
+        return name.ToLowerInvariant();
     }
 
     public static void Reset(IslandProject p, int size, string name)
     {
+        ResetCanvasData(p, size, name, readGameplayBlocks: true);
+        var regenerator = new ProjectTextRegenerator();
+        regenerator.RegenerateGameDataText(p, rebuildAllTerrainAreas: true);
+        regenerator.RegenerateRd3dText(p);
+        regenerator.RegenerateRootText(p);
+    }
+
+    internal static void PrepareCanvasForMaterialSet(IslandProject project, WorldMachinePackage package, string name)
+    {
+        ResetCanvasData(project, package.Size, name, readGameplayBlocks: false);
+        // AreaIDs is rebuilt using the template footprint before opening the full canvas.
+        // The flat gameplay grid is then complete for the material conversion.
+        var regenerator = new ProjectTextRegenerator();
+        regenerator.RegenerateGameDataText(project, rebuildAllTerrainAreas: true);
+        ProjectTextRegenerator.PrepareTerrainMaterials(project, validate: false);
+        regenerator.RegenerateRootText(project);
+        WorldMachineImport.PrepareCanvas(project, package);
+    }
+
+    private static void ResetCanvasData(IslandProject p, int size, string name, bool readGameplayBlocks)
+    {
         name = ValidateName(name);
         // Dimensions are normalized before discarding all old values, even for equal-size imports.
         IslandCanvasResizer.Resize(p, size);
-        // Resize updates the model. Persist it before rebuilding/re-reading the raw document,
-        // otherwise the template's old height-grid dimensions would be restored.
-        new ProjectTextRegenerator().RegenerateGameDataText(p);
+
         var rd = XDocument.Parse(p.RawContent.Rd3dText!);
-        var gd = XDocument.Parse(p.RawContent.GameDataText!);
+        var gd = string.IsNullOrWhiteSpace(p.RawContent.GameDataText) ? null : XDocument.Parse(p.RawContent.GameDataText);
+        // Complete sparse template documents through the normal writer before resetting the grid.
+        if (gd?.Root?.Element("GameSessionManager")?.Element("TerrainManager")?.Element("HeightMap")?.Element("HeightMap") is null)
+        {
+            new ProjectTextRegenerator().RegenerateGameDataText(p);
+            gd = XDocument.Parse(p.RawContent.GameDataText!);
+        }
+        var session = gd.Root!.Element("GameSessionManager") ?? throw new InvalidDataException(TextCatalog.T("GameSessionManager missing"));
+        var heightMap = session.Element("TerrainManager")?.Element("HeightMap");
+        var resizedHeights = p.GameData.TerrainHeightMap;
+        if (heightMap is not null)
+        {
+            // The replacement grid is flat. Avoid encoding and decoding all heights of the previous island.
+            heightMap.SetElementValue("Width", resizedHeights.Width);
+            heightMap.SetElementValue("Height", resizedHeights.Height);
+            heightMap.SetElementValue("HeightMap", IntegerGridText.Repeat(
+                TerrainHeightEncoding.FormatRawUInt16(TerrainHeightEncoding.WorldHeightToGameDataRaw(-8)), resizedHeights.Samples.Length));
+        }
         var terrain = rd.Root!.Element("Terrain")!;
         terrain.SetElementValue("GridWidth",size*32);terrain.SetElementValue("GridHeight",size*32);
         terrain.SetElementValue("MaterialMapWidth",size*2);terrain.SetElementValue("MaterialMapHeight",size*2);
         terrain.SetElementValue("TintMapWidth",size*4);terrain.SetElementValue("TintMapHeight",size*4);
         terrain.SetElementValue("GritMapWidth",size*4);terrain.SetElementValue("GritMapHeight",size*4);
-        terrain.SetElementValue("MaterialIDs2",string.Join(" ",Enumerable.Repeat("3",size*size)));
-        terrain.SetElementValue("MaterialAlphas2",string.Join(" ",Enumerable.Repeat("31",size*size*4)));
+        terrain.SetElementValue("MaterialIDs2",IntegerGridText.Repeat("3", checked(size * size)));
+        terrain.SetElementValue("MaterialAlphas2",IntegerGridText.Repeat("31", checked(size * size * 4)));
         foreach (var grid in rd.Descendants().Where(e => e.Element("map") is not null).ToArray())
         {
             int w = (int?)grid.Element("width") ?? 0, h = (int?)grid.Element("height") ?? 0;
             if (w <= 0 || h <= 0) throw new InvalidDataException(Anno1800IslandTool.Core.Localization.TextCatalog.T("Invalid terrain grid: ") + grid.Name);
             string value = grid.Name.LocalName switch {
-                "TintsMap" => "-31728 31727 0 0",
-                "BaseTextureData" when grid.Parent?.Name == "TintMapLevels" => "-31728 31727 0 0",
+                "TintsMap" => GlobalTintPaddingRepair.NeutralBlock,
+                "BaseTextureData" when grid.Parent?.Name == "TintMapLevels" => GlobalTintPaddingRepair.NeutralBlock,
                 "BaseTextureData" => "0 0 0 0",
                 // Grit has two BC4 channels (BC5 = 16 bytes / eight Int16s).
                 // Slush has one BC4 channel (8 bytes / four Int16s).
@@ -59,12 +100,12 @@ public static class WorldMachineCleanImport
                 "WaterInfos" => "-1 0",
                 "WaterFlow" => "32639 255",
                 "CoarseHeightMap" => "-8", _ => "0" };
-            grid.Element("map")!.Value = string.Join(" ", Enumerable.Repeat(value, checked(w * h)));
+            grid.Element("map")!.Value = IntegerGridText.Repeat(value, checked(w * h));
         }
         foreach (var bits in rd.Descendants("bits")) bits.Value = ZeroTokens(bits.Value);
         var prop = rd.Root!.Element("PropGrid");
         prop?.ReplaceWith(new XElement("PropGrid", new XElement("FileNames"), new XElement("Instances")));
-        var session = gd.Root!.Element("GameSessionManager") ?? throw new InvalidDataException("GameSessionManager missing");
+
         var keep = new HashSet<string> { "SessionSettings", "TerrainManager", "WorldManager", "RegrowManager", "AreaIDs" };
         foreach (var manager in session.Elements().ToArray())
             if (!keep.Contains(manager.Name.LocalName)) manager.RemoveNodes();
@@ -82,7 +123,12 @@ public static class WorldMachineCleanImport
         p.RawContent.Rd3dText = rd.Root.ToString();
         p.RawContent.GameDataText = gd.Root.ToString();
         p.Rd3d = new Rd3dReader().Read(p.RawContent.Rd3dText);
-        p.GameData = new GameDataReader().Read(p.RawContent.GameDataText);
+        // Material installation will read all managers after writing the final grids.
+        // Until then the cleared model needs only the height buffer we just sized.
+        p.GameData = readGameplayBlocks || heightMap is null
+            ? new GameDataReader().Read(p.RawContent.GameDataText)
+            : new GameDataDefinition { TerrainHeightMap = resizedHeights };
+        p.GameData.PlayableArea = new RectI(0, 0, size, size);
         var heights = p.GameData.TerrainHeightMap;
         Array.Fill(heights.Samples, TerrainHeightEncoding.WorldHeightToGameDataRaw(-8));
         heights.SampleEncoding = TerrainHeightSampleEncoding.GameDataRawUInt16;
@@ -95,6 +141,7 @@ public static class WorldMachineCleanImport
         p.HeightEditState = new(); p.MaterialEditState = new(); p.GroundObjectEditState = new();
         p.LocalRegeneration = null; p.WorldMachineImport = null; p.SurfaceDetails = null;
         p.RawContent.AnnoEditorLevelText=null; p.AnnoEditorLevelFilePath=null;
+        p.SceneryBlocking = new(); p.RandomIsland = new();
         p.GeneratedRiverBedDepths.Clear(); p.EmergedTintPages.Clear(); p.EmergedMaterialBounds = null;
         p.PreserveManualGlobalTintBaseTextureData = false; p.PendingNewLandOriginalSize = null;
         p.Metadata.IslandInternalName = name;
@@ -110,24 +157,48 @@ public static class WorldMachineCleanImport
         for (int lod = 0; lod < 6; lod++)
         {
             var key = new TerrainPageKey(lod, 0, 0);
-            p.NormalMapPages[key] = NormalMapHeightEncoder.Encode(new NormalMapPage {
+            var page = new NormalMapPage {
                 Key = key, OriginalRelativePath = prefix + $"normalmaps/{lod}/0x0.xml",
-                DownsampledWidth = 66, DownsampledHeight = 66,
-                DeltaLevels = new[] {528,264,132}.Select(n => new QuantizedDeltaLevel {Width=n,Height=n,ScaleFactor=256,QuantBits=8}).ToList()
-            }, (_,_) => -8f);
+                DownsampledWidth = 66, DownsampledHeight = 66, DownsampledSamples = new int[66 * 66]
+            };
+            // A constant height survives Hermite refinement exactly. Native residuals
+            // encode zero as the midpoint of the unsigned eight-bit range.
+            Array.Fill(page.DownsampledSamples, TerrainHeightEncoding.WorldHeightToNormalPageRaw(-8f));
+            foreach (int side in new[] { 528, 264, 132 })
+            {
+                var samples = new int[side * side];
+                Array.Fill(samples, 128);
+                page.DeltaLevels.Add(new QuantizedDeltaLevel {
+                    Width = side, Height = side, ScaleFactor = 256, QuantBits = 8, QuantizedSamples = samples
+                });
+            }
+            p.NormalMapPages[key] = page;
             p.TintMapPages[key] = new TintMapPage {Key=key,OriginalRelativePath=prefix+$"tintmaps/{lod}/0x0.dds",Width=512,Height=512};
         }
-        var regenerator = new ProjectTextRegenerator();
-        regenerator.RegenerateGameDataText(p, rebuildAllTerrainAreas:true);
-        regenerator.RegenerateRd3dText(p);
-        regenerator.RegenerateRootText(p);
     }
 
-    private static string ZeroTokens(string value) => string.Join(" ", Enumerable.Repeat("0", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length));
+    private static string ZeroTokens(string value)
+    {
+        int count = 0;
+        bool inToken = false;
+        foreach (char c in value)
+        {
+            if (char.IsWhiteSpace(c)) inToken = false;
+            else if (!inToken) { count++; inToken = true; }
+        }
+        if (count == 0) return string.Empty;
+        return string.Create(checked(2 * count - 1), 0, static (chars, _) =>
+        {
+            for (int i = 0; i < chars.Length; i++) chars[i] = (i & 1) == 0 ? '0' : ' ';
+        });
+    }
 
-    public static void CompleteMetadataPages(IslandProject p)
+    public static void CompleteMetadataPages(IslandProject p) => CompleteMetadataPages(p, writeOverrides: true);
+
+    private static void CompleteMetadataPages(IslandProject p, bool writeOverrides)
     {
         var writer=new MeshPageXmlWriter();
+        var uniformPages = new Dictionary<(int Width, int Height, int Count, int Mask), byte[]>();
         string original=p.Metadata.OriginalIslandInternalName;
         foreach(int lod in new[]{0,1,9})
         {
@@ -141,7 +212,20 @@ public static class WorldMachineCleanImport
                     DeclaredWidth=32,DeclaredHeight=32,DeclaredClusterCount=1024,HasDecodedPayload=true,ContainsStructuredMeshPayload=true,VertexStride=8};
                 while(page.Clusters.Count<1024)page.Clusters.Add(new MeshCluster());
                 page.ParsedClusterCount=page.Clusters.Count;
-                p.GeneratedBinaryFileReplacements[page.OriginalRelativePath]=System.Text.Encoding.UTF8.GetBytes(writer.WriteFullPageFromModel(page));
+                if (!writeOverrides) continue;
+                int mask = page.Clusters[0].UsedMaterialBits;
+                bool uniform = page.Clusters.TrueForAll(c => c.UsedMaterialBits == mask &&
+                    c.Vertices.Count == 0 && c.Indices.Count == 0 && c.GroundObjects.Count == 0);
+                byte[] contents;
+                if (uniform)
+                {
+                    var signature = (page.DeclaredWidth, page.DeclaredHeight, page.Clusters.Count, mask);
+                    if (!uniformPages.TryGetValue(signature, out var template))
+                        uniformPages[signature] = template = System.Text.Encoding.UTF8.GetBytes(writer.WriteFullPageFromModel(page));
+                    contents = (byte[])template.Clone();
+                }
+                else contents = System.Text.Encoding.UTF8.GetBytes(writer.WriteFullPageFromModel(page));
+                p.GeneratedBinaryFileReplacements[page.OriginalRelativePath] = contents;
             }
         }
     }

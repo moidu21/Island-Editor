@@ -1,9 +1,10 @@
-﻿using Anno1800IslandTool.Core.Common;
+using Anno1800IslandTool.Core.Common;
 
 namespace Anno1800IslandTool.Core.Terrain;
 
 public sealed class TerrainMaterialEditState
 {
+    public bool NativeMaterialBlending { get; set; }
     public int TotalPaintOperations { get; set; }
     public int TotalCellsChanged { get; set; }
     public int TotalBlocksChanged { get; set; }

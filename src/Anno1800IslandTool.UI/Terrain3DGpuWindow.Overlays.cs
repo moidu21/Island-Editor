@@ -15,7 +15,10 @@ public partial class Terrain3DGpuWindow
 
     private Vector3 OverlayPoint(Vector2 point)
     {
-        _overlaySampler ??= MeshBackedHeightSampler.Create(_project, GetSelectedLod());
+        if (_overlaySampler is null && _spatialIndex is not null)
+            _overlaySampler = _previewOnly
+                ? MeshBackedHeightSampler.Create(_project, _spatialIndex.Lod)
+                : MeshBackedHeightSampler.CreateLive(_project, _spatialIndex);
         var worldHeight = 0f;
         _overlaySampler?.TrySample(point.X, point.Y, out worldHeight);
         return new Vector3(point.X, DecodedHeightToSceneY(
