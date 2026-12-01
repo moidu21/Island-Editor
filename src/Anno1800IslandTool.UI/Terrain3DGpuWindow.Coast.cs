@@ -167,18 +167,18 @@ public partial class Terrain3DGpuWindow
         try
         {
             StatusTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.T("Ajout des données de côte constructible…");
-            BusyWork.RunOperation(this, async () =>
+            BusyWork.RunOnUi(this, () =>
             {
-            var summary = BusyWork.RunOnUi(this, () => _applyBeachToProject(definition, GetChangedWorldRegions()));
-            _hasDirectProjectCommit = true;
-            RebaseTransactionAfterDirectCommit();
-            ResetBeachButton_Click(sender, e);
-            _selectedCoast = null;
-            // Coast registration changes only placement metadata, never the mesh.
-            RefreshRegisteredCoasts();
-            RefreshActiveToolUi();
-            RequestViewportRefresh();
-            StatusTextBlock.Text = summary;
+                var summary = _applyBeachToProject(definition, GetChangedWorldRegions());
+                _hasDirectProjectCommit = true;
+                RebaseTransactionAfterDirectCommit();
+                ResetBeachButton_Click(sender, e);
+                _selectedCoast = null;
+                // Coast registration changes only placement metadata, never the mesh.
+                RefreshRegisteredCoasts();
+                RefreshActiveToolUi();
+                RequestViewportRefresh();
+                StatusTextBlock.Text = summary;
             });
         }
         catch (Exception ex) { StatusTextBlock.Text = Anno1800IslandTool.Core.Localization.TextCatalog.F($"La création de plage a échoué : {ex.Message}"); }

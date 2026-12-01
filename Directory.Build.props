@@ -4,7 +4,7 @@
     <CodePage>65001</CodePage>
     <Version>46.273.0</Version>
     <InformationalVersion>46.273</InformationalVersion>
-    <Nullable>disable</Nullable>
+    <Nullable>annotations</Nullable>
     <TieredPGO>true</TieredPGO>
     <Platforms>AnyCPU;x64</Platforms>
     <Prefer32Bit>false</Prefer32Bit>

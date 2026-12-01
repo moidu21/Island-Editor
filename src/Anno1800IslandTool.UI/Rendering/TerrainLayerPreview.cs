@@ -81,7 +81,7 @@ internal sealed record TerrainLayerPreview(PhongMaterial Material,byte[] Shader)
    BuildAtlas(textures, materialIds, columns, rows, resolution, border, fallback, token);
 
   var packed = new byte[checked(map.Width * map.Height * 8)];
-  var cells = MemoryMarshal.Cast<byte, uint>(packed);
+  var cells = MemoryMarshal.Cast<byte, uint>(packed.AsSpan());
   for (int y = 0; y < map.Height; y++)
   {
    token.ThrowIfCancellationRequested();

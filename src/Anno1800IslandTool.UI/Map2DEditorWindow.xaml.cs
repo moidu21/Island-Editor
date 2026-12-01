@@ -32,7 +32,6 @@ public partial class Map2DEditorWindow : WorkspaceView
     private MapEditMode _mode = MapEditMode.Select;
     private double _zoom = 1.0;
     private bool _isPanning;
-    private bool _panMoved;
     private Point _panStartPoint;
     private double _panStartHorizontalOffset;
     private double _panStartVerticalOffset;
@@ -393,7 +392,6 @@ public partial class Map2DEditorWindow : WorkspaceView
     private void MapCanvas_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         _isPanning = true;
-        _panMoved = false;
         _panStartPoint = e.GetPosition(MapScrollViewer);
         _panStartHorizontalOffset = MapScrollViewer.HorizontalOffset;
         _panStartVerticalOffset = MapScrollViewer.VerticalOffset;
@@ -414,10 +412,6 @@ public partial class Map2DEditorWindow : WorkspaceView
         var current = e.GetPosition(MapScrollViewer);
         var dx = current.X - _panStartPoint.X;
         var dy = current.Y - _panStartPoint.Y;
-        if (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)
-        {
-            _panMoved = true;
-        }
 
         MapScrollViewer.ScrollToHorizontalOffset(Math.Max(0, _panStartHorizontalOffset - dx));
         MapScrollViewer.ScrollToVerticalOffset(Math.Max(0, _panStartVerticalOffset - dy));
@@ -436,7 +430,6 @@ public partial class Map2DEditorWindow : WorkspaceView
         }
 
         _isPanning = false;
-        _panMoved = false;
         MapScrollViewer.Cursor = Cursors.Arrow;
         MapCanvas.ReleaseMouseCapture();
         e.Handled = true;

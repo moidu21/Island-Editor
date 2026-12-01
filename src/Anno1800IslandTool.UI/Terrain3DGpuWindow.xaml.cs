@@ -3458,7 +3458,7 @@ public partial class Terrain3DGpuWindow : WorkspaceView
 
 
 
-    private async void ExpandIslandMaximumButton_Click(object sender, RoutedEventArgs e)
+    private void ExpandIslandMaximumButton_Click(object sender, RoutedEventArgs e)
 
     {
 
@@ -3956,7 +3956,7 @@ public partial class Terrain3DGpuWindow : WorkspaceView
 
 
 
-    private async void ApplyFootprintButton_Click(object sender, RoutedEventArgs e)
+    private void ApplyFootprintButton_Click(object sender, RoutedEventArgs e)
 
     {
 
@@ -4070,7 +4070,7 @@ public partial class Terrain3DGpuWindow : WorkspaceView
 
 
 
-    private async void RepairHeightPagesButton_Click(object sender, RoutedEventArgs e)
+    private void RepairHeightPagesButton_Click(object sender, RoutedEventArgs e)
 
     {
 

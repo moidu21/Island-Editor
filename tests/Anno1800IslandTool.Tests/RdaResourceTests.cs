@@ -18,16 +18,16 @@ public class RdaResourceTests
   var names = Enumerable.Range(0, 900).Select(i => $"data/graphics/props/vegetation/group_{i/30}/tree_{i}_diff_0.dds").ToArray();
   var batch = Assert.Single(RdaGameResources.BuildBatches(names));
   var pattern = new System.Text.RegularExpressions.Regex(batch.Filter);
-  Assert.All(names, n => Assert.True(pattern.IsMatch(n)));
-  Assert.False(pattern.IsMatch("data/graphics/props/vegetation/group_0/tree_999_diff_0.dds"));
-  Assert.False(pattern.IsMatch(names[0]+".bak"));
+  Assert.All(names, n => Assert.Matches(pattern, n));
+  Assert.DoesNotMatch(pattern, "data/graphics/props/vegetation/group_0/tree_999_diff_0.dds");
+  Assert.DoesNotMatch(pattern, names[0]+".bak");
  }
  [Fact] public void EscapedFilenamesAndTerminalPrefixesAreExact()
  {
   string[] names = ["data/a+[b].dds", "data/a+[b].dds_0.dds"];
   var pattern = new System.Text.RegularExpressions.Regex(RdaGameResources.BuildResourceFilter(names));
-  Assert.All(names, n => Assert.True(pattern.IsMatch(n)));
-  Assert.False(pattern.IsMatch("data/ab.dds"));
+  Assert.All(names, n => Assert.Matches(pattern, n));
+  Assert.DoesNotMatch(pattern, "data/ab.dds");
   Assert.Empty(RdaGameResources.BuildBatches([]));
  }
  [Fact] public void NormalExtractionExcludesOtherTextureChannelsAndEscapingPaths()

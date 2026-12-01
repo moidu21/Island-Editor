@@ -1,4 +1,3 @@
-using Anno1800IslandTool.Core.Common;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Common;

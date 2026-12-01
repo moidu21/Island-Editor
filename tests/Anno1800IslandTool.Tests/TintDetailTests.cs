@@ -79,7 +79,7 @@ public class TintDetailTests
         Assert.NotEmpty(on);foreach(var item in on)Assert.Equal(item.Value,again[item.Key]);
         p.SurfaceDetails.TintDetails=new(false);
         var off=TerrainTintMapExportSynchronizer.BuildAllTintMapReplacements(p,out _);
-        Assert.True(on.Any(x=>!x.Value.SequenceEqual(off[x.Key])));
+        Assert.Contains(on, x=>!x.Value.SequenceEqual(off[x.Key]));
         Assert.Equal(heights,p.GameData.TerrainHeightMap.Samples);Assert.Equal(ids,p.Rd3d.MaterialMap.PackedMaterialIds);
         foreach(var item in pages)Assert.Equal(item.Value,p.TintMapPages[item.Key].RawDdsBytes);
     }

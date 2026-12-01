@@ -1,4 +1,4 @@
-﻿
+
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 using Anno1800IslandTool.Core.Common;
@@ -12,6 +12,7 @@ using Anno1800IslandTool.Formats.Readers;
 using Anno1800IslandTool.Formats.Writers;
 using Anno1800IslandTool.Pipeline.Editing;
 using Anno1800IslandTool.Pipeline.Export;
+using Anno1800IslandTool.Pipeline.Import;
 using Anno1800IslandTool.Pipeline.Services;
 using Anno1800IslandTool.Pipeline.Validation;
 using Xunit;
@@ -510,6 +511,7 @@ public sealed class SmokeTests
         Assert.Single(discovered.TintMapPagePaths);
     }
 
+    [Fact]
     public void DimensionValidator_Returns_No_Errors_For_Consistent_Minimal_Project()
     {
         var project = new IslandProject
@@ -538,7 +540,7 @@ public sealed class SmokeTests
             }
         };
 
-        var report = new IslandValidator().Validate(project);
+        var report = new DimensionValidator().Validate(project);
 
         Assert.False(report.HasErrors);
     }
@@ -651,7 +653,7 @@ public sealed class SmokeTests
         Assert.Contains("<ObjectId>42</ObjectId>", project.RawContent.RootText);
         // Preserve category 2 from the input; the id is not the slot count.
         Assert.Contains("<id>2</id>", project.RawContent.RootText);
-        Assert.Equal(1, Regex.Matches(project.RawContent.RootText, @"<ObjectId>").Count);
+        Assert.Single(Regex.Matches(project.RawContent.RootText, @"<ObjectId>"));
     }
 
     [Fact]
@@ -669,32 +671,39 @@ public sealed class SmokeTests
             new() { ObjectId = 7, ObjectGuid = "1000253", Position = new Float3(8, 1, 8) }
         });
 
-        Assert.Equal(1, Regex.Matches(project.RawContent.RootText, @"<SlotObjects>").Count);
-        Assert.Equal(1, Regex.Matches(project.RawContent.RootText, @"<ObjectId>").Count);
+        Assert.Single(Regex.Matches(project.RawContent.RootText, @"<SlotObjects>"));
+        Assert.Single(Regex.Matches(project.RawContent.RootText, @"<ObjectId>"));
         Assert.Contains("<ObjectId>7</ObjectId>", project.RawContent.RootText);
     }
 
+
+    private sealed class ExportFixture : IDisposable
+    {
+        private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("Anno1800IslandTool-export-");
+        public string SourceZip => Path.Combine(directory.FullName, "source.zip");
+        public string OutputZip => Path.Combine(directory.FullName, "export.zip");
+
+        public ExportFixture()
+        {
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "TestData", "WorldMachineEmptyBase.zip"), SourceZip);
+        }
+
+        public void Dispose() => directory.Delete(recursive: true);
+    }
+
+    [Fact]
     public void ConservativeExporter_Copies_Source_Archive_And_Adds_Report()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), "Anno1800IslandToolTests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-
-        var sourceZip = Path.Combine(tempDir, "source.zip");
-        using (var archive = ZipFile.Open(sourceZip, ZipArchiveMode.Create))
+        using var fixture = new ExportFixture();
+        using (var archive = ZipFile.Open(fixture.SourceZip, ZipArchiveMode.Update))
         {
             var entry = archive.CreateEntry("test.txt");
             using var writer = new StreamWriter(entry.Open());
             writer.Write("hello");
         }
 
-        var project = new IslandProject
-        {
-            Metadata = new IslandMetadata { SourceArchivePath = sourceZip, ProjectName = "test" },
-            Root = new IslandRootDefinition(),
-            ValidationReport = new()
-        };
-
-        var outputZip = Path.Combine(tempDir, "export.zip");
+        var project = new IslandImporter().Import(fixture.SourceZip);
+        var outputZip = fixture.OutputZip;
         var report = new IslandExporter().Export(project, outputZip, new ExportOptions());
 
         Assert.True(report.Succeeded);
@@ -777,105 +786,92 @@ public sealed class SmokeTests
 
 
 
+    [Fact]
     public void Exporter_Adds_Generated_Terrain_Entries_When_Missing_From_Source()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), "Anno1800IslandToolTests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-
-        var sourceZip = Path.Combine(tempDir, "source.zip");
-        using (var archive = ZipFile.Open(sourceZip, ZipArchiveMode.Create))
+        using var fixture = new ExportFixture();
+        using (var source = ZipFile.OpenRead(fixture.SourceZip))
         {
-            var entry = archive.CreateEntry("root/test.txt");
-            using var writer = new StreamWriter(entry.Open());
-            writer.Write("hello");
+            Assert.DoesNotContain(source.Entries, entry => entry.FullName.EndsWith("/4/1x2.xml", StringComparison.OrdinalIgnoreCase));
         }
 
-        var project = new IslandProject
+        var project = new IslandImporter().Import(fixture.SourceZip);
+        project.LocalRegeneration = new TerrainLocalRegenerationState
         {
-            Metadata = new IslandMetadata { SourceArchivePath = sourceZip, ProjectName = "test", IslandInternalName = "island_a", OriginalIslandInternalName = "island_a" },
-            ValidationReport = new(),
-            LocalRegeneration = new TerrainLocalRegenerationState
+            Summary = "regen",
+            GeneratedMeshPageWrites =
             {
-                Summary = "regen",
-                GeneratedMeshPageWrites =
+                new RegeneratedMeshPageWrite
                 {
-                    new RegeneratedMeshPageWrite
-                    {
-                        Key = new TerrainPageKey(4, 1, 2),
-                        TargetPath = "_gamedata/island_a/meshes/4/1x2.xml",
-                        XmlText = "<MeshPage/>",
-                        Summary = "mesh"
-                    }
-                },
-                GeneratedNormalMapWrites =
+                    Key = new TerrainPageKey(4, 1, 2),
+                    TargetPath = "_gamedata/WorldMachineBase/meshes/4/1x2.xml",
+                    XmlText = "<MeshPage/>",
+                    Summary = "mesh"
+                }
+            },
+            GeneratedNormalMapWrites =
+            {
+                new RegeneratedNormalMapWrite
                 {
-                    new RegeneratedNormalMapWrite
-                    {
-                        Key = new TerrainPageKey(4, 1, 2),
-                        TargetPath = "_gamedata/island_a/normalmaps/4/1x2.xml",
-                        XmlText = "<NormalMapPage/>",
-                        Summary = "normal"
-                    }
+                    Key = new TerrainPageKey(4, 1, 2),
+                    TargetPath = "_gamedata/WorldMachineBase/normalmaps/4/1x2.xml",
+                    XmlText = "<NormalMapPage/>",
+                    Summary = "normal"
                 }
             }
         };
-
-        var outputZip = Path.Combine(tempDir, "export.zip");
+        var outputZip = fixture.OutputZip;
         var report = new IslandExporter().Export(project, outputZip, new ExportOptions());
 
         Assert.True(report.Succeeded);
         using var exported = ZipFile.OpenRead(outputZip);
-        Assert.NotNull(exported.GetEntry("_gamedata/island_a/meshes/4/1x2.xml"));
-        Assert.NotNull(exported.GetEntry("_gamedata/island_a/normalmaps/4/1x2.xml"));
+        using var mesh = new StreamReader(exported.GetEntry("_gamedata/worldmachinebase/meshes/4/1x2.xml")!.Open());
+        Assert.Equal("<MeshPage/>", mesh.ReadToEnd());
+        using var normal = new StreamReader(exported.GetEntry("_gamedata/worldmachinebase/normalmaps/4/1x2.xml")!.Open());
+        Assert.Equal("<NormalMapPage/>", normal.ReadToEnd());
         Assert.NotNull(exported.GetEntry("_anno1800islandtool/export-manifest.txt"));
     }
 
 
+    [Fact]
     public void Exporter_Writes_Generated_TintMaps_In_Full_Export()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), "Anno1800IslandToolTests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-
-        var sourceZip = Path.Combine(tempDir, "source.zip");
-        using (var archive = ZipFile.Open(sourceZip, ZipArchiveMode.Create))
+        using var fixture = new ExportFixture();
+        using (var archive = ZipFile.Open(fixture.SourceZip, ZipArchiveMode.Update))
         {
-            var sourceEntry = archive.CreateEntry("_gamedata/island_a/tintmaps/4/1x2.dds");
+            var sourceEntry = archive.CreateEntry("_gamedata/WorldMachineBase/tintmaps/4/1x2.dds");
             using var sourceStream = sourceEntry.Open();
-            sourceStream.Write(new byte[] { 0x01, 0x02, 0x03 }, 0, 3);
+            sourceStream.Write(DdsDxt1TextureConverter.EncodeBgra32ToClassicDxt1(1, 1, new byte[] { 0, 0, 0, 255 }));
         }
 
-        var project = new IslandProject
+        var project = new IslandImporter().Import(fixture.SourceZip);
+        var tint = DdsDxt1TextureConverter.EncodeBgra32ToClassicDxt1(1, 1, new byte[] { 64, 128, 192, 255 });
+        project.LocalRegeneration = new TerrainLocalRegenerationState
         {
-            Metadata = new IslandMetadata { SourceArchivePath = sourceZip, ProjectName = "test", IslandInternalName = "island_a", OriginalIslandInternalName = "island_a" },
-            ValidationReport = new(),
-            LocalRegeneration = new TerrainLocalRegenerationState
+            GeneratedTintMapWrites =
             {
-                GeneratedTintMapWrites =
+                new RegeneratedTintMapWrite
                 {
-                    new RegeneratedTintMapWrite
-                    {
-                        Key = new TerrainPageKey(4, 1, 2),
-                        TargetPath = "_gamedata/island_a/tintmaps/4/1x2.dds",
-                        DdsBytes = new byte[] { 0x44, 0x44, 0x53, 0x20 },
-                        Width = 1,
-                        Height = 1,
-                        Summary = "tint"
-                    }
+                    Key = new TerrainPageKey(4, 1, 2),
+                    TargetPath = "_gamedata/WorldMachineBase/tintmaps/4/1x2.dds",
+                    DdsBytes = tint,
+                    Width = 1,
+                    Height = 1,
+                    Summary = "tint"
                 }
             }
         };
-
-        var outputZip = Path.Combine(tempDir, "export.zip");
+        var outputZip = fixture.OutputZip;
         var report = new IslandExporter().Export(project, outputZip, new ExportOptions());
 
         Assert.True(report.Succeeded);
         using var exported = ZipFile.OpenRead(outputZip);
-        var exportedEntry = exported.GetEntry("_gamedata/island_a/tintmaps/4/1x2.dds");
+        var exportedEntry = exported.GetEntry("_gamedata/worldmachinebase/tintmaps/4/1x2.dds");
         Assert.NotNull(exportedEntry);
         using var exportedStream = exportedEntry!.Open();
         using var memory = new MemoryStream();
         exportedStream.CopyTo(memory);
-        Assert.Equal(new byte[] { 0x44, 0x44, 0x53, 0x20 }, memory.ToArray());
+        Assert.Equal(tint, memory.ToArray());
     }
 
     [Fact]
@@ -954,7 +950,7 @@ public sealed class SmokeTests
             new[] { new AreaDefinition { Id = "7" } },
             new[] { new SpawnAreaPointDefinition { Position = new Float3(10, 11, 12), Tag = "test" } });
 
-        Assert.Equal(1, project.GameData.Areas.Count);
+        Assert.Single(project.GameData.Areas);
         Assert.Single(project.GameData.SpawnAreaPoints);
         Assert.Contains("<AreaIDs>", project.RawContent.GameDataText);
         Assert.Contains("<SpawnAreaPoints>", project.RawContent.GameDataText);
@@ -1106,7 +1102,7 @@ public sealed class SmokeTests
         var report = new TerrainCoverageValidator().Validate(project);
 
         Assert.Contains(report.Messages, m => m.Code == ValidationCode.TerrainCoverageDiagnostic && m.Message.Contains("recouvrement spatial"));
-        Assert.False(report.Messages.Any(m => m.Severity == ValidationSeverity.Warning && m.Code == ValidationCode.MissingTerrainCounterpart));
+        Assert.DoesNotContain(report.Messages, m => m.Severity == ValidationSeverity.Warning && m.Code == ValidationCode.MissingTerrainCounterpart);
     }
 
 
@@ -1294,6 +1290,7 @@ public sealed class SmokeTests
         Assert.DoesNotContain("<Materials>", project.RawContent.MaterialSetText);
     }
 
+    [Fact]
     public void NormalMapPageWriter_WritePreserving_Replaces_Only_Map_Values()
     {
         const string original = """
@@ -1421,6 +1418,7 @@ public sealed class SmokeTests
     }
 
 
+    [Fact]
     public void TerrainMaterialPainter_Blend_Adds_Material_And_Keeps_Exportable_Packing()
     {
         var map = new TerrainMaterialMap
@@ -1442,7 +1440,9 @@ public sealed class SmokeTests
         });
 
         Assert.True(result.HasChanges);
-        Assert.Equal(8, map.GetDominantMaterialId(1, 1));
+        var cell = map.GetCell(1, 1);
+        Assert.Equal(31, cell.AlphaWeights[Array.IndexOf(cell.MaterialIds, 1)]);
+        Assert.Equal(31, cell.AlphaWeights[Array.IndexOf(cell.MaterialIds, 8)]);
         Assert.Equal(map.ExpectedPackedMaterialIdCount, map.PackedMaterialIds.Length);
         Assert.Equal(map.ExpectedPackedAlphaCount, map.PackedMaterialAlphas.Length);
         Assert.All(map.PackedMaterialIds, packed => Assert.True(TerrainMaterialPackEncoding.IsValidPackedSix5Bit(packed)));
@@ -1605,7 +1605,7 @@ public sealed class SmokeTests
 
         new ProjectTextRegenerator().RegenerateRd3dText(project);
 
-        Assert.Equal(1, Regex.Matches(project.RawContent.Rd3dText!, "<PropGrid>", RegexOptions.IgnoreCase).Count);
+        Assert.Single(Regex.Matches(project.RawContent.Rd3dText!, "<PropGrid>", RegexOptions.IgnoreCase));
         Assert.Contains("data/graphics/props/new.cfg", project.RawContent.Rd3dText);
         Assert.DoesNotContain("old_b.cfg", project.RawContent.Rd3dText);
     }
@@ -1689,7 +1689,7 @@ public sealed class SmokeTests
         new ProjectTextRegenerator().RegenerateRd3dText(project);
 
         var text = project.RawContent.Rd3dText!;
-        Assert.Equal(1, Regex.Matches(text, "<MaterialSetFileName>", RegexOptions.IgnoreCase).Count);
+        Assert.Single(Regex.Matches(text, "<MaterialSetFileName>", RegexOptions.IgnoreCase));
         Assert.True(text.IndexOf("<HeightPageBorderTexels>", StringComparison.OrdinalIgnoreCase)
             < text.IndexOf("<MaterialSetFileName>", StringComparison.OrdinalIgnoreCase));
         Assert.True(text.IndexOf("<MaterialSetFileName>", StringComparison.OrdinalIgnoreCase)
@@ -1739,7 +1739,7 @@ public sealed class SmokeTests
         const string expectedPath = "data/config/engine/material_sets/terra_01.xml";
         Assert.Equal(expectedPath, project.Rd3d.MaterialSetFileName);
         Assert.Contains($"<MaterialSetFileName>{expectedPath}</MaterialSetFileName>", project.RawContent.Rd3dText);
-        Assert.Equal(1, Regex.Matches(project.RawContent.Rd3dText!, "<MaterialSetFileName>", RegexOptions.IgnoreCase).Count);
+        Assert.Single(Regex.Matches(project.RawContent.Rd3dText!, "<MaterialSetFileName>", RegexOptions.IgnoreCase));
     }
 
     [Fact]
@@ -2105,6 +2105,7 @@ public sealed class SmokeTests
 
 
 
+    [Fact]
     public void CoastTransitionPainter_Classifies_HeightMap_Into_Water_Beach_And_Land()
     {
         var map = new TerrainMaterialMap
@@ -2128,6 +2129,7 @@ public sealed class SmokeTests
         };
         var options = new TerrainCoastTransitionOptions
         {
+            UseCellPatternTemplates = false,
             DeepWaterMaterialId = 3,
             ShallowWaterMaterialId = 4,
             BeachMaterialId = 1,

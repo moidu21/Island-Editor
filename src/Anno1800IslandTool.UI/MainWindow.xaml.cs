@@ -106,7 +106,7 @@ public partial class MainWindow : Window
         UiLocalizationManager.ApplyToOpenWindows();
     }
 
-    private async void OpenArchiveButton_Click(object sender, RoutedEventArgs e)
+    private void OpenArchiveButton_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {

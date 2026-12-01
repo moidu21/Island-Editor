@@ -28,7 +28,6 @@ public partial class TerrainMaterialMapLargeWindow
     private bool _showMaterial3D;
     private string? _gameDataRoot;
     private readonly CancellationTokenSource _resourceLifetime = new();
-    private bool _preparingArchiveMaterials;
     private int _lastMaterial3DCellX = -1;
     private int _lastMaterial3DCellY = -1;
     private DispatcherTimer? _material3DRefreshTimer;
@@ -102,7 +101,6 @@ public partial class TerrainMaterialMapLargeWindow
     }
     private async Task PrepareArchiveMaterialsCoreAsync(bool choose)
     {
-        _preparingArchiveMaterials = true;
         try
         {
             var progress = new Progress<string>(p => GameDataStatusTextBlock.Text = p);
@@ -126,7 +124,6 @@ public partial class TerrainMaterialMapLargeWindow
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { GameDataStatusTextBlock.Text = ex.Message; }
-        finally { _preparingArchiveMaterials = false; }
     }
 
     private void ClearGameDataPathButton_Click(object sender, RoutedEventArgs e)

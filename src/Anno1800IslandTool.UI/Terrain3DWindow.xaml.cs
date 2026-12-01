@@ -84,8 +84,6 @@ public partial class Terrain3DWindow : Window
     private bool _activeMapMaskDirty;
     private bool _extensionMaterialFillPending;
     private Int32Rect? _dirtyRegion;
-    private float _flattenTarget;
-    private bool _hasFlattenTarget;
     private Point _hoverViewportPoint;
     private bool _isSelectingHeightZone;
     private Point3D _zoneStartWorldPoint = new(0, 0, 0);
@@ -3642,8 +3640,6 @@ public partial class Terrain3DWindow : Window
             _hasBrushHover = true;
 
             _isPainting = true;
-            _hasFlattenTarget = false;
-            PrepareFlattenTarget(_lastMousePosition);
             ApplyBrushAt(_lastMousePosition, false);
             Mouse.Capture(SceneViewport);
             return;
@@ -3711,7 +3707,6 @@ public partial class Terrain3DWindow : Window
         _isPanning = false;
         _isPainting = false;
         _isSelectingHeightZone = false;
-        _hasFlattenTarget = false;
         if (Mouse.Captured == SceneViewport)
         {
             Mouse.Capture(null);
@@ -3873,38 +3868,6 @@ public partial class Terrain3DWindow : Window
         _lastBrushSpatialCellsVisited = spatialIndex.CellCount;
     }
 
-    private void PrepareFlattenTarget(Point viewportPoint)
-    {
-        _hasFlattenTarget = false;
-        if (GetBrushMode() != Terrain3DBrushMode.Flatten)
-        {
-            return;
-        }
-
-        if (!TryGetBrushEditIntersection(viewportPoint, out var world, out _))
-        {
-            return;
-        }
-
-        var lod = GetSelectedLod();
-        var pages = GetEditablePagesForBrush(lod);
-        var footprint = GetBrushFootprint();
-        TerrainBrushSpatialIndex? spatialIndex = pages.Count > 0
-            ? GetBrushSpatialIndex(lod, pages, footprint.InfluenceRadius)
-            : null;
-
-        if (!TryResolveFlattenCenterWorldHeight(world, footprint, spatialIndex, IsIslandExpansionModeEnabled(), out var centerWorldHeight))
-        {
-            return;
-        }
-
-        // v41.2 : la cible de Flatten est stockée en hauteur monde.
-        // Elle est ensuite convertie vers l'encodage mesh ou coarse au moment de l'application.
-        // Cela évite de mélanger Raw GameData et hauteur fine mesh quand le mode extension est actif.
-        _flattenTarget = centerWorldHeight;
-        _hasFlattenTarget = true;
-    }
-
     private bool TryResolveFlattenCenterWorldHeight(
         Point3D world,
         BrushFootprint footprint,
@@ -4004,8 +3967,6 @@ public partial class Terrain3DWindow : Window
                 return;
             }
 
-            _flattenTarget = flattenTargetWorldHeight;
-            _hasFlattenTarget = true;
             flattenTargetMeshDecoded = MeshVertex.DecodeHeightRaw(TerrainHeightEncoding.WorldHeightToMeshRaw(flattenTargetWorldHeight));
             var coarseEncoding = TerrainHeightEncoding.ResolveCoarseHeightMapEncoding(_project.GameData.TerrainHeightMap);
             flattenTargetCoarseSample = TerrainHeightEncoding.WorldHeightToRawSample(flattenTargetWorldHeight, coarseEncoding);
@@ -5160,7 +5121,7 @@ public partial class Terrain3DWindow : Window
 
             if (_rebuildPending && !_rebuildTimer.IsEnabled && IsLoaded)
             {
-                Dispatcher.BeginInvoke(new Action(RebuildScene), DispatcherPriority.Background);
+                _ = Dispatcher.BeginInvoke(new Action(RebuildScene), DispatcherPriority.Background);
             }
         }
     }

@@ -5,7 +5,7 @@ using Anno1800IslandTool.Pipeline.Import;
 namespace Anno1800IslandTool.UI;
 public partial class MainWindow
 {
-    private async void OpenGameIsland_Click(object sender,RoutedEventArgs e)
+    private void OpenGameIsland_Click(object sender,RoutedEventArgs e)
     {
         var window=new NativeIslandWindow(){Owner=this};
         if(window.ShowDialog()!=true || window.InterpretedArchive is null)return;

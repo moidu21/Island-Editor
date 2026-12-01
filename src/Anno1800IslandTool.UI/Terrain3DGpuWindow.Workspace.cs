@@ -81,7 +81,7 @@ public partial class Terrain3DGpuWindow
         RequestViewportRefresh();
         if (LayerTrees is null || LayerDecor is null || LayerResources is null || LayerGuides is null || PreviewSceneryGroup is null) return;
         foreach (var model in PreviewSceneryGroup.Children)
-            model.Visibility = (model.Tag as string switch { "trees" => LayerTrees.IsChecked, "resources" => LayerResources.IsChecked, _ => LayerDecor.IsChecked }) == true ? Visibility.Visible : Visibility.Collapsed;
+            model.Visibility = ((model.Tag as string) switch { "trees" => LayerTrees.IsChecked, "resources" => LayerResources.IsChecked, _ => LayerDecor.IsChecked }) == true ? Visibility.Visible : Visibility.Collapsed;
         PendingSceneryGroup.Visibility = LayerDecor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         TreePreviewModel.Visibility = LayerTrees.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         MinePreviewModel.Visibility = LayerResources.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
